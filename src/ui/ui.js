@@ -1,15 +1,600 @@
-// STUB (dono: telas) — substituir pelas telas completas no estilo Brazil core.
-import { renderPortrait } from './portrait.js';
+// Telas do Gambiarra Motors (HTML/CSS por cima do canvas 3D). Dono: telas.
+// Contrato em docs/ARCHITECTURE.md → "Contrato: telas".
+import {
+  renderPortrait, randomLook, SKINS, HAIRS_CARA, HAIRS_MINA, HAIRS, HATS,
+  HAIR_COLORS, OUTFITS, HAT_COLORS, HAIR_NAMES, HAT_NAMES,
+} from './portrait.js';
+import { FAULTS } from '../data/faults.js';
+import { animate, drawBeach } from './loading.js';
+import { createSavingDrawer } from './saving.js';
+
+// ---------- utilidades ----------
+const BRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 0, maximumFractionDigits: 2 });
+export const money = (v) => BRL.format(Math.round((Number(v) || 0) * 100) / 100);
+const NUM = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
+
+function h(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k === 'text') e.textContent = v;
+    else if (k === 'html') e.innerHTML = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k === 'style' && typeof v === 'object') Object.assign(e.style, v);
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return e;
+}
+const ICON = {
+  radio: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="8" width="19" height="12" rx="2.5" fill="currentColor"/><path d="M6 8 L17 3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="8" cy="14" r="3.2" fill="#f4efe6"/><circle cx="8" cy="14" r="1.3" fill="currentColor"/><rect x="13.5" y="11" width="5.5" height="1.6" rx=".8" fill="#f4efe6"/><rect x="13.5" y="14.5" width="5.5" height="1.6" rx=".8" fill="#f4efe6"/></svg>',
+  next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5 L13 12 L4 19Z M12 5 L21 12 L12 19Z" fill="currentColor"/></svg>',
+  pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="1.5" fill="currentColor"/><rect x="14" y="4" width="5" height="16" rx="1.5" fill="currentColor"/></svg>',
+  play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4 L20 12 L6 20Z" fill="currentColor"/></svg>',
+  gear: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10.3 2h3.4l.5 2.6a8 8 0 0 1 2 .9l2.2-1.5 2.4 2.4-1.5 2.2c.4.6.7 1.3.9 2l2.6.5v3.4l-2.6.5a8 8 0 0 1-.9 2l1.5 2.2-2.4 2.4-2.2-1.5a8 8 0 0 1-2 .9l-.5 2.6h-3.4l-.5-2.6a8 8 0 0 1-2-.9l-2.2 1.5-2.4-2.4 1.5-2.2a8 8 0 0 1-.9-2L2 13.7v-3.4l2.6-.5c.2-.7.5-1.4.9-2L4 5.6 6.4 3.2l2.2 1.5c.6-.4 1.3-.7 2-.9zM12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/></svg>',
+  dice: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4" fill="currentColor"/><g fill="#f4efe6"><circle cx="8" cy="8" r="1.8"/><circle cx="16" cy="8" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="8" cy="16" r="1.8"/><circle cx="16" cy="16" r="1.8"/></g></svg>',
+  check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5 L9.5 18 L20 6" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  star: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>',
+};
+
+const MODEL_NAMES = { sedan: 'Sedã', 'hatchback-sports': 'Hatch esportivo', suv: 'SUV', 'suv-luxury': 'SUV de luxo', taxi: 'Táxi', van: 'Van', delivery: 'Furgão de entrega', truck: 'Caminhonete', police: 'Viatura', ambulance: 'Ambulância' };
+const ARCH_NAMES = { tiozao: 'Tiozão do churrasco', app: 'Motorista de app', motorista_app: 'Motorista de app', uber: 'Motorista de app', dona_cida: 'Vó que dirige devagar', vo: 'Vó que dirige devagar', cida: 'Vó que dirige devagar', patricinha: 'Patricinha do condomínio', taxista: 'Taxista contador de causo', entregador: 'Entregador apressado', fazendeiro: 'Fazendeiro', influencer: 'Influencer', pastor: 'Pastor da esquina', torcedor: 'Torcedor fanático' };
+const pretty = (s) => String(s || '').replace(/[_-]+/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
+
+const STEPS = ['Chegada', 'Diagnóstico', 'Orçamento', 'Conserto', 'Entrega'];
+// etapa ATUAL a partir de job.stage (o carro já chegou quando a ordem existe)
+const STAGE_STEP = { arrived: 1, diagnosed: 2, quoted: 3, repairing: 3, done: 4 };
+
+function starsEl(rep, big = false) {
+  const v = Math.max(0, Math.min(5, Math.round((Number(rep) || 0) * 2) / 2));
+  const wrap = h('span', { class: 'gm-stars' + (big ? ' big' : ''), role: 'img', 'aria-label': `Reputação: ${NUM.format(v)} de 5 estrelas`, title: `Reputação ${NUM.format(v)}/5` });
+  for (let i = 0; i < 5; i++) {
+    const fill = Math.max(0, Math.min(1, v - i));
+    wrap.append(h('span', { class: 'gm-star', html: ICON.star }, h('span', { class: 'gm-star-fill', style: { width: fill * 100 + '%' }, html: ICON.star })));
+  }
+  return wrap;
+}
+
+function plateEl(plate) {
+  return h('span', { class: 'gm-plate', 'aria-label': 'Placa ' + (plate || '') },
+    h('span', { class: 'gm-plate-top' }, h('i', { class: 'gm-plate-flag' }), 'BRASIL'),
+    h('span', { class: 'gm-plate-num', text: String(plate || 'BRA0S00').toUpperCase() }));
+}
+
+function loadFonts() {
+  if (document.getElementById('gm-fonts')) return;
+  const pre = h('link', { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' });
+  const l = h('link', { id: 'gm-fonts', rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Bungee&family=Baloo+2:wght@500;600;700;800&family=Permanent+Marker&display=swap' });
+  document.head.append(pre, l);
+}
+
+let catalogP = null;
+function loadCatalog() {
+  if (!catalogP) catalogP = (async () => {
+    let parts, ups;
+    try { parts = (await import('../data/parts.js')).PARTS; } catch { /* ainda não existe */ }
+    try { ups = (await import('../data/upgrades.js')).UPGRADES; } catch { /* ainda não existe */ }
+    if (!parts || !ups) {
+      const fb = await import('./fallback-data.js');
+      if (!parts) { parts = fb.PARTS; console.warn('[telas] usando catálogo de peças de reserva'); }
+      if (!ups) { ups = fb.UPGRADES; console.warn('[telas] usando catálogo de melhorias de reserva'); }
+      catalogP = null; // tenta de novo na próxima vez
+    }
+    return { PARTS: parts || [], UPGRADES: ups || [] };
+  })();
+  return catalogP;
+}
+
+// ======================================================================
 export function createUI(root, { game, bus }) {
-  const box = (html) => { const d = document.createElement('div'); d.className = 'dlg'; d.innerHTML = html; root.append(d); return d; };
-  const choose = (d, choices) => new Promise((res) => { if (!choices) { d.onclick = () => { d.remove(); res(null); }; return; }
-    for (const c of choices) { const b = document.createElement('button'); b.textContent = c.label; b.onclick = (e) => { e.stopPropagation(); d.remove(); res(c.id); }; d.querySelector('.ch').append(b); } });
-  return {
-    setGame(g) { game = g; },
-    showMainMenu() { const d = box('<div><b>GAMBIARRA MOTORS</b><div class="ch"></div></div>'); return choose(d, [{ id: game.state.day ? 'continuar' : 'novo', label: game.state.day ? 'Continuar' : 'Novo jogo' }, { id: 'novo', label: 'Novo jogo' }]); },
-    async showCreator() { return game.state.player; },
-    showDialogue({ look, name, text, choices }) { const d = box('<div></div><div><b>' + name + '</b><p>' + text + '</p><div class="ch"></div></div>'); d.firstChild.append(renderPortrait(look, { size: 90 })); return choose(d, choices); },
-    showHUD() {}, hideHUD() {}, toast() {}, async showShop() {}, async showDaySummary(s) { const d = box('<div>Fim do dia. Saldo ' + s.net + '<div class="ch"></div></div>'); return choose(d, [{ id: 'ok', label: 'Ok' }]); },
-    async showSettings() {}, showJobPanel() {}, hideJobPanel() {},
+  loadFonts();
+  root.classList.add('gm-root');
+
+  // ---- teclado: só a tela do topo da pilha recebe ----
+  const keyStack = [];
+  const pushKeys = (fn) => { keyStack.push(fn); return () => { const i = keyStack.lastIndexOf(fn); if (i >= 0) keyStack.splice(i, 1); }; };
+  addEventListener('keydown', (e) => {
+    const top = keyStack[keyStack.length - 1];
+    if (!top) return;
+    const t = e.target;
+    const typing = t && (t.tagName === 'INPUT' && t.type !== 'range' || t.tagName === 'TEXTAREA');
+    if (typing && e.key !== 'Escape' && e.key !== 'Enter') return;
+    top(e);
+  });
+
+  // som de clique em qualquer botão
+  root.addEventListener('click', (e) => { if (e.target.closest('button')) bus.emit('sfx', { name: 'clique' }); });
+
+  const layer = (cls, attrs = {}, ...kids) => { const d = h('div', { class: 'gm-layer ' + cls, ...attrs }, ...kids); root.append(d); return d; };
+  const closeLayer = (d) => { if (!d || !d.isConnected) return; d.classList.add('gm-out'); setTimeout(() => d.remove(), 160); };
+
+  // navegação por setas numa lista de botões
+  function arrowNav(e, buttons, cols = 1) {
+    const list = buttons.filter((b) => !b.disabled && b.offsetParent !== null);
+    if (!list.length) return false;
+    const i = list.indexOf(document.activeElement);
+    let n = null;
+    if (e.key === 'ArrowDown') n = i < 0 ? 0 : Math.min(list.length - 1, i + cols);
+    else if (e.key === 'ArrowUp') n = i < 0 ? list.length - 1 : Math.max(0, i - cols);
+    else if (e.key === 'ArrowRight' && cols > 1) n = i < 0 ? 0 : Math.min(list.length - 1, i + 1);
+    else if (e.key === 'ArrowLeft' && cols > 1) n = i < 0 ? 0 : Math.max(0, i - 1);
+    if (n == null) return false;
+    e.preventDefault(); list[n].focus(); return true;
+  }
+
+  // ================= TOAST =================
+  const toasts = h('div', { class: 'gm-toasts', 'aria-live': 'polite' });
+  root.append(toasts);
+  function toast(text, kind = 'info') {
+    const t = h('div', { class: 'gm-toast gm-toast-' + kind, text });
+    t.style.setProperty('--rot', (Math.random() * 4 - 2).toFixed(1) + 'deg');
+    toasts.append(t);
+    while (toasts.children.length > 3) toasts.firstChild.remove();
+    setTimeout(() => { t.classList.add('gm-out'); setTimeout(() => t.remove(), 300); }, 2600);
+  }
+
+  // ================= HUD =================
+  let hud = null, hudState = null, shownMoney = null;
+  function buildHUD() {
+    hud = h('div', { class: 'gm-hud' });
+    root.append(hud);
+  }
+  function renderHUD(state) {
+    if (!hud) return;
+    const s = state || game.state;
+    hudState = s;
+    const music = s.settings?.music !== false;
+    hud.replaceChildren(
+      h('div', { class: 'gm-hud-left' },
+        h('div', { class: 'gm-hud-money' }, h('small', { text: 'Caixa' }), h('b', { class: 'gm-hud-money-v', text: money(s.money) })),
+        h('div', { class: 'gm-hud-day' }, h('small', { text: 'Dia' }), h('b', { text: String(s.day || 0) })),
+        h('div', { class: 'gm-hud-rep' }, starsEl(s.reputation))),
+      h('div', { class: 'gm-hud-right' },
+        h('button', { class: 'gm-icon-btn gm-radio', title: 'Rádio: próxima faixa', 'aria-label': 'Rádio: próxima faixa', html: ICON.radio, onclick: () => { bus.emit('music', { action: 'next' }); if (!music) { setMusic(true); } toast('Rádio: próxima faixa', 'info'); } }),
+        h('button', { class: 'gm-icon-btn', title: music ? 'Pausar música' : 'Tocar música', 'aria-label': music ? 'Pausar música' : 'Tocar música', html: music ? ICON.pause : ICON.play, onclick: () => setMusic(!music) }),
+        h('button', { class: 'gm-icon-btn', title: 'Configurações', 'aria-label': 'Configurações', html: ICON.gear, onclick: () => ui.showSettings() })),
+    );
+    if (shownMoney != null && s.money !== shownMoney) {
+      const diff = s.money - shownMoney;
+      const m = hud.querySelector('.gm-hud-money');
+      m.classList.add(diff > 0 ? 'up' : 'down');
+      m.append(h('span', { class: 'gm-float ' + (diff > 0 ? 'up' : 'down'), text: (diff > 0 ? '+' : '−') + money(Math.abs(diff)) }));
+      setTimeout(() => m.classList.remove('up', 'down'), 900);
+    }
+    shownMoney = s.money;
+  }
+  function setMusic(on) {
+    game.state.settings.music = on;
+    bus.emit('music', { action: on ? 'play' : 'pause' });
+    try { game.save(); } catch {}
+    renderHUD(game.state);
+  }
+  bus.on('state:changed', ({ state } = {}) => {
+    if (hud) renderHUD(state || game.state);
+    if (jobPanel) refreshJob();
+    for (const fn of moneyWatchers) fn();
+  });
+  const moneyWatchers = new Set();
+
+  // ================= DIÁLOGO =================
+  let dlg = null;
+  function closeDialogue(value) {
+    if (!dlg) return;
+    const d = dlg; dlg = null;
+    d.cleanup();
+    closeLayer(d.el);
+    d.resolve(value);
+  }
+  function showDialogue({ speaker = 'customer', look, name, text = '', choices, mood = 'neutro' } = {}) {
+    closeDialogue(null);
+    return new Promise((resolve) => {
+      const side = speaker === 'player' ? 'right' : 'left';
+      const textEl = h('p', { class: 'gm-dlg-text' });
+      const next = h('span', { class: 'gm-dlg-next', 'aria-hidden': 'true' });
+      const bubble = h('div', { class: 'gm-dlg-bubble' }, textEl, next);
+      const chWrap = h('div', { class: 'gm-dlg-choices' });
+      const por = h('div', { class: 'gm-dlg-por' }, renderPortrait(look, { size: 200, mood }));
+      const el = layer(`gm-dlg gm-dlg-${side}${choices?.length ? ' has-choices' : ''}`, { role: 'dialog', 'aria-label': `Fala de ${name || ''}` },
+        por,
+        h('div', { class: 'gm-dlg-main' }, h('div', { class: 'gm-dlg-name', text: name || (speaker === 'player' ? 'Você' : 'Cliente') }), bubble, chWrap));
+      const full = String(text);
+      let i = 0, timer = null, done = false;
+      const live = h('span', { class: 'gm-sr', 'aria-live': 'polite', text: full });
+      el.append(live);
+      const btns = [];
+      function finish() {
+        if (done) return; done = true; clearTimeout(timer);
+        textEl.textContent = full; el.classList.add('typed');
+        if (choices?.length) {
+          chWrap.classList.toggle('many', choices.length > 3);
+          choices.forEach((c, k) => {
+            const b = h('button', { class: 'gm-btn gm-choice', style: { animationDelay: k * 40 + 'ms' }, onclick: (e) => { e.stopPropagation(); closeDialogue(c.id); } },
+              h('span', { class: 'gm-choice-k', text: String(k + 1) }), h('span', { text: c.label }));
+            btns.push(b); chWrap.append(b);
+          });
+          if (matchMedia('(pointer:fine)').matches) btns[0]?.focus({ preventScroll: true });
+        }
+      }
+      function tick() {
+        if (done) return;
+        i = Math.min(full.length, i + (full.length > 140 ? 2 : 1));
+        textEl.textContent = full.slice(0, i);
+        if (i >= full.length) return finish();
+        const ch = full[i - 1];
+        timer = setTimeout(tick, /[.!?…]/.test(ch) ? 160 : /[,;:]/.test(ch) ? 80 : 22);
+      }
+      tick();
+      el.addEventListener('click', (e) => {
+        if (e.target.closest('.gm-choice')) return;
+        if (!done) return finish();
+        if (!choices?.length) closeDialogue(null);
+      });
+      const off = pushKeys((e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          if (!done) { e.preventDefault(); return finish(); }
+          if (!choices?.length) { e.preventDefault(); return closeDialogue(null); }
+          if (!btns.includes(document.activeElement)) { e.preventDefault(); btns[0]?.focus(); }
+          return;
+        }
+        if (done && choices?.length) {
+          const n = parseInt(e.key, 10);
+          if (n >= 1 && n <= btns.length) { e.preventDefault(); bus.emit('sfx', { name: 'clique' }); return closeDialogue(choices[n - 1].id); }
+          arrowNav(e, btns, getComputedStyle(chWrap).gridTemplateColumns.split(' ').length);
+        }
+      });
+      dlg = { el, resolve, cleanup: () => { clearTimeout(timer); off(); } };
+    });
+  }
+
+  // ================= MENU INICIAL =================
+  function logoEl(small = false) {
+    return h('div', { class: 'gm-logo' + (small ? ' small' : ''), role: 'heading', 'aria-level': '1', 'aria-label': 'Gambiarra Motors' },
+      h('div', { class: 'gm-logo-top', 'aria-hidden': 'true' }, ...'GAMBIARRA'.split('').map((c, k) => h('span', { style: { '--k': k }, text: c }))),
+      h('div', { class: 'gm-logo-bot', 'aria-hidden': 'true' }, h('span', { text: 'MOTORS' })),
+      h('div', { class: 'gm-logo-tag', 'aria-hidden': 'true', text: 'Conserta-se de tudo · Aceita-se Pix' }));
+  }
+  function bandeirinhas() {
+    const cols = ['#009c3b', '#ffdf00', '#002776', '#ff7aa8', '#2ec4d6', '#d9622b', '#f4efe6'];
+    return h('div', { class: 'gm-flags', 'aria-hidden': 'true' }, ...Array.from({ length: 22 }, (_, k) => h('i', { style: { background: cols[k % cols.length], '--k': k } })));
+  }
+  function showMainMenu() {
+    ui.hideHUD(); ui.hideJobPanel(); closeDialogue(null);
+    return new Promise((resolve) => {
+      const st = game.state;
+      const hasSave = (st.day || 0) > 0;
+      let confirmNew = false;
+      const btns = [];
+      const go = (id) => { off(); closeLayer(el); resolve(id); };
+      if (hasSave) btns.push(h('button', { class: 'gm-btn big verde', onclick: () => go('continuar') }, h('span', { text: 'Continuar' }), h('small', { text: `Dia ${st.day} · ${money(st.money)}` })));
+      const novo = h('button', { class: 'gm-btn big' + (hasSave ? '' : ' verde'), onclick: () => {
+        if (hasSave && !confirmNew) { confirmNew = true; novo.classList.add('rosa'); novo.querySelector('span').textContent = 'Começar do zero?'; novo.querySelector('small').textContent = 'Toque de novo: o jogo salvo será apagado'; return; }
+        go('novo');
+      } }, h('span', { text: 'Novo jogo' }), h('small', { text: hasSave ? 'Oficina nova, do zero' : 'Abrir a oficina' }));
+      btns.push(novo);
+      btns.push(h('button', { class: 'gm-btn big azul', onclick: () => go('config') }, h('span', { text: 'Configurações' })));
+      const el = layer('gm-menu', { role: 'dialog', 'aria-label': 'Menu inicial' },
+        bandeirinhas(),
+        h('div', { class: 'gm-menu-inner' }, logoEl(), h('nav', { class: 'gm-menu-btns' }, btns)),
+        h('div', { class: 'gm-menu-foot', text: 'Oficina de bairro · feito com gambiarra e carinho' }));
+      const off = pushKeys((e) => { arrowNav(e, btns); });
+      if (matchMedia('(pointer:fine)').matches) setTimeout(() => btns[0].focus({ preventScroll: true }), 50);
+    });
+  }
+
+  // ================= CRIADOR =================
+  function showCreator(look) {
+    ui.hideHUD(); closeDialogue(null);
+    return new Promise((resolve) => {
+      const cur = { name: '', body: 'cara', skin: 2, hair: 'curto', hairColor: '#17100c', outfit: '#009c3b', hat: null, ...(look || {}) };
+      if (!cur.hatColor) cur.hatColor = '#ffdf00';
+      let mood = 'feliz';
+      const MOODS = ['feliz', 'neutro', 'pensando', 'bravo'];
+      const prevBox = h('button', { class: 'gm-cr-portrait', title: 'Toque pra mudar a cara', 'aria-label': 'Prévia do personagem (toque para mudar a expressão)', onclick: () => { mood = MOODS[(MOODS.indexOf(mood) + 1) % MOODS.length]; drawPreview(); } });
+      const nameIn = h('input', { class: 'gm-cr-name', type: 'text', maxlength: '16', placeholder: 'Seu nome', 'aria-label': 'Nome', value: cur.name || '', autocomplete: 'off', spellcheck: 'false' });
+      nameIn.addEventListener('input', () => { cur.name = nameIn.value; patch.textContent = nameIn.value.trim() || '???'; });
+      const patch = h('div', { class: 'gm-cr-patch', text: cur.name || '???' });
+      const opts = h('div', { class: 'gm-cr-opts' });
+      const finishBtn = h('button', { class: 'gm-btn big verde', onclick: () => finish() }, h('span', { text: 'Abrir a oficina!' }));
+      const el = layer('gm-creator', { role: 'dialog', 'aria-label': 'Criar personagem' },
+        h('div', { class: 'gm-card gm-cr-card' },
+          h('i', { class: 'gm-tape tl' }), h('i', { class: 'gm-tape tr' }),
+          h('h2', { class: 'gm-title', text: 'Quem toca essa oficina?' }),
+          h('div', { class: 'gm-cr-body' },
+            h('div', { class: 'gm-cr-left' }, prevBox, h('label', { class: 'gm-cr-namewrap' }, h('span', { text: 'Nome no macacão' }), nameIn), patch),
+            opts),
+          h('div', { class: 'gm-cr-actions' },
+            h('button', { class: 'gm-btn rosa', onclick: () => { const r = randomLook(Math.random); Object.assign(cur, r, { name: cur.name }); drawAll(); } }, h('span', { class: 'gm-ico', html: ICON.dice }), h('span', { text: 'Sortear' })),
+            finishBtn)));
+      function drawPreview() { prevBox.replaceChildren(renderPortrait(cur, { size: 260, mood })); }
+      function section(title, content) { return h('section', { class: 'gm-cr-sec' }, h('h3', { text: title }), content); }
+      function swatches(list, key, label) {
+        return h('div', { class: 'gm-swatches', role: 'radiogroup', 'aria-label': label }, list.map((c, k) => h('button', {
+          class: 'gm-swatch' + (cur[key] === c ? ' on' : ''), style: { background: c }, role: 'radio', 'aria-checked': String(cur[key] === c), 'aria-label': `${label} ${k + 1}`,
+          onclick: () => { cur[key] = c; drawAll(); },
+        })));
+      }
+      function thumbs(list, key, names, mk) {
+        return h('div', { class: 'gm-thumbs', role: 'radiogroup' }, list.map((id) => h('button', {
+          class: 'gm-thumb' + (cur[key] === id ? ' on' : ''), role: 'radio', 'aria-checked': String(cur[key] === id), title: names[id], 'aria-label': names[id],
+          onclick: () => { cur[key] = id; drawAll(); },
+        }, renderPortrait(mk(id), { size: 64, mood: 'neutro' }), h('span', { text: names[id] }))));
+      }
+      function drawAll() {
+        drawPreview();
+        const scroll = opts.scrollTop;
+        const bodyHairs = cur.body === 'mina' ? HAIRS_MINA : HAIRS_CARA;
+        const hairs = [...bodyHairs, ...HAIRS.filter((x) => !bodyHairs.includes(x))];
+        opts.replaceChildren(
+          section('Corpo', h('div', { class: 'gm-seg' }, ['cara', 'mina'].map((b) => h('button', { class: 'gm-seg-btn' + (cur.body === b ? ' on' : ''), 'aria-pressed': String(cur.body === b), onclick: () => {
+            if (cur.body === b) return; cur.body = b;
+            const list = b === 'mina' ? HAIRS_MINA : HAIRS_CARA; if (!list.includes(cur.hair)) cur.hair = list[0] === 'careca' ? 'curto' : list[0];
+            drawAll();
+          } }, b === 'cara' ? 'Cara' : 'Mina')))),
+          section('Pele', h('div', { class: 'gm-swatches', role: 'radiogroup', 'aria-label': 'Tom de pele' }, SKINS.map((c, k) => h('button', { class: 'gm-swatch big' + (cur.skin === k ? ' on' : ''), style: { background: c }, role: 'radio', 'aria-checked': String(cur.skin === k), 'aria-label': 'Tom de pele ' + (k + 1), onclick: () => { cur.skin = k; drawAll(); } })))),
+          section('Cabelo', thumbs(hairs, 'hair', HAIR_NAMES, (id) => ({ ...cur, hair: id, hat: null }))),
+          section('Cor do cabelo', swatches(HAIR_COLORS, 'hairColor', 'Cor do cabelo')),
+          section('Macacão', swatches(OUTFITS, 'outfit', 'Cor do macacão')),
+          section('Na cabeça', thumbs(HATS, 'hat', HAT_NAMES, (id) => ({ ...cur, hat: id }))),
+          cur.hat ? section('Cor do chapéu', swatches(HAT_COLORS, 'hatColor', 'Cor do chapéu')) : null,
+        );
+        opts.scrollTop = scroll;
+      }
+      function finish() {
+        const name = (cur.name || '').trim() || (cur.body === 'mina' ? 'Mecânica' : 'Mecânico');
+        off(); closeLayer(el);
+        resolve({ name, body: cur.body, skin: cur.skin, hair: cur.hair, hairColor: cur.hairColor, outfit: cur.outfit, hat: cur.hat || null, hatColor: cur.hatColor });
+      }
+      nameIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); nameIn.blur(); } });
+      const off = pushKeys(() => {});
+      drawAll();
+    });
+  }
+
+  // ================= ORDEM DE SERVIÇO =================
+  let jobPanel = null, jobRef = null, jobSig = '', jobTimer = null;
+  function jobSignature(j) { return [j.stage, j.price, j.car?.plate, j.complaint].join('|'); }
+  function refreshJob() {
+    if (!jobPanel || !jobRef) return;
+    const j = jobRef; jobSig = jobSignature(j);
+    const stepNow = STAGE_STEP[j.stage] ?? 0;
+    const car = j.car || {};
+    const cust = j.customer || {};
+    const arch = ARCH_NAMES[cust.archetype] || (cust.archetype ? pretty(cust.archetype) : '');
+    const num = String(Math.abs(Number(String(j.id).slice(-4)) || 1)).padStart(4, '0');
+    const body = h('div', { class: 'gm-job-body' },
+      h('div', { class: 'gm-job-cust' }, h('span', { class: 'gm-job-face' }, renderPortrait(cust.look, { size: 52 })),
+        h('div', {}, h('b', { text: cust.name || 'Cliente' }), arch ? h('small', { text: arch }) : null)),
+      h('div', { class: 'gm-job-car' },
+        h('div', {}, h('i', { class: 'gm-dot', style: { background: car.color || '#888' } }), h('b', { text: car.nickname ? `“${car.nickname}”` : 'Carro' }), h('small', { text: MODEL_NAMES[car.model] || pretty(car.model) })),
+        plateEl(car.plate)),
+      j.complaint ? h('p', { class: 'gm-job-complaint', text: j.complaint }) : null,
+      h('ol', { class: 'gm-job-steps' }, STEPS.map((s, k) => h('li', { class: k < stepNow || j.stage === 'done' ? 'done' : k === stepNow ? 'now' : '' }, h('i', { html: k < stepNow || j.stage === 'done' ? ICON.check : String(k + 1) }), h('span', { text: s })))),
+      j.price ? h('div', { class: 'gm-job-price' }, 'Orçamento: ', h('b', { text: money(j.price) })) : null,
+    );
+    jobPanel.replaceChildren(
+      h('button', { class: 'gm-job-head', 'aria-expanded': String(!jobPanel.classList.contains('collapsed')), onclick: () => { jobPanel.classList.toggle('collapsed'); refreshJob(); } },
+        h('span', { class: 'gm-job-title', text: 'Ordem de serviço' }), h('span', { class: 'gm-job-num', text: 'Nº ' + num }),
+        h('span', { class: 'gm-job-mini', text: STEPS[Math.min(4, stepNow)] })),
+      body,
+      j.stage === 'done' ? h('div', { class: 'gm-stamp ok', text: 'PAGO' }) : h('div', { class: 'gm-stamp', text: 'RECEBIDO' }),
+    );
+  }
+  function showJobPanel(job) {
+    jobRef = job;
+    if (!jobPanel) {
+      jobPanel = h('div', { class: 'gm-job' + (innerWidth < 700 ? ' collapsed' : '') });
+      root.append(jobPanel);
+    }
+    refreshJob();
+    clearInterval(jobTimer);
+    jobTimer = setInterval(() => { if (jobRef && jobSignature(jobRef) !== jobSig) refreshJob(); }, 500);
+  }
+  function hideJobPanel() {
+    clearInterval(jobTimer); jobTimer = null; jobRef = null;
+    if (jobPanel) { closeLayer(jobPanel); jobPanel = null; }
+  }
+  bus.on('job:done', () => refreshJob());
+
+  // ================= LOJA =================
+  async function showShop(kind = 'pecas') {
+    const { PARTS, UPGRADES } = await loadCatalog();
+    return new Promise((resolve) => {
+      const isParts = kind !== 'melhorias';
+      const tabs = isParts ? [{ id: 'pecas', label: 'Peças', items: PARTS }]
+        : [{ id: 'func', label: 'Funcionais', items: UPGRADES.filter((u) => u.type === 'func') }, { id: 'decor', label: 'Decoração', items: UPGRADES.filter((u) => u.type !== 'func') }];
+      let tab = 0, sel = 0;
+      const listEl = h('ul', { class: 'gm-shop-list', role: 'listbox', 'aria-label': 'Itens' });
+      const detail = h('div', { class: 'gm-shop-detail' });
+      const sub = h('div', { class: 'gm-shop-sub' });
+      const tabsEl = h('div', { class: 'gm-shop-tabs', role: 'tablist' });
+      const owned = (u) => !!game.state.upgrades?.[u.id];
+      const nameOf = (id) => UPGRADES.find((u) => u.id === id)?.name || pretty(id);
+      const close = () => { off(); moneyWatchers.delete(render); closeLayer(el); resolve(); };
+      const el = layer('gm-shop', { role: 'dialog', 'aria-label': isParts ? 'Autopeças' : 'Melhorias' },
+        h('div', { class: 'gm-shop-panel' + (isParts ? '' : ' up') },
+          h('div', { class: 'gm-shop-head' }, h('span', { text: isParts ? 'Autopeças do Bairro' : 'Reforma da Oficina' }), h('small', { text: isParts ? 'peça boa, preço de amigo' : 'capricha que o cliente volta' })),
+          tabsEl, sub, listEl, detail,
+          h('div', { class: 'gm-shop-foot' }, h('button', { class: 'gm-btn cal', onclick: close }, h('span', { text: 'Voltar' })))));
+      function buy(item) {
+        const r = isParts ? game.buyPart(item.id, 1) : game.buyUpgrade(item.id);
+        if (r?.ok) {
+          bus.emit('sfx', { name: 'caixa' });
+          toast(isParts ? `+1 ${item.name} no estoque` : `${item.name}: instalado!`, 'ok');
+          if (!isParts) bus.emit('sfx', { name: 'sucesso' });
+        } else {
+          bus.emit('sfx', { name: 'erro' });
+          toast(r?.reason || 'Não deu pra comprar.', 'erro');
+          detail.classList.remove('shake'); void detail.offsetWidth; detail.classList.add('shake');
+        }
+        render();
+      }
+      function statBars(stats = {}) {
+        const rows = [['rapidez', 'Rapidez'], ['conforto', 'Conforto'], ['reputacao', 'Reputação']].filter(([k]) => stats[k] != null);
+        if (!rows.length) return null;
+        return h('div', { class: 'gm-stats' }, rows.map(([k, label]) => h('div', { class: 'gm-stat' }, h('span', { text: label }),
+          h('span', { class: 'gm-bar', role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': '5', 'aria-valuenow': String(stats[k]), 'aria-label': label }, ...Array.from({ length: 5 }, (_, i) => h('i', { class: stats[k] >= i + 1 ? 'on' : stats[k] > i ? 'half' : '' }))))));
+      }
+      function render() {
+        const items = tabs[tab].items;
+        sel = Math.max(0, Math.min(items.length - 1, sel));
+        tabsEl.replaceChildren(...(tabs.length > 1 ? tabs.map((t, k) => h('button', { class: 'gm-tab' + (k === tab ? ' on' : ''), role: 'tab', 'aria-selected': String(k === tab), onclick: () => { tab = k; sel = 0; render(); } }, t.label)) : []));
+        sub.replaceChildren(h('span', { text: `${tabs[tab].label} ${items.length ? sel + 1 : 0}/${items.length}` }), h('span', {}, 'Caixa: ', h('b', { text: money(game.state.money) })));
+        listEl.replaceChildren(...items.map((it, k) => {
+          const have = isParts ? (game.state.inventory?.[it.id] || 0) : 0;
+          const isOwned = !isParts && owned(it);
+          const right = isOwned ? h('span', { class: 'gm-own', html: ICON.check + '<span>Instalado</span>' })
+            : h('span', { class: 'gm-price' + (it.price > game.state.money ? ' poor' : ''), text: money(it.price) });
+          return h('li', { role: 'option', 'aria-selected': String(k === sel) }, h('button', { class: 'gm-shop-item' + (k === sel ? ' on' : '') + (isOwned ? ' owned' : ''), onclick: () => { sel = k; render(); }, ondblclick: () => !isOwned && buy(it) },
+            h('span', { class: 'gm-shop-name', text: it.name }), isParts && have ? h('span', { class: 'gm-qty', text: '×' + have }) : null, right));
+        }));
+        const it = items[sel];
+        if (!it) { detail.replaceChildren(h('p', { text: 'Nada aqui por enquanto.' })); return; }
+        const isOwned = !isParts && owned(it);
+        const usedBy = isParts ? FAULTS.filter((f) => f.part === it.id).map((f) => f.name) : [];
+        const reqMissing = !isParts && it.requires && !game.state.upgrades?.[it.requires];
+        detail.replaceChildren(
+          h('p', { class: 'gm-shop-desc', text: it.desc || '' }),
+          isParts ? h('p', { class: 'gm-shop-meta' }, 'No estoque: ', h('b', { text: String(game.state.inventory?.[it.id] || 0) }), usedBy.length ? ` · serve pra: ${usedBy.join(', ')}` : '') : null,
+          statBars(it.stats),
+          reqMissing ? h('p', { class: 'gm-shop-req', text: 'Precisa antes: ' + nameOf(it.requires) }) : null,
+          h('div', { class: 'gm-shop-buy' },
+            h('span', { class: 'gm-tag' + (it.price > game.state.money && !isOwned ? ' poor' : ''), text: money(it.price) }),
+            isOwned ? h('span', { class: 'gm-stamp inline ok', text: 'JÁ TEM' })
+              : h('button', { class: 'gm-btn verde', onclick: () => buy(it) }, h('span', { text: isParts ? 'Comprar 1' : 'Comprar' }))),
+        );
+        const onBtn = listEl.querySelector('.gm-shop-item.on');
+        onBtn?.scrollIntoView({ block: 'nearest' });
+      }
+      const off = pushKeys((e) => {
+        const items = tabs[tab].items;
+        if (e.key === 'Escape' || e.key === 'Backspace') { e.preventDefault(); return close(); }
+        if (e.key === 'ArrowDown') { e.preventDefault(); sel = Math.min(items.length - 1, sel + 1); render(); listEl.querySelector('.gm-shop-item.on')?.focus(); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); sel = Math.max(0, sel - 1); render(); listEl.querySelector('.gm-shop-item.on')?.focus(); }
+        else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === 'Tab' && false) && tabs.length > 1) { e.preventDefault(); tab = (tab + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length; sel = 0; render(); }
+        else if (e.key === 'Enter' && !(document.activeElement?.tagName === 'BUTTON' && !document.activeElement.classList.contains('gm-shop-item'))) { e.preventDefault(); const it = items[sel]; if (it && !(!isParts && owned(it))) buy(it); }
+      });
+      moneyWatchers.add(render);
+      render();
+    });
+  }
+
+  // ================= FECHAMENTO DO DIA =================
+  function showDaySummary(summary = {}) {
+    closeDialogue(null);
+    return new Promise((resolve) => {
+      const exp = summary.expenses || [];
+      const totalExp = exp.reduce((a, b) => a + (Number(b.value) || 0), 0);
+      const net = summary.net ?? ((summary.income || 0) - totalExp);
+      const pos = net >= 0;
+      const close = () => { off(); closeLayer(el); resolve(); };
+      const okBtn = h('button', { class: 'gm-btn big verde', onclick: close }, h('span', { text: pos ? 'Bora!' : 'Amanhã melhora' }));
+      const el = layer('gm-summary gm-backdrop', { role: 'dialog', 'aria-label': 'Fechamento do caixa' },
+        h('div', { class: 'gm-receipt' },
+          h('i', { class: 'gm-tape tc' }),
+          h('div', { class: 'gm-receipt-head' }, h('b', { text: 'Fechamento do caixa' }), h('span', { text: `Dia ${game.state.day || ''}` })),
+          h('table', { class: 'gm-receipt-tab' },
+            h('tbody', {},
+              h('tr', { class: 'in' }, h('td', { text: 'Entradas (serviços + gorjeta)' }), h('td', { text: '+' + money(summary.income || 0) })),
+              exp.map((x) => h('tr', { class: 'out' }, h('td', { text: x.label }), h('td', { text: '−' + money(Math.abs(x.value || 0)) }))),
+              exp.length ? null : h('tr', { class: 'out' }, h('td', { text: 'Despesas' }), h('td', { text: money(0) })))),
+          h('div', { class: 'gm-receipt-net ' + (pos ? 'pos' : 'neg') }, h('span', { text: 'Saldo do dia' }), h('b', { text: (pos ? '+' : '−') + money(Math.abs(net)) })),
+          h('div', { class: 'gm-receipt-row' }, h('span', { text: 'Reputação' }), starsEl(summary.rep ?? game.state.reputation, true)),
+          h('div', { class: 'gm-receipt-row' }, h('span', { text: 'No caixa agora' }), h('b', { text: money(game.state.money) })),
+          h('div', { class: 'gm-stamp big ' + (pos ? 'ok' : 'bad'), text: pos ? 'LUCRO!' : 'NO VERMELHO' }),
+          okBtn));
+      const off = pushKeys((e) => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') { e.preventDefault(); close(); } });
+      bus.emit('sfx', { name: pos ? 'caixa' : 'erro' });
+    });
+  }
+
+  // ================= CONFIGURAÇÕES =================
+  function showSettings() {
+    return new Promise((resolve) => {
+      const s = game.state.settings || (game.state.settings = { music: true, volMusic: 0.7, volSfx: 0.8, gfx: 'high' });
+      const gfx0 = s.gfx;
+      const save = () => { try { game.save(); } catch {} bus.emit('settings:changed', { settings: s }); };
+      const body = h('div', { class: 'gm-set-body' });
+      const close = () => { off(); closeLayer(el); renderHUD(); resolve(); };
+      const el = layer('gm-settings gm-backdrop', { role: 'dialog', 'aria-label': 'Configurações' },
+        h('div', { class: 'gm-card gm-set-card' }, h('i', { class: 'gm-tape tl' }), h('h2', { class: 'gm-title', text: 'Configurações' }), body,
+          h('div', { class: 'gm-set-foot' }, h('button', { class: 'gm-btn big verde', onclick: close }, h('span', { text: 'Voltar' })))));
+      function slider(label, key, onCh) {
+        const val = h('output', { text: Math.round((s[key] ?? 0.7) * 100) + '%' });
+        const inp = h('input', { type: 'range', min: '0', max: '100', step: '5', value: String(Math.round((s[key] ?? 0.7) * 100)), 'aria-label': label });
+        inp.addEventListener('input', () => { s[key] = inp.value / 100; val.textContent = inp.value + '%'; onCh?.(s[key]); });
+        inp.addEventListener('change', save);
+        return h('label', { class: 'gm-set-row' }, h('span', { text: label }), h('span', { class: 'gm-range' }, inp, val));
+      }
+      function draw() {
+        body.replaceChildren(
+          h('div', { class: 'gm-set-row' }, h('span', { text: 'Música' }),
+            h('button', { class: 'gm-switch' + (s.music !== false ? ' on' : ''), role: 'switch', 'aria-checked': String(s.music !== false), 'aria-label': 'Música', onclick: () => { s.music = s.music === false; bus.emit('music', { action: s.music ? 'play' : 'pause' }); save(); draw(); } }, h('i'), h('span', { text: s.music !== false ? 'Ligada' : 'Desligada' }))),
+          h('div', { class: 'gm-set-row' }, h('span', { text: 'Faixa do rádio' }),
+            h('button', { class: 'gm-btn small amarelo', onclick: () => { bus.emit('music', { action: 'next' }); if (s.music === false) { s.music = true; save(); draw(); } toast('Rádio: próxima faixa'); } }, h('span', { class: 'gm-ico', html: ICON.next }), h('span', { text: 'Próxima' }))),
+          slider('Volume da música', 'volMusic', (v) => bus.emit('music', { action: 'volume', volume: v })),
+          slider('Volume dos efeitos', 'volSfx', () => {}),
+          h('div', { class: 'gm-set-row col' }, h('span', { text: 'Gráfico' }),
+            h('div', { class: 'gm-seg' }, [['high', 'Alto'], ['low', 'Leve']].map(([id, label]) => h('button', { class: 'gm-seg-btn' + ((s.gfx || 'high') === id ? ' on' : ''), 'aria-pressed': String((s.gfx || 'high') === id), onclick: () => { s.gfx = id; save(); draw(); } }, label))),
+            h('small', { class: 'gm-note', text: 'Leve = mais rápido em celular e PC sem placa de vídeo. Vale quando recarregar a página.' }),
+            s.gfx !== gfx0 ? h('button', { class: 'gm-btn small azul', onclick: () => { save(); location.reload(); } }, h('span', { text: 'Recarregar agora' })) : null),
+        );
+      }
+      // efeitos: um clique de teste ao soltar o controle
+      body.addEventListener('change', (e) => { if (e.target.getAttribute?.('aria-label') === 'Volume dos efeitos') bus.emit('sfx', { name: 'clique' }); });
+      const off = pushKeys((e) => { if (e.key === 'Escape') { e.preventDefault(); close(); } });
+      draw();
+    });
+  }
+
+  // ================= CARREGANDO / SALVANDO =================
+  let loading = null;
+  function showLoading(progress = 0) {
+    const p = Math.max(0, Math.min(1, Number(progress) || 0));
+    if (!loading) {
+      const cv = h('canvas', { class: 'gm-scene-cv', 'aria-hidden': 'true' });
+      const fill = h('i', { class: 'gm-load-fill' });
+      const el = layer('gm-loading', { role: 'status', 'aria-label': 'Carregando' }, cv,
+        h('div', { class: 'gm-load-top' }, logoEl(true),
+          h('div', { class: 'gm-load-bar' }, fill), h('div', { class: 'gm-load-txt', text: 'Carregando a oficina…' })));
+      loading = { el, fill, anim: animate(cv, drawBeach) };
+    }
+    loading.fill.style.width = Math.round(p * 100) + '%';
+  }
+  function hideLoading() {
+    if (!loading) return;
+    const l = loading; loading = null;
+    l.el.classList.add('gm-out');
+    setTimeout(() => { l.anim.stop(); l.el.remove(); }, 400);
+  }
+  function showSaving() {
+    return new Promise((resolve) => {
+      const cv = h('canvas', { class: 'gm-scene-cv', 'aria-hidden': 'true' });
+      const msg = h('div', { class: 'gm-save-msg', text: 'Salvando…' });
+      const el = layer('gm-saving', { role: 'status', 'aria-live': 'polite' }, cv, msg);
+      const anim = animate(cv, createSavingDrawer());
+      setTimeout(() => { msg.textContent = 'Jogo salvo!'; msg.classList.add('ok'); bus.emit('sfx', { name: 'sucesso' }); }, 700);
+      setTimeout(() => { el.classList.add('gm-out'); setTimeout(() => { anim.stop(); el.remove(); }, 200); resolve(); }, 1200);
+    });
+  }
+
+  // ================= API =================
+  const ui = {
+    showLoading,
+    hideLoading,
+    showSaving,
+    setGame(g) { game = g; if (hud) renderHUD(g.state); },
+    showMainMenu,
+    showCreator,
+    showDialogue,
+    showHUD(state) { if (!hud) buildHUD(); shownMoney = null; renderHUD(state || game.state); hud.classList.remove('gm-hidden'); },
+    hideHUD() { if (hud) { hud.remove(); hud = null; shownMoney = null; } },
+    toast,
+    showShop,
+    showDaySummary,
+    showSettings,
+    showJobPanel,
+    hideJobPanel,
   };
+  return ui;
 }

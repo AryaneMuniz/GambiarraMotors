@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Telas — dev</title>
+<link rel="stylesheet" href="ui.css">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:linear-gradient(#f79a55,#6b4a3a 60%,#3a2a24)}
+#ui{position:fixed;inset:0;pointer-events:none}
+#ui>*{pointer-events:auto}
+#bar{position:fixed;right:6px;bottom:6px;z-index:99;display:flex;flex-wrap:wrap;gap:4px;max-width:60vw;justify-content:flex-end}
+#bar button{font:600 12px system-ui;padding:4px 8px}
+</style>
+</head>
+<body>
+<div id="ui"></div>
+<div id="bar"></div>
+<script type="module">
+import { bus } from '../core/bus.js';
+import { makeRng } from '../core/rng.js';
+import { createUI } from './ui.js';
+import { randomLook } from './portrait.js';
+const rng = makeRng(42);
+const state = { version: 1, day: 3, money: 1234.5, reputation: 2.5, player: { name: 'Ary', body: 'mina', skin: 3, hair: 'black', hairColor: '#17100c', outfit: '#009c3b', hat: 'bandana', hatColor: '#ffdf00' }, upgrades: { multimetro: true }, inventory: { oleo: 2 }, jobsToday: 1, stats: {}, settings: { music: true, volMusic: .7, volSfx: .8, gfx: 'high' } };
+const game = { state, save() { console.log('[dev] save'); },
+  buyPart(id) { if (state.money < 30) return { ok: false, reason: 'Sem grana, chefia!' }; state.money -= 30; state.inventory[id] = (state.inventory[id] || 0) + 1; bus.emit('state:changed', { state }); return { ok: true }; },
+  buyUpgrade(id) { if (state.money < 500) return { ok: false, reason: 'Falta dinheiro pra isso.' }; state.money -= 500; state.upgrades[id] = true; bus.emit('state:changed', { state }); return { ok: true }; } };
+bus.on('sfx', (d) => console.log('[sfx]', d.name)); bus.on('music', (d) => console.log('[music]', d));
+const ui = createUI(document.getElementById('ui'), { game, bus });
+window.ui = ui; window.game = game; window.bus = bus;
+const job = { id: 1702, customer: { name: 'Dona Cida', archetype: 'dona_cida', look: randomLook(rng) }, car: { model: 'sedan', color: '#d9622b', plate: 'BRA2E19', nickname: 'minha Brasília' }, complaint: 'Ó, ela tá fazendo um tec-tec-tec quando eu piso, sabe?', faults: ['spark'], difficulty: 1, stage: 'arrived' };
+const A = {
+  menu: () => ui.showMainMenu().then((r) => ui.toast('menu: ' + r)),
+  criador: () => ui.showCreator(state.player).then((l) => { state.player = l; ui.toast('Oi, ' + l.name + '!', 'ok'); }),
+  hud: () => ui.showHUD(state),
+  dinheiro: () => { state.money += 80; bus.emit('state:changed', { state }); },
+  cliente: () => ui.showDialogue({ speaker: 'customer', look: job.customer.look, name: job.customer.name, text: job.complaint, mood: 'pensando' }),
+  escolhas: () => ui.showDialogue({ speaker: 'player', look: state.player, name: state.player.name, text: 'Deixa eu dar uma olhada… O que será?', mood: 'pensando', choices: ['Óleo velho', 'Vela ruim', 'Bateria arriada', 'Pneu furado', 'Correia gasta', 'Junta do cabeçote'].map((l, i) => ({ id: 'f' + i, label: l })) }).then((r) => ui.toast('escolheu ' + r)),
+  os: () => ui.showJobPanel(job),
+  etapa: () => { const s = ['arrived', 'diagnosed', 'quoted', 'repairing', 'done']; job.stage = s[(s.indexOf(job.stage) + 1) % 5]; job.price = 90; },
+  pecas: () => ui.showShop('pecas'), melhorias: () => ui.showShop('melhorias'),
+  caixa: () => ui.showDaySummary({ income: 260, expenses: [{ label: 'Aluguel', value: 120 }, { label: 'Luz', value: 35 }], net: 105, rep: 2.5 }),
+  config: () => ui.showSettings(),
+  toast: () => ui.toast('Faltou peça!', 'erro'),
+  carregando: () => { let p = 0; ui.showLoading(0); const t = setInterval(() => { p += .1; ui.showLoading(p); if (p >= 1) { clearInterval(t); setTimeout(() => ui.hideLoading(), 2500); } }, 300); },
+  salvando: () => ui.showSaving().then(() => ui.toast('salvo', 'ok')),
+  retratos: () => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;overflow:auto;background:#f4efe6;z-index:98;display:flex;flex-wrap:wrap;gap:4px;padding:8px'; d.onclick = () => d.remove();
+    const moods = ['neutro', 'feliz', 'bravo', 'pensando']; for (let i = 0; i < 24; i++) d.append(window.renderPortrait(randomLook(rng), { size: 130, mood: moods[i % 4] })); document.body.append(d); },
+};
+import('./portrait.js').then((m) => { window.renderPortrait = m.renderPortrait; });
+for (const [k, fn] of Object.entries(A)) { const b = document.createElement('button'); b.textContent = k; b.onclick = fn; document.getElementById('bar').append(b); }
+const q = new URLSearchParams(location.search).get('t'); if (q && A[q]) A[q]();
+</script>
+</body>
+</html>

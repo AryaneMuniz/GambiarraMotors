@@ -19,6 +19,20 @@ a oficina devagar. Visão em primeira pessoa (POV do mecânico), em 3D.
 - Original: inspirado em oficinas de jogos de mundo aberto, mas SEM copiar nenhum jogo
   (sem layout, logo, nome ou visual de GTA). Identidade própria brasileira.
 
+### Atualização 16/12 — "hora dourada" (refs 4 e 5 em docs/refs, não versionadas)
+- Vibe geral = **pôr do sol**: céu em degradê laranja → rosa → lilás, sol grande e claro, contraluz
+  quente, coqueiros em silhueta, carro clássico conversível na orla. Pense em fim de tarde no litoral
+  brasileiro (NÃO é neon nem synthwave: é luz natural, ilustração pintada, cores pastel quentes).
+- Lá fora da oficina: céu de fim de tarde, sol baixo entrando pela porta, sombras longas.
+- **Tela de carregamento/abertura**: cena ANIMADA em loop ("gif"): carro conversível parado na orla
+  ao pôr do sol, coqueiros balançando, nuvens andando, brilho do sol pulsando, ondas, guarda-sóis.
+  Ilustrada (canvas/SVG procedural), não foto e não cópia de arte de ninguém. Barra "carregando..."
+  e título GAMBIARRA MOTORS por cima.
+- **Tela de salvar**: ilustração de morro brasileiro com casinhas de tijolo empilhadas, fios
+  emaranhados nos postes, pipa no céu, mercadinho na esquina, placa "PARE", céu laranja de fim de
+  tarde, traço pintado à mão. Mostra "Salvando..." / "Jogo salvo!". Original, inspirada no clima,
+  sem copiar a arte de referência (é de um artista: @ nunca reproduzir textos/pichações dela).
+
 ## Laço principal (um dia de trabalho)
 1. Manhã: abre a porta de enrolar. Resumo: dinheiro, contas do dia, reputação.
 2. Chega um cliente (carro entra na oficina). Diálogo: cliente reclama com gíria e humor

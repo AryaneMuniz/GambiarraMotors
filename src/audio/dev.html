@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gambiarra Motors — teste de som</title>
+<style>body{font:15px system-ui;background:#1b1410;color:#f3e6c8;padding:16px}button{margin:4px;padding:8px 12px;border:0;border-radius:8px;background:#009c3b;color:#fff;font-weight:600;cursor:pointer}h2{margin:16px 0 6px;font-size:16px}#info{font-family:monospace;white-space:pre}</style></head>
+<body>
+<h1>Rádio da oficina (teste)</h1>
+<h2>Música</h2>
+<div><button id="play">Tocar</button><button id="pause">Pausar</button><button id="next">Próxima faixa</button><button id="radio">Rádio de pilha: LIGADO</button>
+<label> volume <input id="vol" type="range" min="0" max="1" step="0.05" value="0.7"></label></div>
+<div id="tracks"></div>
+<h2>Efeitos</h2><div id="fx"></div>
+<h2>Agendador</h2><div id="info"></div>
+<script type="module">
+import { bus } from '../core/bus.js';
+import { createAudio } from './audio.js';
+import { SFX_NAMES } from './sfx.js';
+const audio = createAudio(bus); let radio = false;
+addEventListener('pointerdown', () => audio.unlock());
+const $ = (id) => document.getElementById(id);
+$('play').onclick = () => audio.music.play();
+$('pause').onclick = () => audio.music.pause();
+$('next').onclick = () => audio.music.next();
+$('vol').oninput = (e) => audio.music.setVolume(+e.target.value);
+$('radio').onclick = () => { radio = !radio; bus.emit('upgrade:bought', { id: 'radio', upgrades: { radio } }); $('radio').textContent = 'Rádio de pilha: ' + (radio ? 'DESLIGADO (rádio novo)' : 'LIGADO'); };
+audio.tracks.forEach((t, i) => { const b = document.createElement('button'); b.textContent = t.name; b.onclick = () => audio.music.play(i); $('tracks').append(b); });
+SFX_NAMES.forEach((n) => { const b = document.createElement('button'); b.textContent = n; b.onclick = () => bus.emit('sfx', { name: n }); $('fx').append(b); });
+setInterval(() => { const s = audio.stats; $('info').textContent = `faixa: ${audio.tracks[audio.music.index].name} | tocando: ${audio.music.playing}\nticks: ${s.ticks}  média: ${(s.totalMs / (s.ticks || 1)).toFixed(2)} ms  pior: ${s.maxMs.toFixed(2)} ms  atrasos: ${s.late}`; }, 500);
+</script>
+</body></html>
