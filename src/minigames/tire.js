@@ -39,7 +39,7 @@ function tireSprite(S, fresh) { // pneu em pixel: banda com gomos, flanco, aro c
 export default {
   title: 'Pneu furado',
   par: 85,
-  steps: ({ upgrades }) => [...(upgrades.elevador ? [] : ['Macaco']), 'Achar o furo', 'Decidir', 'Soltar porcas', 'Consertar', 'Apertar em estrela', ...(upgrades.elevador ? [] : ['Baixar'])],
+  steps: ({ upgrades }) => [...(upgrades.elevador ? [] : ['Macaco']), 'Achar o furo', 'Decidir', 'Soltar porcas', 'Consertar', 'Apertar em estrela', ...(upgrades.elevador ? [] : ['Baixar']), 'Testar'],
   async play(S, { car, upgrades }) {
     const color = car.color || '#2ec4d6';
     const lift = !!upgrades.elevador;
@@ -203,7 +203,9 @@ export default {
       await S.hold({ duration: 1, label: 'Segura pra baixar', onProgress: (f) => { st.L = 1 - f; } });
       jack.on = false; S.boom('TUM!', 820, 520, { size: 26 }); S.shake(0.2);
     }
-    S.good('Rodando liso!');
+    S.step(si++, 'Calibra o pneu: tem que dar 32 libras.');
+    await S.finalTest({ kind: 'pneu' });
+    S.good('32 libras, rodando liso!');
     await S.wait(700);
   },
 };

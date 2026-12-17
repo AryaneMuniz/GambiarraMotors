@@ -68,7 +68,7 @@ function drawBelt(g, pts, old, t) {
 export default {
   title: 'Troca de correia',
   par: 85,
-  steps: () => ['Soltar tensor', 'Tirar a velha', 'Alinhar marcas', 'Passar a nova', 'Tensionar'],
+  steps: () => ['Soltar tensor', 'Tirar a velha', 'Alinhar marcas', 'Passar a nova', 'Tensionar', 'Testar'],
   async play(S, { car }) {
     S.setBg(bg(S, car.color || '#2ec4d6'));
     const pos = P.map((p) => ({ x: p.x, y: p.y }));
@@ -146,7 +146,9 @@ export default {
     await S.torque({ title: 'Tensão', green: [0.58, 0.76], label: 'Segura pra esticar', at: T.o, obj: T.o, onValue: (v) => { pos[T.i].x = 0.46 - Math.min(1, v) * 0.08; } });
     S.say('Aperta o parafuso do tensor pra DIREITA.');
     await S.turn({ obj: T.o, dir: 1, turns: 0.8, onProgress: (f, d) => { T.o.rot += d * TAU; } });
-    S.good('Motor sincronizado!', 'motor_bom');
+    S.step(5, 'Dá a partida: não pode ter chiado.');
+    await S.finalTest({ kind: 'silencio' });
+    S.good('Ligou sem chiado, motor sincronizado!');
     let spin = 0; const offSpin = S.tick((dt) => { spin += dt; objs.forEach((o, i) => { o.rot += dt * 6 / (P[i].r * 10); }); });
     S.boom('VRUUM!', 640, 120, { size: 44, life: 1.2 });
     await S.wait(900); offSpin();

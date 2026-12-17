@@ -42,7 +42,7 @@ function batterySprite(S, col, txt, sub) { // bateria em pixel: caixa escura, r�
 export default {
   title: 'Troca de bateria',
   par: 60,
-  steps: () => ['Medir', 'Soltar polos', 'Tirar a velha', 'Pôr a nova', 'Ligar polos'],
+  steps: () => ['Medir', 'Soltar polos', 'Tirar a velha', 'Pôr a nova', 'Ligar polos', 'Testar'],
   async play(S, { car }) {
     S.setBg(bg(S, car.color || '#2ec4d6'));
     const old = S.add({ x: BAT.x, y: BAT.y, z: 2, img: batterySprite(S, '#2f5fae', 'PILHA FORTE', '45AH 12V'), hw: 170, hh: 110 });
@@ -139,6 +139,10 @@ export default {
     await screw(cNeg);
     mm.text = '12,6 V'; S.squash(mm);
     S.good('12,6 V! Zerada!');
+    await S.wait(700);
+    S.step(5, 'Dá a partida: tem que pegar de primeira.');
+    await S.finalTest({ kind: 'bateria' });
+    S.good('Pegou de primeira!');
     S.boom('VRUUM!', 640, 150, { size: 44, life: 1.2 });
     await S.wait(900);
   },

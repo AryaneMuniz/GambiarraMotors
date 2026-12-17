@@ -33,7 +33,7 @@ function filterSprite(S, dirty) { // filtro em pixel: moldura de borracha e as d
 export default {
   title: 'Filtro de ar',
   par: 50,
-  steps: () => ['Soltar presilhas', 'Tirar a tampa', 'Tirar o sujo', 'Limpar a caixa', 'Pôr o novo'],
+  steps: () => ['Soltar presilhas', 'Tirar a tampa', 'Tirar o sujo', 'Limpar a caixa', 'Pôr o novo', 'Testar'],
   async play(S, { car }) {
     S.setBg(bg(S, car.color || '#2ec4d6'));
     const dirty = S.add({ x: BOX.x, y: BOX.y, z: 2, hw: 200, hh: 110, img: filterSprite(S, true) });
@@ -85,7 +85,9 @@ export default {
       S.sfx('clique'); await S.tween(c, { rot: 0, y: c.y + (c.y < BOX.y ? 14 : -14) }, 150, eIn);
     }
     S.boom('VRUUM!', 640, 150, { size: 44, life: 1.2 });
-    S.good('Motor respirando de novo!');
+    S.step(5, 'Dá a partida e acelera: o giro tem que subir bonito.');
+    await S.finalTest({ kind: 'forca' });
+    S.good('Acelerou bonito, motor respirando!');
     await S.wait(800);
   },
 };

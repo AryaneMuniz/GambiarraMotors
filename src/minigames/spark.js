@@ -52,7 +52,7 @@ function plugSprite(S, bad, fresh) { // vela em pixel: terminal, porcelana com n
 export default {
   title: 'Troca de vela',
   par: 75,
-  steps: () => ['Cabos', 'Desrosquear', 'Achar a ruim', 'Vela nova', 'Torque', 'Cabos de volta'],
+  steps: () => ['Cabos', 'Desrosquear', 'Achar a ruim', 'Vela nova', 'Torque', 'Cabos de volta', 'Testar'],
   async play(S, { car }) {
     const color = car.color || '#2ec4d6';
     const bad = Math.floor(Math.random() * 4);
@@ -146,7 +146,9 @@ export default {
       await S.tween(b, { y: b.home.y, rot: 0 }, 220, eIn);
       S.sfx('clique'); S.boom('CLEC!', b.x + 50, b.y - 60, { size: 20, life: 0.6 });
     }
-    S.good('Motor redondinho!', 'motor_bom');
+    S.step(6, 'Dá a partida: o giro tem que ficar firme, sem tremer.');
+    await S.finalTest({ kind: 'vela' });
+    S.good('Giro firme, motor redondinho!');
     S.boom('VRUUM!', 640, 200, { size: 44, life: 1.3 }); S.shake(0.2);
     await S.wait(900);
   },

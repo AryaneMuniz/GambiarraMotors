@@ -63,7 +63,7 @@ function engineTop(S, color) { // por cima: o MESMO desenho do motor da inspeç�
 export default {
   title: 'Troca de óleo',
   par: 80,
-  steps: () => ['Bacia', 'Bujão', 'Drenar', 'Filtro velho', 'Filtro novo', 'Óleo novo'],
+  steps: () => ['Bacia', 'Bujão', 'Drenar', 'Filtro velho', 'Filtro novo', 'Óleo novo', 'Testar'],
   async play(S, { car }) {
     const color = car.color || '#2ec4d6';
     S.setBg(underside(S, color));
@@ -194,6 +194,9 @@ export default {
     await S.tween(cap, { x: CAP.x, y: CAP.y, rot: 0 }, 300);
     S.sfx('parafuso'); S.boom('TÁ!', CAP.x, CAP.y - 60, { size: 24 });
     offStick();
+    S.step(6, 'Dá a partida: a luz do óleo tem que apagar.');
+    await S.finalTest({ kind: 'oleo' });
+    S.good('Luz do óleo apagou, motor liso!');
     await S.wait(700);
   },
 };

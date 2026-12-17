@@ -44,7 +44,7 @@ function gasketSprite(S, burnt) { // junta em pixel: chapa com furos dos cilindr
 export default {
   title: 'Junta do cabeçote',
   par: 120,
-  steps: () => ['Soltar parafusos', 'Levantar', 'Junta velha', 'Limpar', 'Junta nova', 'Reapertar'],
+  steps: () => ['Soltar parafusos', 'Levantar', 'Junta velha', 'Limpar', 'Junta nova', 'Reapertar', 'Testar'],
   async play(S, { car }) {
     S.setBg(bg(S, car.color || '#2ec4d6'));
     // carvão nos pistões (fica embaixo da junta/cabeçote)
@@ -148,7 +148,9 @@ export default {
     // 6. reapertar
     S.step(5, 'Reaperta do MEIO pra FORA, cruzando, cada um no torque verde.');
     await orderRun(tighten, true);
-    S.good('Cabeçote selado! Sem fumaça branca.', 'motor_bom');
+    S.step(6, 'Dá a partida: a temperatura tem que ficar no meio.');
+    await S.finalTest({ kind: 'temp' });
+    S.good('Temperatura no meio, sem fumaça branca!');
     S.boom('VRUUM!', CX, 160, { size: 44, life: 1.2 });
     await S.wait(900);
   },

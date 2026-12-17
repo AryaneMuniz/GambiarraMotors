@@ -695,6 +695,52 @@ export function createStage(opts) {
     return () => w.remove();
   });
   // botão extra na faixa de baixo (ex.: "Fechar a tampa")
+// ---- teste final: painel do carro, o jogador dá a partida (ou calibra) e vê a prova de que o conserto funcionou ----
+  // kind: oleo (luz do óleo apaga) | bateria (pega de primeira) | vela (giro firme) | forca (acelera bonito) | silencio (sem chiado) | temp (temperatura no meio) | pneu (calibra 32 libras)
+  S.finalTest = (o = {}) => S.task((done) => {
+    const kind = o.kind || 'forca', pneu = kind === 'pneu';
+    const btn = S.button(o.label || (pneu ? 'Calibrar' : 'Dar a partida'));
+    let t = -1, rpm = 0, gauge = kind === 'temp' ? 0.05 : 0, fin = false;
+    const X0 = 430, Y0 = 26, PWD = 420, PHT = 210, px = (x, y, w, h, c) => { g0.fillStyle = c; g0.fillRect(Math.round(x), Math.round(y), w, h); };
+    let g0 = null;
+    const dial = (cx, cy, r, v, label, marks) => { // mostrador redondo em pixel: aro, marcas, faixa vermelha e ponteiro
+      for (let a = 0; a < 64; a++) { const ang = Math.PI * (0.75 + 1.5 * a / 63); px(cx + Math.cos(ang) * r - 3, cy + Math.sin(ang) * r - 3, 6, 6, a > 52 ? '#c8282a' : '#8a8f96'); }
+      for (let k = 0; k <= marks; k++) { const ang = Math.PI * (0.75 + 1.5 * k / marks); px(cx + Math.cos(ang) * (r - 14) - 2, cy + Math.sin(ang) * (r - 14) - 2, 5, 5, '#f4efe6'); }
+      const ang = Math.PI * (0.75 + 1.5 * Math.max(0, Math.min(1, v)));
+      for (let d = 0; d < r - 10; d += 4) px(cx + Math.cos(ang) * d - 2, cy + Math.sin(ang) * d - 2, 5, 5, '#ff7a3c');
+      px(cx - 6, cy - 6, 12, 12, '#3a3a40');
+      g0.fillStyle = '#f4efe6'; g0.font = 'bold 15px monospace'; g0.textAlign = 'center'; g0.fillText(label, cx, cy + r * 0.55);
+    };
+    const light = (x, on, col, txt) => { px(x, Y0 + PHT - 40, 54, 24, on ? col : '#2a2420'); px(x, Y0 + PHT - 40, 54, 3, on ? '#fff3' : '#3a3430'); g0.fillStyle = on ? '#1d1410' : '#6a625a'; g0.font = 'bold 12px monospace'; g0.textAlign = 'center'; g0.fillText(txt, x + 27, Y0 + PHT - 23); };
+    const offO = S.overlay((g) => {
+      g0 = g; g.save();
+      px(X0 - 6, Y0 - 6, PWD + 12, PHT + 12, '#1d1410'); px(X0, Y0, PWD, PHT, '#2b2622'); px(X0, Y0, PWD, 6, '#3d3631'); // painel
+      const lit = t < 0.8; // antes de pegar, as luzes de aviso ficam acesas
+      if (pneu) { dial(X0 + PWD / 2, Y0 + 96, 72, gauge, gauge > 0.5 ? '32 LB' : Math.round(gauge * 58) + ' LB', 8); }
+      else {
+        dial(X0 + 110, Y0 + 92, 66, rpm, 'GIRO', 8);
+        dial(X0 + PWD - 110, Y0 + 92, 66, gauge, 'TEMP', 4);
+        light(X0 + 74, kind === 'oleo' ? lit : t < 0.8 && t >= 0, '#ffb030', 'ÓLEO');
+        light(X0 + 183, kind === 'bateria' ? lit : t < 0.8 && t >= 0, '#e0403a', 'BAT');
+        light(X0 + 292, t >= 0 && t < 0.8, '#e0403a', 'TEMP');
+        if (kind === 'silencio' && t > 1.1) { g.fillStyle = '#8fd3c1'; g.font = 'bold 16px monospace'; g.textAlign = 'center'; g.fillText('SEM CHIADO', X0 + PWD / 2, Y0 + 34); }
+      }
+      g.restore();
+    });
+    const offT = S.tick((dt) => {
+      if (t < 0) return; t += dt;
+      if (pneu) { gauge = Math.min(0.55, gauge + dt * 0.35); }
+      else {
+        const idle = 0.26 + (kind === 'vela' ? 0 : Math.sin(t * 9) * 0.004);
+        rpm = t < 0.6 ? 0.08 + Math.random() * 0.08 : kind === 'forca' && t > 1.2 && t < 2.0 ? Math.min(0.78, rpm + dt * 1.4) : rpm + (idle - rpm) * Math.min(1, dt * 5);
+        gauge = Math.min(0.5, gauge + dt * 0.3);
+      }
+      if (t > 2.4 && !fin) { fin = true; done(); }
+    });
+    btn.onclick = () => { if (t >= 0) return; btn.disabled = true; t = 0; S.sfx(pneu ? 'ar' : 'motor_bom'); if (!pneu) S.shake(0.25); };
+    return () => { btn.remove(); offO(); offT(); };
+  });
+
   S.button = (text, cls = 'go') => { const b = document.createElement('button'); b.type = 'button'; b.className = 'cz-btn ' + cls; b.textContent = text; extraEl.append(b); return b; };
 
   // ---- fim ----

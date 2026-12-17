@@ -27,7 +27,7 @@ const hosePts = () => [[A.x, A.y], [A.x + 140, A.y - 90], [B.x - 160, B.y + 80],
 export default {
   title: 'Mangueira do radiador',
   par: 70,
-  steps: () => ['Esfriar', 'Soltar abraçadeiras', 'Trocar a mangueira', 'Apertar', 'Completar a água'],
+  steps: () => ['Esfriar', 'Soltar abraçadeiras', 'Trocar a mangueira', 'Apertar', 'Completar a água', 'Testar'],
   async play(S, { car }) {
     S.setBg(bg(S, car.color || '#2ec4d6'));
     let level = 0.12, temp = 1, leaking = true, oldGone = false, newOn = false;
@@ -93,6 +93,8 @@ export default {
     await S.tween(jug, { x: 200, y: 640, rot: 0 }, 300, eIn);
     temp = 0.3;
     S.boom('SEM VAZAMENTO!', 640, 150, { size: 38, color: '#8fd3c1', fg: '#1d1410', life: 1.2 });
+    S.step(5, 'Dá a partida: a temperatura tem que ficar no meio.');
+    await S.finalTest({ kind: 'temp' });
     S.good('Ponteiro no meio, sem poça embaixo!');
     await S.wait(800);
   },
