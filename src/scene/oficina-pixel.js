@@ -103,6 +103,35 @@ const C = {
 const wl = (t, v) => { const x = t * BACK.x0, yt = t * BACK.y0, yb = GH - t * (GH - BACK.y1); return [x, yt + (yb - yt) * v]; };
 const depth = (t) => 1 - t * (1 - (BACK.x1 - BACK.x0) / GW);
 
+// ================= RÉGUA DA SALA (metros -> tela) =================
+// Sala de 6 m de largura (X de -3 a 3), 6 m de fundo (Z: 0 = frente da tela, 6 = parede do fundo), pé-direito 3,4 m.
+// Câmera na altura do olho (1,83 m). Tudo que fica de pé é posicionado em metros e projetado aqui.
+export const ROOM = { EYE: 1.83, PPM: 71.2, F: 5.58, CX: 213.5, W: 3, D: 6 };
+export const sOf = (Z) => ROOM.F / (ROOM.F + Z);
+export const proj = (X, Y, Z) => [ROOM.CX + X * ROOM.PPM * sOf(Z), VP.y + (ROOM.EYE - Y) * ROOM.PPM * sOf(Z)];
+// caixa 3D: frente (sempre), tampa (se abaixo do olho), lado que aparece (o virado pro meio da sala)
+function box3d(L, x0, x1, y0, y1, z0, z1, col, { front = null, top = null, side = null } = {}) {
+  const q = (pts) => pts.map(([X, Y, Z]) => proj(X, Y, Z));
+  if (x1 < 0) L.poly(q([[x1, y0, z0], [x1, y0, z1], [x1, y1, z1], [x1, y1, z0]]), side || sh(col, -0.22));
+  if (x0 > 0) L.poly(q([[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]]), side || sh(col, -0.22));
+  if (y1 < ROOM.EYE) L.poly(q([[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]]), top || sh(col, 0.14));
+  const [ax, ay] = proj(x0, y1, z0), [bx, by] = proj(x1, y0, z0);
+  L.poly([[ax, ay], [bx, ay], [bx, by], [ax, by]], front || col);
+  return { x0: Math.round(ax), y0: Math.round(ay), x1: Math.round(bx), y1: Math.round(by) }; // retângulo da frente (pra detalhes)
+}
+// cilindro em pé: corpo + tampa oval
+function cyl3d(L, X, Z, r, y0, y1, col, { label = null, topCol = null } = {}) {
+  const [cx, ct] = proj(X, y1, Z), cb = proj(X, y0, Z)[1], rx = r * ROOM.PPM * sOf(Z);
+  const ry = Math.max(1, (proj(X, y1, Z - r)[1] - proj(X, y1, Z + r)[1]) / 2), ryb = Math.max(1, (proj(X, y0, Z - r)[1] - proj(X, y0, Z + r)[1]) / 2);
+  for (let x = Math.round(cx - rx); x <= Math.round(cx + rx); x++) {
+    const u = (x - cx) / rx, c = u < -0.6 ? sh(col, 0.14) : u > 0.45 ? sh(col, -0.22) : col;
+    const yb = Math.round(cb + ryb * Math.sqrt(Math.max(0, 1 - u * u)));
+    for (let y = Math.round(ct); y <= yb; y++) L.set(x, y, label && y > ct + (cb - ct) * 0.35 && y < ct + (cb - ct) * 0.65 ? (u > 0.45 ? sh(label, -0.2) : label) : c);
+  }
+  if (y1 < ROOM.EYE) L.ellipse(cx, ct, rx, ry, topCol || sh(col, 0.25));
+  return { cx, ct, cb, rx };
+}
+
 // ================= SALA =================
 function room(P, rng, up) {
   // teto de tábuas com vigas de ferro
@@ -135,20 +164,30 @@ function room(P, rng, up) {
   for (let y = BACK.y0 + 1; y <= BACK.y1; y++) for (let x = BACK.x0; x < BACK.x1; x++) if (!plaster(x, y) && (plaster(x, y - 1) || plaster(x - 1, y))) P.set(x, y, sh(C.brick, -0.35));
 
   // azulejo (melhoria): faixa de azulejo azul e branco embaixo
-  if (up.azulejo) for (let y = 146; y <= BACK.y1; y++) for (let x = BACK.x0; x <= BACK.x1; x++) {
-    if (x >= DOOR.x0 - 6 && x <= DOOR.x1 + 6) continue;
-    const gx = Math.floor((x - BACK.x0) / 6), gy = Math.floor((y - 146) / 6), ix = (x - BACK.x0) % 6, iy = (y - 146) % 6;
-    P.set(x, y, ix === 5 || iy === 5 ? '#d8d2c4' : (gx + gy) % 2 ? '#f4efe6' : ((ix === 2 || iy === 2) ? '#2f5f9a' : '#4f8fc6'));
-  }
 
   // paredes laterais (mais escuras perto de quem olha)
   const sideC = up.pintura ? '#d9b08a' : C.side;
   P.poly([[0, 0], [BACK.x0, BACK.y0], [BACK.x0, BACK.y1], [0, GH]], (x, y) => { const t = x / BACK.x0; const c = sh(sideC, -0.2 * (1 - t)); return (y + x * 2) % 37 === 0 ? sh(c, -0.06) : c; });
   P.poly([[GW, 0], [BACK.x1, BACK.y0], [BACK.x1, BACK.y1], [GW, GH]], (x, y) => { const t = (GW - x) / (GW - BACK.x1); return sh(sideC, -0.08 - 0.22 * (1 - t)); });
-  if (up.azulejo) {
-    P.poly([wl(0.25, 0.8), wl(1, 0.8), wl(1, 0.985), wl(0.25, 0.985)], (x, y) => {
-      const t = x / BACK.x0, s = 2 + Math.round(3 * (1 - t)); const [, yt] = wl(t, 0.8); const ix = Math.floor(x / s), iy = Math.floor((y - yt) / s);
-      if ((y - yt) % s === s - 1 || x % s === s - 1) return '#d8d2c4'; return (ix + iy) % 2 ? '#f4efe6' : '#4f8fc6'; });
+  if (up.azulejo) { // barrado de azulejo português: 80 cm de altura nas três paredes, ladrilho de 15 cm
+    const TILE = 0.15, H = 0.8;
+    const tile = (u, v) => { // u, v = posição dentro do ladrilho (0..1)
+      const du = Math.abs(u - 0.5), dv = Math.abs(v - 0.5);
+      if (u < 0.08 || v < 0.08) return '#d8d2c4';                         // rejunte
+      if (du + dv < 0.22) return '#2f5f9a';                                  // florzinha do meio
+      if (Math.abs(du - dv) < 0.05 && du < 0.4) return '#4f8fc6';            // pétalas em X
+      if (u > 0.85 || v > 0.85 || u < 0.15 || v < 0.15) return '#4f8fc6';    // borda azul
+      return '#f4efe6';
+    };
+    const wallTile = (a, b) => tile(((a / TILE) % 1 + 1) % 1, ((b / TILE) % 1 + 1) % 1);
+    // parede do fundo (sem a porta)
+    const [, bt] = proj(0, H, ROOM.D);
+    for (let y = Math.ceil(bt); y <= BACK.y1 - 1; y++) for (let x = BACK.x0; x <= BACK.x1; x++) { if (x >= DOOR.x0 - 5 && x <= DOOR.x1 + 5) continue; const s0 = sOf(ROOM.D), X = (x - ROOM.CX) / (ROOM.PPM * s0), Y = ROOM.EYE - (y - VP.y) / (ROOM.PPM * s0); P.set(x, y, wallTile(X + 3, Y)); }
+    // paredes dos lados (inverte a perspectiva pra achar Z e Y de cada pixel)
+    for (const side of [-1, 1]) {
+      const Q = [proj(side * ROOM.W, H, 0), proj(side * ROOM.W, H, ROOM.D), proj(side * ROOM.W, 0, ROOM.D), proj(side * ROOM.W, 0, 0)];
+      P.poly(Q, (x, y) => { const s0 = (x - ROOM.CX) / (side * ROOM.W * ROOM.PPM); if (s0 <= 0) return null; const Z = ROOM.F / s0 - ROOM.F, Y = ROOM.EYE - (y - VP.y) / (ROOM.PPM * s0); if (Y < 0 || Y > H) return null; const c = wallTile(Z, Y); return side > 0 ? sh(c, -0.08) : c; });
+    }
   }
   // rodapé e quinas
   P.line(0, GH - 1, BACK.x0, BACK.y1, sh(sideC, -0.45), 2); P.line(GW, GH - 1, BACK.x1, BACK.y1, sh(sideC, -0.5), 2);
@@ -171,7 +210,7 @@ function room(P, rng, up) {
   for (let i = 0; i < stains; i++) { const cx = 90 + rng() * 250, cy = 182 + rng() * 52, rx = 4 + rng() * 9, ry = rx * 0.35;
     P.ellipse(cx, cy, rx, ry, (x, y, dx, dy) => { const c = P.get(x, y) || floorC; const r = dx * dx + dy * dy; return r < 0.45 ? sh(c, -0.28) : (x + y) % 2 ? sh(c, -0.16) : null; }); }
   // vaga pintada verde-amarela tracejada
-  const q = [[173, 182], [253, 182], [302, 233], [125, 233]];
+  const q = [proj(-1.35, 0, 4.4), proj(1.35, 0, 4.4), proj(1.35, 0, 0.5), proj(-1.35, 0, 0.5)]; // vaga de 2,7 x 3,9 m no chão
   for (let i = 0; i < 4; i++) { const a = q[i], b = q[(i + 1) % 4], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]));
     for (let s = 0; s <= n; s++) { const x = Math.round(a[0] + (b[0] - a[0]) * s / n), y = Math.round(a[1] + (b[1] - a[1]) * s / n); const seg = Math.floor(s / 6) % 3;
       const c = seg === 2 ? null : seg === 0 ? C.amarelo : C.verde; if (!c) continue; const cc = up.piso ? c : sh(c, -0.18); P.set(x, y, cc); P.set(x + 1, y, cc); P.set(x, y + 1, sh(cc, -0.15)); } }
@@ -324,24 +363,24 @@ function props(P, rng, up) {
     for (let i = 0; i < 3; i++) L.ellipse(124, 113, 5 - i, 6 - i, (x, y, dx, dy) => (dx * dx + dy * dy > 0.55 ? (i % 2 ? '#e08a3a' : '#c46a22') : null));
   });
 
-  // bancada com gaveteiro vermelho
+  // bancada com gaveteiro vermelho (1,25 m x 0,9 m, 60 cm de fundo, encostada na parede do fundo)
   obj(P, (L) => {
-    L.box(114, 131, 157, 174, C.red, { dark: 3 }); L.rect(116, 175, 118, 176, '#2b2422'); L.rect(153, 175, 155, 176, '#2b2422'); // pezinhos no chão
-    for (let i = 0; i < 5; i++) { const y = 133 + i * 8; L.rect(116, y + 6, 154, y + 6, sh(C.red, -0.35)); L.rect(116, y, 154, y, sh(C.red, 0.12)); L.rect(130, y + 2, 141, y + 3, '#d9dcdc'); L.rect(130, y + 3, 141, y + 3, '#8a9294'); }
-    L.box(112, 126, 159, 130, '#7a4a2e', { dark: 2, top: 1, bottom: 1 });
-    for (let x = 113; x < 158; x += 7) L.set(x, 128, '#5f3a24');
+    const f = box3d(L, -2.95, -1.7, 0, 0.88, 5.4, 6, C.red, { side: sh(C.red, -0.3), top: sh(C.red, 0.05) });
+    const n = 4, h = (f.y1 - f.y0 - 2) / n;
+    for (let k = 0; k < n; k++) { const y = Math.round(f.y0 + 2 + k * h); L.rect(f.x0 + 1, y, f.x1 - 1, y, sh(C.red, 0.14)); L.rect(f.x0 + 1, Math.round(y + h - 1), f.x1 - 1, Math.round(y + h - 1), sh(C.red, -0.35)); const mx = (f.x0 + f.x1) >> 1; L.rect(mx - 5, Math.round(y + h / 2) - 1, mx + 5, Math.round(y + h / 2), '#d9dcdc'); }
+    box3d(L, -3.0, -1.65, 0.88, 0.95, 5.35, 6, '#7a4a2e', { side: '#5f3a24', top: '#8f5a38' }); // tampo de madeira
   });
-  // rádio de pilha
+  // rádio de pilha em cima da bancada
   obj(P, (L) => {
     const rc = up.radio ? '#d9622b' : '#8c5a3c';
-    L.box(116, 117, 132, 125, rc, { dark: 2 });
-    L.ellipse(121, 121.5, 3.2, 3.2, (x, y) => ((x + y) % 2 ? '#2b1f19' : '#5a4a42'));
-    L.rect(125, 119, 130, 121, '#f1d9a8'); L.set(127, 120, '#c7453b');
-    L.line(117, 117, 119, 114, '#3a2418'); L.line(119, 114, 129, 114, '#3a2418'); L.line(129, 114, 131, 117, '#3a2418');
-    L.line(131, 116, 137, 100, '#c3c9cb');
+    const f = box3d(L, -2.8, -2.42, 0.95, 1.17, 5.55, 5.75, rc);
+    const cy = (f.y0 + f.y1) / 2; L.ellipse(f.x0 + 4, cy, 2.6, 2.6, (x, y) => ((x + y) % 2 ? '#2b1f19' : '#5a4a42'));
+    L.rect(f.x1 - 7, f.y0 + 2, f.x1 - 2, f.y0 + 4, '#f1d9a8'); L.set(f.x1 - 5, f.y0 + 3, '#c7453b');
+    L.line(f.x0 + 1, f.y0, f.x0 + 3, f.y0 - 3, '#3a2418'); L.line(f.x0 + 3, f.y0 - 3, f.x1 - 3, f.y0 - 3, '#3a2418'); L.line(f.x1 - 3, f.y0 - 3, f.x1 - 1, f.y0, '#3a2418');
+    L.line(f.x1 - 1, f.y0 - 1, f.x1 + 5, f.y0 - 16, '#c3c9cb');
   });
   // garrafa térmica e copinho
-  obj(P, (L) => { cylinder(L, 149.5, 117, 6, 10, '#c7453b', { cap: '#f4efe6' }); L.rect(147, 120, 152, 121, '#f4efe6'); cylinder(L, 142, 122, 4, 4, '#f4efe6'); L.set(141, 122, '#6b3c1e'); L.set(142, 122, '#6b3c1e'); });
+  obj(P, (L) => { cyl3d(L, -2.18, 5.7, 0.07, 0.95, 1.27, '#c7453b', { label: '#f4efe6', topCol: '#f4efe6' }); cyl3d(L, -2.33, 5.62, 0.045, 0.95, 1.04, '#f4efe6', { topCol: '#6b3c1e' }); });
 
   // relógio
   obj(P, (L) => {
@@ -361,34 +400,40 @@ function props(P, rng, up) {
   });
 
   // extintor na parede direita
-  obj(P, (L) => { cylinder(L, 338.5, 132, 7, 20, '#c7453b', { label: '#f4efe6' }); L.rect(337, 128, 340, 131, '#2b1f19'); L.line(340, 128, 343, 127, '#2b1f19'); L.line(336, 131, 334, 140, '#2b1f19'); });
+  obj(P, (L) => { const c = cyl3d(L, 2.9, 3.85, 0.08, 0.9, 1.42, '#c7453b', { label: '#f4efe6' }); L.rect(Math.round(c.cx) - 1, Math.round(c.ct) - 3, Math.round(c.cx) + 1, Math.round(c.ct) - 1, '#2b1f19'); L.line(c.cx + 1, c.ct - 3, c.cx + 5, c.ct - 4, '#2b1f19'); L.line(c.cx - 2, c.ct, c.cx - 4, c.ct + 9, '#2b1f19'); }); // extintor pela régua, antes da janela
 
   // compressor (melhoria)
-  if (up.compressor) obj(P, (L) => { cylinder(L, 283, 135, 17, 39, '#4f8fa6'); L.ellipse(283, 142, 3, 3, '#f4efe6'); L.set(284, 141, '#3a2418'); for (let i = 0; i < 3; i++) L.ellipse(293, 162, 4 - i, 5 - i, (x, y, dx, dy) => (dx * dx + dy * dy > 0.5 ? '#d4b23a' : null)); });
   // geladeira (melhoria)
-  if (up.geladeira) obj(P, (L) => { L.box(295, 128, 316, 175, '#f4efe6', { dark: 4 }); L.rect(296, 145, 313, 145, '#b8b2a4'); L.rect(298, 133, 299, 142, '#9aa1a3'); L.rect(298, 148, 299, 160, '#9aa1a3'); ['#f1c43c', '#3f9b5a', '#d86f86', '#4f8fa6', '#c7453b'].forEach((c, i) => L.rect(303 + (i % 3) * 4, 150 + Math.floor(i / 3) * 5, 304 + (i % 3) * 4, 151 + Math.floor(i / 3) * 5, c)); L.rect(296, 175, 298, 176, '#2b2422'); L.rect(313, 175, 315, 176, '#2b2422'); });
+  if (up.geladeira) obj(P, (L) => { // geladeira de bebidas (0,65 x 1,55 m) no canto do fundo, porta de vidro com as garrafas
+    const f = box3d(L, 2.3, 2.95, 0, 1.55, 5.35, 6, '#f4efe6', { side: '#cfc8b8', top: '#ffffff' });
+    L.rect(f.x0 + 2, f.y0 + 3, f.x1 - 2, f.y1 - 8, '#2a3a44'); const cols = ['#c7453b', '#3f9b5a', '#f1c43c', '#d86f86', '#4f8fc6', '#e8e2d4'];
+    for (let r = 0; r < 4; r++) { const y = Math.round(f.y0 + 5 + r * (f.y1 - f.y0 - 14) / 4); L.rect(f.x0 + 3, y + 5, f.x1 - 3, y + 5, '#9aa1a3'); for (let x = f.x0 + 4; x <= f.x1 - 4; x += 3) { const c = cols[(x + r * 2) % cols.length]; L.rect(x, y + 1, x + 1, y + 4, c); L.set(x, y, sh(c, 0.3)); } }
+    L.rect(f.x0 + 2, f.y1 - 6, f.x1 - 2, f.y1 - 2, '#c7453b'); L.rect(f.x1 - 3, f.y0 + 10, f.x1 - 3, f.y0 + 22, '#9aa1a3');
+  });
+  if (up.compressor) obj(P, (L) => { const c = cyl3d(L, 1.92, 5.62, 0.19, 0, 0.82, '#4f8fa6'); L.ellipse(c.cx - 2, c.ct + 8, 3, 3, '#f4efe6'); L.set(Math.round(c.cx - 1), Math.round(c.ct + 7), '#3a2418'); for (let i = 0; i < 3; i++) L.ellipse(c.cx + c.rx + 3, c.cb - 5, 3 - i, 4 - i, (x, y, dx, dy) => (dx * dx + dy * dy > 0.5 ? '#d4b23a' : null)); }); // compressor 85 cm // (desenhado depois da geladeira: fica mais na frente)
 
-  // janelão com caixilho de ferro
+  // janelão na parede da direita, pela régua: de 0,85 m a 2,95 m de altura, de Z 0,7 a 3,4 m (bordas seguem a perspectiva)
   obj(P, (L) => {
-    const win = [[347, 37], [410, 13], [410, 157], [347, 157]];
-    L.poly(win, (x, y) => { const g = (x - 347) / 63; const c = mix('#ffe6b8', '#fff6dc', g); return ((x + y) % 7 === 0 && y < 100) ? '#fffaf0' : c; });
-    for (let i = 1; i < 5; i++) { const t = i / 5, x = Math.round(347 + t * 63); L.rect(x, Math.round(37 - t * 24), x + 1, 157, '#3d2a20'); L.set(x + 1, 60, '#7a5a48'); }
-    for (let i = 1; i < 6; i++) { const t = i / 6; L.line(347, 37 + t * 120, 410, 13 + t * 144, '#3d2a20', 2); }
-    L.line(347, 37, 410, 13, '#3d2a20', 2); L.rect(347, 37, 348, 157, '#3d2a20'); L.rect(409, 13, 410, 157, '#3d2a20');
-    L.box(344, 157, 413, 161, '#c9b49a', { dark: 2, top: 1 });
-    cylinder(L, 363, 151, 3, 6, '#3f9b5a'); cylinder(L, 393, 150, 4, 7, '#c7453b', { label: '#f4efe6' });
+    const Z0 = 0.7, Z1 = 3.4, Y0 = 0.85, Y1 = 2.95, rw = (Z, Y) => proj(ROOM.W, Y, Z);
+    L.poly([rw(Z1, Y1), rw(Z0, Y1), rw(Z0, Y0), rw(Z1, Y0)], (x, y) => { const g = (x - 346) / 60; const c = mix('#ffe6b8', '#fff6dc', Math.max(0, Math.min(1, g))); return ((x + y) % 7 === 0 && y < 100) ? '#fffaf0' : c; });
+    for (let k = 1; k < 5; k++) { const Z = Z0 + (Z1 - Z0) * k / 5, [x0, y0] = rw(Z, Y1), [, y1] = rw(Z, Y0); L.rect(Math.round(x0), Math.round(y0), Math.round(x0) + 1, Math.round(y1), '#3d2a20'); } // verticais em pé
+    for (let k = 1; k < 6; k++) { const Y = Y0 + (Y1 - Y0) * k / 6; L.line(...rw(Z1, Y), ...rw(Z0, Y), '#3d2a20', 2); }                                                  // horizontais na perspectiva
+    L.line(...rw(Z1, Y1), ...rw(Z0, Y1), '#3d2a20', 2); L.line(...rw(Z1, Y0), ...rw(Z0, Y0), '#3d2a20', 2);
+    for (const Z of [Z0, Z1]) { const [x0, y0] = rw(Z, Y1), [, y1] = rw(Z, Y0); L.rect(Math.round(x0) - 1, Math.round(y0), Math.round(x0), Math.round(y1), '#3d2a20'); }
+    box3d(L, 2.82, 3, 0.79, 0.85, Z0 - 0.05, Z1 + 0.05, '#c9b49a', { side: '#b09c82', top: '#ddc9ae' });                                                                  // peitoril
+    cyl3d(L, 2.92, 1.6, 0.04, 0.85, 1.0, '#3f9b5a'); cyl3d(L, 2.92, 2.6, 0.05, 0.85, 1.05, '#c7453b', { label: '#f4efe6' });
   });
 
   // plantas (melhoria)
-  if (up.plantas) obj(P, (L) => { cylinder(L, 101, 168, 11, 11, '#d9622b', { label: '#f1c43c' }); for (let i = 0; i < 9; i++) { const a = -2.6 + i * 0.28; L.line(101, 169, 101 + Math.cos(a) * 11, 169 + Math.sin(a) * 13, i % 2 ? '#2f7d45' : '#4fae62'); } }); // vaso no chão, encostado no rodapé
+  if (up.plantas) obj(P, (L) => { const c = cyl3d(L, -1.83, 5.72, 0.07, 0.95, 1.07, '#d9622b', { label: '#f1c43c', topCol: '#5a3a24' }); for (let i = 0; i < 9; i++) { const a = -2.7 + i * 0.3; L.line(c.cx, c.ct, c.cx + Math.cos(a) * c.rx * 1.5, c.ct + Math.sin(a) * c.rx * 2.6, i % 2 ? '#2f7d45' : '#4fae62'); } }); // vaso no chão, perto da parede
 
   // ---- melhorias que ainda não tinham desenho ----
-  if (up.elevador) obj(P, (L) => { // elevador tipo plataforma no chão da vaga (fica embaixo do carro, não tampa nada)
-    L.poly([[182, 189], [244, 189], [282, 221], [144, 221]], (x, y) => ((x + y) % 7 === 0 ? '#5a5f62' : '#6b7073'));
-    for (let x = 144; x <= 282; x++) { const yb = 221; if (Math.floor(x / 4) % 2) L.set(x, yb, '#f1c43c'); else L.set(x, yb, '#1d1410'); }
-    for (let y = 189; y <= 221; y++) { const t = (y - 189) / 32, xl = Math.round(182 - 38 * t), xr = Math.round(244 + 38 * t); L.set(xl, y, Math.floor(y / 3) % 2 ? '#f1c43c' : '#1d1410'); L.set(xr, y, Math.floor(y / 3) % 2 ? '#f1c43c' : '#1d1410'); }
-    L.rect(205, 203, 221, 207, '#3d4245'); L.rect(206, 204, 220, 204, '#8a9294');
-  });
+  if (up.elevador) obj(P, (L) => { // elevador de plataforma no chão da vaga (2 x 3 m)
+    const Q = [proj(-1.0, 0, 4.0), proj(1.0, 0, 4.0), proj(1.0, 0, 1.0), proj(-1.0, 0, 1.0)];
+    L.poly(Q, (x, y) => ((x + y) % 7 === 0 ? '#5a5f62' : '#6b7073'));
+    for (let i = 0; i < 4; i++) { const a = Q[i], b = Q[(i + 1) % 4], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1])); for (let k = 0; k <= n; k++) { const x = Math.round(a[0] + (b[0] - a[0]) * k / n), y = Math.round(a[1] + (b[1] - a[1]) * k / n); L.set(x, y, Math.floor(k / 3) % 2 ? '#f1c43c' : '#1d1410'); } }
+    const [cx, cy] = proj(0, 0, 2.5); L.rect(Math.round(cx) - 8, Math.round(cy) - 2, Math.round(cx) + 8, Math.round(cy) + 1, '#3d4245');
+  });;
   if (up.multimetro || up.torquimetro || up.scanner) obj(P, (L) => { // painelzinho das ferramentas especiais, na perspectiva da parede esquerda
     const v0 = 0.6, v1 = 0.74, Q = [wl(0.72, v0), wl(0.97, v0), wl(0.97, v1), wl(0.72, v1)];
     L.poly(Q, (x, y) => { const t = x / BACK.x0, [, yt] = wl(t, v0), [, yb] = wl(t, v1); const u = (y - yt) / (yb - yt); return (x % 3 === 0 && Math.round(u * 8) % 2 === 0) ? '#2e5a6a' : u < 0.08 ? '#6aa6bc' : '#4f8fa6'; });
@@ -410,36 +455,31 @@ function props(P, rng, up) {
   }
   // pilha de pneus no canto
   // banquinho (some quando tem sofá no lugar)
-  if (!up.sofa) obj(P, (L) => {
-    for (const [a, b] of [[367, 363], [393, 397], [375, 373], [386, 388]]) L.line(a, 213, b, 236, '#3b2f2a', 2);
-    L.line(365, 228, 395, 228, '#4b3f3a');
-    L.ellipse(380, 210, 17, 4, (x, y, dx, dy) => (dy < 0 ? '#6c5a52' : '#5c4a42')); L.rect(363, 210, 397, 213, '#4a3a33'); L.rect(363, 210, 397, 210, '#5c4a42');
+  if (!up.sofa) obj(P, (L) => { // banquinho de bar (65 cm), canto da frente à direita
+    const X = 2.25, Z = 1.5, r = 0.2, h = 0.65;
+    for (const [dx, dz] of [[-0.15, -0.12], [0.15, -0.12], [-0.12, 0.13], [0.12, 0.13]]) { const [ax, ay] = proj(X + dx * 0.7, h, Z + dz * 0.7), [bx, by] = proj(X + dx, 0, Z + dz); L.line(ax, ay, bx, by, '#3b2f2a', 2); }
+    const [rx0, ry] = proj(X - 0.16, 0.3, Z), [rx1] = proj(X + 0.16, 0.3, Z); L.line(rx0, ry, rx1, ry, '#4b3f3a');
+    cyl3d(L, X, Z, r, h - 0.06, h, '#4a3a33', { topCol: '#6c5a52' });
   });
   // balde azul e galão vermelho
-  obj(P, (L) => { cylinder(L, 96, 200, 14, 15, '#4f8fa6'); L.rect(89, 200, 102, 200, '#2e5a6a'); L.line(89, 199, 92, 194, '#3a2418'); L.line(92, 194, 99, 194, '#3a2418'); L.line(99, 194, 102, 199, '#3a2418'); });
-  obj(P, (L) => { L.box(71, 201, 81, 213, '#c7453b', { dark: 2 }); L.rect(73, 203, 79, 204, sh('#c7453b', -0.25)); L.rect(76, 198, 79, 200, '#f1c43c'); L.rect(72, 199, 74, 200, '#3a2418'); });
+  obj(P, (L) => { const c = cyl3d(L, -2.74, 4.05, 0.15, 0, 0.3, '#4f8fa6', { topCol: '#2e5a6a' }); L.line(c.cx - c.rx, c.ct, c.cx - c.rx + 2, c.ct - 6, '#3a2418'); L.line(c.cx - c.rx + 2, c.ct - 6, c.cx + c.rx - 2, c.ct - 6, '#3a2418'); L.line(c.cx + c.rx - 2, c.ct - 6, c.cx + c.rx, c.ct, '#3a2418'); }); // balde 30 cm
+  obj(P, (L) => { const f = box3d(L, -2.95, -2.65, 0, 0.4, 3.0, 3.17, '#c7453b'); L.rect(f.x0 + 2, f.y0 + 3, f.x1 - 2, f.y0 + 4, sh('#c7453b', -0.25)); L.rect(f.x1 - 5, f.y0 - 3, f.x1 - 2, f.y0 - 1, '#f1c43c'); L.rect(f.x0 + 1, f.y0 - 2, f.x0 + 3, f.y0 - 1, '#3a2418'); }); // galão 40 cm
   // pilha de pneus: base inteira no chão, na frente da linha da parede (desenhada depois do galão, que fica mais pro fundo)
-  obj(P, (L) => { const n = up.estoque ? 6 : 3; for (let i = 0; i < n; i++) tire(L, 46, 217 - i * 8, 21, 7, 7, i === n - 1); });
+  obj(P, (L) => { // pilha de pneus (65 cm de diâmetro, 22 cm cada) no canto da frente à esquerda
+    const X = -2.62, Z = 0.9, r = 0.33, t = 0.22, n = up.estoque ? 6 : 3;
+    for (let i = 0; i < n; i++) { const yb = i * t, yt = yb + t; const [cx, cy] = proj(X, yt, Z), rx = r * ROOM.PPM * sOf(Z), ry = Math.max(2, (proj(X, yt, Z - r)[1] - proj(X, yt, Z + r)[1]) / 2), th = proj(X, yb, Z)[1] - cy; tire(L, cx, cy, rx, ry, th, i === n - 1); }
+  });
 
   // sofá (melhoria)
-  if (up.sofa) obj(P, (L) => { // sofá de lado, encostado na parede da direita, de frente pra vaga
-    const wr = (t, h) => { const x = GW - t * (GW - BACK.x1), yb = GH - t * (GH - BACK.y1); return [x, yb - h * (1 - t * 0.45)]; };
-    const sc = '#3f9b5a', t0 = 0.2, t1 = 0.6, D0 = 24, D1 = 18, SEAT = 13, BACKH = 36;
-    const base = (t) => wr(t, 0), sx = (t, D) => base(t)[0] - D;
-    const [ax, ay] = base(t0), [bx, by] = base(t1);
-    // encosto alto, na parede
-    L.poly([wr(t0, 0), wr(t1, 0), wr(t1, BACKH), wr(t0, BACKH)], (x, y) => (y < wr(t0 + (t1 - t0) * ((ax - x) / (ax - bx)), BACKH)[1] + 3 ? sh(sc, -0.02) : (x + y) % 9 === 0 ? sh(sc, -0.28) : sh(sc, -0.18)));
-    // frente do assento (de pé, virada pra vaga) e o assento por cima
-    L.poly([[ax - D0, ay - SEAT], [bx - D1, by - SEAT * 0.8], [bx - D1, by], [ax - D0, ay]], (x) => (x < ax - D0 + 2 ? sh(sc, 0.05) : sh(sc, -0.1)));
-    L.poly([[ax - D0, ay - SEAT], [bx - D1, by - SEAT * 0.8], [bx, by - SEAT * 0.8 - 2], [ax, ay - SEAT - 3]], (x, y) => ((x * 3 + y) % 11 === 0 ? sh(sc, 0.22) : sh(sc, 0.12)));
-    // divisão das almofadas do assento
-    const mt = (t0 + t1) / 2, [mx, my] = base(mt), mD = (D0 + D1) / 2; L.line(mx - mD, my - SEAT * 0.9, mx, my - SEAT * 0.9 - 2, sh(sc, -0.25));
-    // braços nas pontas (mais altos que o assento)
-    for (const [t, D] of [[t0, D0], [t1, D1]]) { const [x, y] = base(t); const k = 1 - t * 0.45; L.poly([[x, y - 24 * k], [x - D, y - 20 * k], [x - D, y + 1], [x, y]], (xx) => (xx < x - D + 2 ? sh(sc, 0.15) : sh(sc, -0.06))); L.rect(Math.round(x - D), Math.round(y - 21 * k), Math.round(x - 1), Math.round(y - 20 * k), sh(sc, 0.25)); }
-    // almofadinha amarela encostada
-    L.rect(Math.round(mx - 12), Math.round(my - 26), Math.round(mx - 4), Math.round(my - 16), '#f1c43c'); L.rect(Math.round(mx - 5), Math.round(my - 26), Math.round(mx - 4), Math.round(my - 16), '#c9a22c');
-    for (const [x, y] of [[ax - D0, ay], [bx - D1, by], [ax - 2, ay]]) L.rect(Math.round(x), Math.round(y) + 1, Math.round(x) + 1, Math.round(y) + 3, '#3b2f2a');
-  });
+  if (up.sofa) obj(P, (L) => { // sofá de 2 m encostado na parede da direita, embaixo da janela, virado pra vaga
+    const sc = '#3f9b5a', X0 = 2.12, X1 = 2.98, Z0 = 1.45, Z1 = 3.45;
+    box3d(L, 2.78, X1, 0.42, 0.78, Z0, Z1, sh(sc, -0.12), { side: sh(sc, -0.05) });                 // encosto
+    box3d(L, X0, 2.9, 0.4, 0.62, Z1 - 0.17, Z1, sh(sc, -0.06));                                      // braço do fundo
+    box3d(L, X0, X1, 0, 0.42, Z0, Z1, sc, { side: sh(sc, -0.08), top: sh(sc, 0.14) });                // assento
+    const [mx0, my] = proj(X0 + 0.15, 0.42, (Z0 + Z1) / 2), [mx1] = proj(2.78, 0.42, (Z0 + Z1) / 2); L.line(mx0, my, mx1, my, sh(sc, -0.2)); // divisão das almofadas
+    box3d(L, 2.55, 2.75, 0.42, 0.66, 2.2, 2.5, '#f1c43c');                                             // almofadinha
+    box3d(L, X0, 2.9, 0.4, 0.62, Z0, Z0 + 0.17, sh(sc, -0.06));                                      // braço da frente
+  });;
 }
 
 // sombras de contato no chão (pixel, sem borrão: só escurece em anéis)
@@ -451,7 +491,7 @@ function contactShadow(P, cx, cy, rx, ry, amt = 0.35) {
 // fachos de luz e luz geral do pôr do sol (pixel chapado: só muda a cor de cada pixel)
 function lighting(P, up = {}) {
   const inPoly = (pts, x, y) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const a = pts[i], b = pts[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
-  const beamWin = [[347, 37], [410, 13], [205, 310], [69, 310]], beamDoor = [[DOOR.x0, DOOR.y0 + 10], [DOOR.x1, DOOR.y0 + 10], [356, 310], [71, 310]]; // vão até o fim do chão
+  const beamWin = [proj(3, 2.95, 3.4), proj(3, 2.95, 0.7), [205, 310], [69, 310]], beamDoor = [[DOOR.x0, DOOR.y0 + 10], [DOOR.x1, DOOR.y0 + 10], [356, 310], [71, 310]]; // vão até o fim do chão
   P.tint((x, y, r, g, b) => {
     let a = 0;
     if (y > DOOR.y1 && inPoly(beamDoor, x, y)) a += 0.13;
@@ -472,7 +512,7 @@ export function drawOficinaPixel(up = {}) {
   room(P, rng, up);
   outside(P, makeRng(21));
   // sombras no chão antes dos objetos
-  contactShadow(P, 136, 177, 28, 3); if (!up.sofa) contactShadow(P, 380, 237, 22, 3); contactShadow(P, 96, 216, 11, 3, 0.5); contactShadow(P, 76, 214, 8, 2.5, 0.5);
+  { const [x, y] = proj(-2.32, 0, 5.4); contactShadow(P, x, y + 1, 24, 2.5); } if (!up.sofa) { const [x, y] = proj(2.25, 0, 1.5); contactShadow(P, x, y, 16, 3); } { const [x, y] = proj(-2.74, 0, 4.05); contactShadow(P, x, y + 1, 8, 2, 0.5); } { const [x, y] = proj(-2.8, 0, 3.0); contactShadow(P, x, y + 1, 7, 2, 0.5); }
   props(P, rng, up);
   lighting(P, up);
   return P.toCanvas();

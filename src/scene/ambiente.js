@@ -616,6 +616,7 @@ function drawClassic(ctx, rng, color, kind, plate) {
 const KIND_BY_MODEL = { bolinha: 'bolinha', brasa: 'brasa', furgaozinho: 'furgaozinho', besouro: 'besouro', perua: 'perua', quadradinho: 'quadradinho', sedan: 'sedan', 'hatchback-sports': 'hatch', taxi: 'sedan', van: 'van', delivery: 'van', suv: 'suv', 'suv-luxury': 'suv', truck: 'pickup', police: 'sedan', ambulance: 'van', 'garbage-truck': 'van', firetruck: 'van' };
 // câmera: centro (cena) e zoom por estação
 const CUST_X = 935; // cliente do lado do carro (carro maior agora)
+const CUST_Y = 651; // pés do cliente: ~1,2 m da frente da sala (régua em oficina-pixel)
 const STATIONS = { porta: [640, 360, 1, [200, 0, 1280, 720]], carro: [700, 470, 1.3, [350, 360, 1075, 712]], capo: [640, 545, 2, [470, 470, 810, 640]], roda: [535, 630, 2.4, [470, 580, 600, 700]], bancada: [410, 330, 1.9], balcao: [870, 300, 1.7], radio: [375, 360, 2.6] };
 const HOTSPOTS = [ ['radio', 346, 340, 402, 380], ['bancada', 336, 240, 478, 520], ['balcao', 820, 250, 950, 520], ['porta', 480, 250, 800, 470] ];
 
@@ -768,7 +769,7 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
       if (car.state !== 'parked') { car.t += dtLast; p = Math.min(1, car.t / car.dur); }
       const e = car.state === 'out' ? p * p : 1 - (1 - p) ** 3;
       const k = car.state === 'out' ? 1 - e : e;
-      const s = 0.26 + 0.62 * k, y = 540 + (755 - 540) * k;
+      const s = 0.26 + 0.62 * k, y = 560 + (602 + 630 * (1 - 156 / 210) - 560) * k; // estaciona com o centro no meio da vaga
       const bounce = car.state === 'parked' ? Math.sin(time * 9) * (car.shaking ? 2.5 : 0) : Math.sin(car.t * 22) * 3 * (1 - p);
       const squash = car.state === 'in' && p > 0.9 ? 1 + Math.sin((p - 0.9) * 31) * 0.04 : 1;
       const dw = carCv.width * s, dh = carCv.height * s / squash;
@@ -802,7 +803,7 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
     // cliente do lado do carro (sprite pixel art, sem suavizar), respirando 1 pixel
     if (customer?.cv) {
       // gente em escala real (~1,75 m): 2 unidades por pixel do boneco; anda até um lugar livre do lado do carro
-      const u = 2, sw = customer.cv.width * u, shh = customer.cv.height * u;
+      const u = PXU, sw = customer.cv.width * u, shh = customer.cv.height * u; // gente 1,75 m pela régua da sala (≈1,2 m da frente)
       const target = custTarget();
       if (customer.x == null) customer.x = target;
       const dx = target - customer.x, walking = Math.abs(dx) > 1;
@@ -814,14 +815,14 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
       const cvPose = pixelSprite(customer.look, { civil: true, pose: customer.pose || 'idle' }), cvBlink = pixelSprite(customer.look, { civil: true, blink: true, pose: customer.pose || 'idle' });
       const eyes = !walking && (time % 4.3) > 4.12 ? cvBlink : cvPose;
       ctx.setTransform(view.k, 0, 0, view.k, view.ox, view.oy);
-      contact(ctx, customer.x, 694, 40, 7, 0.45);
+      contact(ctx, customer.x, CUST_Y - 4, 52, 8, 0.45);
       ctx.imageSmoothingEnabled = false;
-      const x = Math.round((customer.x - sw / 2) / u) * u, y = Math.round((700 - shh) / u) * u;
+      const x = Math.round((customer.x - sw / 2) / u) * u, y = Math.round((CUST_Y - shh + 3 * u) / u) * u;
       ctx.drawImage(eyes, x, y - bob, sw, shh);
       ctx.imageSmoothingEnabled = true;
     }
   }
-  function custTarget() { return car && car.rightX ? Math.max(760, Math.min(1015, car.rightX + 58)) : CUST_X; }
+  function custTarget() { return car && car.rightX ? Math.max(780, Math.min(1040, car.rightX + 70)) : CUST_X; }
   let pixelOn = true;
   const PXU = 3; // tamanho do pixel do mundo, em unidades da cena (igual ao pixel do personagem)
   // pixel art "assado": desenha pintado, reduz pra grade de PXU e amplia sem suavizar (custo zero por quadro)

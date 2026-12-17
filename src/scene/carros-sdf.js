@@ -3,9 +3,9 @@
 // a luz vira 5 tons com pontilhado e contorno escuro, no traço da oficina. Formas genéricas, sem marca.
 import { Px, sh, mix } from './oficina-pixel.js';
 
-export const CAR_K = 1.25;          // escala real: fusca ~4 m x 1,5 m perto de gente de 1,75 m
-export const SW = 245, SH = 175;    // sprite do carro
-export const OX = 122, OY = 130;    // onde cai o centro do carro no chão
+export const CAR_K = 1.5;           // escala real pela régua da sala: fusca ~4 m (≈53 px/m no meio da vaga)
+export const SW = 294, SH = 210;    // sprite do carro
+export const OX = 147, OY = 156;    // onde cai o centro do carro no chão
 export const PARK = 0.88;          // escala de estacionado na cena (1 pixel = 3 unidades)
 
 // ---------- matemática ----------
