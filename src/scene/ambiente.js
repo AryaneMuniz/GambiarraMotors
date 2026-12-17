@@ -728,7 +728,7 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
     if (box) z = Math.max(zMin, Math.min(z, aw / ((box[2] - box[0]) * k), ah / ((box[3] - box[1]) * k)));
     let tx = box ? (box[0] + box[2]) / 2 : tg[0], ty = box ? (box[1] + box[3]) / 2 : tg[1];
     // vista geral em tela larga e baixa: não afasta (nada de borda esticada/borrada); prende no teto pra lamparinas, bandeirinhas e placa
-    if (currentStation === 'porta') { z = Math.max(z, 1); const visH = ah / (k * z); if (visH < 640) ty = 30 + visH / 2; }
+    if (currentStation === 'porta') { const visH = ah / (k * z); if (visH < 640) ty = 30 + visH / 2; } // tela baixa: prende no teto
     const kz = k * z;
     let ox = sl + aw / 2 - tx * kz, oy = st + ah / 2 - ty * kz;
     // cena maior que a tela: não mostrar fora dela; cena menor: mantém inteira visível
@@ -743,10 +743,15 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
     // sobras da tela: estica a borda do desenho (parede, teto, chão continuam)
     const BH = bg.height; // em pixel art a cena tem chão a mais embaixo (não precisa esticar)
     const gx0 = view.ox / view.k, gy0 = view.oy / view.k, gx1 = (cw - view.ox) / view.k - W, gy1 = (chh - view.oy) / view.k - BH;
-    if (gx0 > 0) ctx.drawImage(bg, 0, 0, 3, BH, -gx0 - 1, 0, gx0 + 2, BH);
-    if (gx1 > 0) ctx.drawImage(bg, W - 3, 0, 3, BH, W - 1, 0, gx1 + 2, BH);
+    // sobras da tela (tela mais larga/alta que a cena): repete uma faixa de parede/chão com textura, espelhada, e escurece de leve.
+    // nada de esticar a beirada (ficava borrado)
+    const S = 60, tileX = (sx, dir, len) => { for (let n = 0, x = dir < 0 ? -S : W; dir < 0 ? x > -len - S : x < W + len; n++, x += dir * S) {
+      ctx.save(); if (n % 2 === 0) { ctx.translate(x + S, 0); ctx.scale(-1, 1); ctx.drawImage(bg, sx, 0, S, BH, 0, 0, S, BH); } else ctx.drawImage(bg, sx, 0, S, BH, x, 0, S, BH); ctx.restore(); } };
+    if (gx0 > 0) tileX(0, -1, gx0);
+    if (gx1 > 0) tileX(W - S, 1, gx1);
     if (gy0 > 0) ctx.drawImage(bg, 0, 0, W, 3, -gx0 - 2, -gy0 - 1, W + gx0 + gx1 + 4, gy0 + 2);
     if (gy1 > 0) ctx.drawImage(bg, 0, BH - 3, W, 3, -gx0 - 2, BH - 1, W + gx0 + gx1 + 4, gy1 + 2);
+    if (gx0 > 0 || gx1 > 0) { ctx.fillStyle = 'rgba(30,18,12,.35)'; if (gx0 > 0) ctx.fillRect(-gx0 - 2, -gy0 - 2, gx0 + 2, BH + gy0 + gy1 + 4); if (gx1 > 0) ctx.fillRect(W, -gy0 - 2, gx1 + 2, BH + gy0 + gy1 + 4); }
     ctx.drawImage(bg, 0, 0);
     ctx.imageSmoothingEnabled = true;
     if (pixelOn) livePixelBack(); else {
