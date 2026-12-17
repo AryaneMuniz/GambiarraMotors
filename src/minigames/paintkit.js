@@ -85,6 +85,16 @@ export function label(g, txt, x, y, { size = 20, color = '#f4efe6', font = 'Bung
   if (stroke) { g.lineJoin = 'round'; g.strokeStyle = stroke; g.lineWidth = sw; g.strokeText(txt, 0, 0); }
   g.fillStyle = color; g.fillText(txt, 0, 0); g.restore();
 }
+// pixel art: reduz o desenho pintado pra grade de u px e amplia sem suavizar
+export const PXU = 3;
+export function bakePixel(cv, u) {
+  if (!(u > 1.2)) return cv;
+  const w = Math.max(1, Math.round(cv.width / u)), h = Math.max(1, Math.round(cv.height / u));
+  const t = document.createElement('canvas'); t.width = w; t.height = h;
+  const tc = t.getContext('2d'); tc.imageSmoothingEnabled = true; tc.imageSmoothingQuality = 'high'; tc.drawImage(cv, 0, 0, w, h);
+  const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); c.imageSmoothingEnabled = false; c.drawImage(t, 0, 0, cv.width, cv.height);
+  return cv;
+}
 export function makeSprite(w, h, fn, s = 1) {
   const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w * s)); c.height = Math.max(1, Math.ceil(h * s));
   const g = c.getContext('2d'); g.setTransform(s, 0, 0, s, (w * s) / 2, (h * s) / 2); fn(g, w, h); c.lw = w; c.lh = h; return c;
@@ -228,18 +238,19 @@ export function createStage(opts) {
   };
   fit();
   const bgS = clamp(Math.max(view.sc, 0.5) * view.k, 0.45, low ? 0.6 : 1.5);
+  const pxU = bgS * Math.max(PXU, 2.6 / Math.max(view.sc, 0.1)); // pixel nunca menor que ~2.6px na tela
   const ro = new ResizeObserver(fit); ro.observe(play);
 
   const S = { low, upgrades: upgrades || {}, q: 1, remarks: [], cancelled: false, finished: false, time: 0, anim: 0, extra: {}, root, W, H, extraEl,
     rng: makeRng(1234 + Math.floor(Math.random() * 99999)), bg: null, cursor: 'hand', pressed: false, btnPressed: false, ptr: null, lastMove: 0, input: null, bgS };
   S.sfx = (n) => { try { emitSfx(n); } catch (e) { /* som é opcional */ } };
-  S.sprite = (w, h, fn) => makeSprite(w, h, fn, bgS);
-  S.paintBg = (fn) => { const c = document.createElement('canvas'); c.width = Math.ceil(W * bgS); c.height = Math.ceil(H * bgS); const g = c.getContext('2d'); g.setTransform(bgS, 0, 0, bgS, 0, 0); fn(g, S.rng); c.lw = W; c.lh = H; return c; };
+  S.sprite = (w, h, fn) => bakePixel(makeSprite(w, h, fn, bgS), pxU);
+  S.paintBg = (fn) => { const c = document.createElement('canvas'); c.width = Math.ceil(W * bgS); c.height = Math.ceil(H * bgS); const g = c.getContext('2d'); g.setTransform(bgS, 0, 0, bgS, 0, 0); fn(g, S.rng); c.lw = W; c.lh = H; return bakePixel(c, pxU); };
   let bgOld = null, bgFade = 0, fadeRate = 2;
   S.setBg = (c, fade = 0) => { if (fade && S.bg) { bgOld = S.bg; bgFade = 1; fadeRate = 1000 / fade; } S.bg = c; };
   const tools = {};
-  const tool = (k) => tools[k] || (tools[k] = k === 'hand' ? makeSprite(110, 120, drawGlove, bgS) : k === 'wrench' ? makeSprite(400, 60, drawWrench, bgS)
-    : k === 'gun' ? makeSprite(300, 300, drawGun, bgS) : k === 'spray' ? makeSprite(130, 170, drawSpray, bgS) : makeSprite(220, 50, drawScraper, bgS));
+  const tool = (k) => tools[k] || (tools[k] = bakePixel(k === 'hand' ? makeSprite(110, 120, drawGlove, bgS) : k === 'wrench' ? makeSprite(400, 60, drawWrench, bgS)
+    : k === 'gun' ? makeSprite(300, 300, drawGun, bgS) : k === 'spray' ? makeSprite(130, 170, drawSpray, bgS) : makeSprite(220, 50, drawScraper, bgS), pxU));
   S.tool = tool;
 
   // ---- loop ----
@@ -355,6 +366,7 @@ export function createStage(opts) {
   }
   function render() {
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#24150e'; ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.imageSmoothingEnabled = false;
     const k = view.k, sc = view.sc;
     // sobra (tarja) com o próprio fundo esticado e escurecido, pra não ficar buraco
     if (S.bg && (view.ox > 2 || view.oy > 2)) {

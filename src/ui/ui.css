@@ -362,3 +362,11 @@
 .gm-shop-x:hover { background: var(--amarelo); }
 .gm-shop-tabs, .gm-shop-sub { flex: 0 0 auto; }
 @media (max-height: 560px) { .gm-shop { padding-top: 56px; padding-bottom: 8px; } .gm-shop-head { padding: 6px 48px 6px; } .gm-shop-head small { display: none; } .gm-shop-foot { padding: 6px 14px; } }
+
+/* criador amplo (pixel art) */
+.gm-cr-tabs { position: sticky; top: 0; z-index: 2; display: flex; gap: 6px; padding: 2px 0 10px; background: var(--cal); flex-wrap: wrap; }
+.gm-cr-tab { flex: 1 1 auto; min-height: 40px; padding: 0 12px; border: 3px solid var(--ink); border-radius: 10px; background: #fff; font: 800 15px var(--f-text); box-shadow: 0 3px 0 var(--ink); cursor: pointer; }
+.gm-cr-tab.on { background: var(--amarelo); transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.gm-thumb .gm-px { background: #efe6d4; border-radius: 6px; }
+.gm-cr-portrait .gm-px { background: transparent; }
+.gm-cr-portrait.gm-cr-full .gm-px { height: 96%; width: auto; }

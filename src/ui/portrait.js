@@ -10,13 +10,13 @@ export const SKINS = ['#f7d5b5', '#e9b48c', '#cf9065', '#a96a40', '#7b4a2b', '#4
 export const HAIRS_CARA = ['careca', 'raspado', 'curto', 'topete', 'black', 'dread', 'cacheado'];
 export const HAIRS_MINA = ['longo', 'cacheado', 'black', 'rabo', 'trancas', 'chanel', 'coque'];
 export const HAIRS = [...new Set([...HAIRS_CARA, ...HAIRS_MINA])];
-export const HATS = [null, 'bone', 'bone_aba_reta', 'bandana', 'lenco', 'chapeu_palha'];
+export const HATS = [null, 'bone', 'bone_aba_reta', 'touca', 'bandana', 'lenco', 'chapeu_palha'];
 export const HAIR_COLORS = ['#17100c', '#3a2216', '#6b3c1e', '#8e3d1c', '#c98f3e', '#e8c77a', '#9b9b9b', '#ff7aa8', '#2ec4d6', '#7b4bd1'];
 export const OUTFITS = ['#009c3b', '#ffdf00', '#002776', '#2ec4d6', '#d9622b', '#ff7aa8', '#f4efe6', '#8fd3c1', '#3a3a3a', '#b0262b'];
 export const HAT_COLORS = ['#ffdf00', '#009c3b', '#002776', '#d9622b', '#ff7aa8', '#2ec4d6', '#f4efe6', '#1d1410'];
 
 export const HAIR_NAMES = { careca: 'Careca', raspado: 'Raspado', curto: 'Curto', topete: 'Topete', black: 'Black power', dread: 'Dread', cacheado: 'Cacheado', longo: 'Longo', rabo: 'Rabo de cavalo', trancas: 'Tranças', chanel: 'Chanel', coque: 'Coque' };
-export const HAT_NAMES = { null: 'Nada', bone: 'Boné', bone_aba_reta: 'Boné aba reta', bandana: 'Bandana', lenco: 'Lenço', chapeu_palha: 'Chapéu de palha' };
+export const HAT_NAMES = { null: 'Nada', bone: 'Boné', bone_aba_reta: 'Boné aba reta', touca: 'Touca', bandana: 'Bandana', lenco: 'Lenço', chapeu_palha: 'Chapéu de palha' };
 
 // ---------- cor ----------
 function hexToRgb(h) {
@@ -271,7 +271,7 @@ function headLayers(look, mood) {
 }
 
 /** Monta o SVG do retrato. */
-export function renderPortrait(look, { size = 160, mood = 'neutro' } = {}) {
+function renderPortraitSvg(look, { size = 160, mood = 'neutro' } = {}) {
   look = { ...LOOK_DEFAULT, ...(look || {}) };
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('viewBox', '0 0 200 200');
@@ -374,7 +374,7 @@ function fbArmCivil(o, oSh, skin) {
     `<circle cx="55" cy="232" r="9.5" fill="${skin}" stroke="${INK}" stroke-width="${SW}"/>` + L('M60,226 Q66,229 63,235', INK, 2);
 }
 
-export function renderFullBody(look, { height = 360, mood = 'neutro', animated = true, civil = false } = {}) {
+function renderFullBodySvg(look, { height = 360, mood = 'neutro', animated = true, civil = false } = {}) {
   look = { ...LOOK_DEFAULT, ...(look || {}) };
   if (animated) ensureFbCss();
   const svg = document.createElementNS(NS, 'svg');
@@ -417,7 +417,7 @@ const NAMES_CARA = ['Seu Zé', 'Juninho', 'Tião', 'Marcão', 'Seu Valdir', 'Ped
 const NAMES_MINA = ['Dona Cida', 'Jéssica', 'Rosângela', 'Bia', 'Dona Neide', 'Kelly', 'Tati', 'Marlene', 'Luana', 'Dandara', 'Sueli', 'Mari'];
 
 /** Sorteia um visual variado (pele, cabelo crespo/liso/cacheado, cores reais e algumas tingidas). */
-export function randomLook(rng = Math.random) {
+export function randomLook(rng = Math.random, { player = false } = {}) {
   const pk = (a) => a[Math.floor(rng() * a.length) % a.length];
   const body = rng() < 0.5 ? 'cara' : 'mina';
   const skin = Math.floor(rng() * 6) % 6;
@@ -428,5 +428,53 @@ export function randomLook(rng = Math.random) {
   const natural = ['#17100c', '#17100c', '#3a2216', '#3a2216', '#6b3c1e', '#8e3d1c', '#c98f3e', '#e8c77a', '#9b9b9b'];
   let hairColor = r < 0.1 ? pk(['#ff7aa8', '#2ec4d6', '#7b4bd1', '#ffdf00']) : pk(skin >= 3 ? natural.slice(0, 6).concat('#9b9b9b') : natural);
   const hat = rng() < 0.45 ? null : pk(HATS.slice(1));
-  return { name: pk(body === 'cara' ? NAMES_CARA : NAMES_MINA), body, skin, hair, hairColor, outfit: pk(OUTFITS), hat, hatColor: pk(HAT_COLORS) };
+  const acess = ACESSORIOS.filter((a) => rng() < (a === 'corrente' || a === 'relogio' ? 0.25 : 0.1));
+  return {
+    name: pk(body === 'cara' ? NAMES_CARA : NAMES_MINA), body, skin, hair, hairColor, outfit: pk(OUTFITS), hat, hatColor: pk(HAT_COLORS),
+    roupa: player ? pk(ROUPAS) : pk(['camiseta', 'camiseta', 'regata', 'moletom']), shirt: pk(SHIRT_COLORS), estampa: pk(ESTAMPAS),
+    calca: pk(CALCAS), pants: pk(PANTS_COLORS), tenis: pk(TENIS), barba: body === 'cara' && rng() < 0.4 ? pk(BARBAS.slice(1)) : null, acess,
+  };
+}
+
+// ---------- pixel art (gráfico atual) ----------
+import { pixelSprite, PW, PH, FACE_BOX, ROUPAS, SHIRT_COLORS, ESTAMPAS, CALCAS, PANTS_COLORS, TENIS, BARBAS, ACESSORIOS } from './pixel.js';
+export { pixelSprite } from './pixel.js';
+export { ROUPAS, ROUPA_NAMES, ESTAMPAS, ESTAMPA_NAMES, CALCAS, CALCA_NAMES, TENIS, TENIS_NAMES, BARBAS, BARBA_NAMES, ACESSORIOS, ACESSORIO_NAMES, SHIRT_COLORS, PANTS_COLORS } from './pixel.js';
+
+const PX_CSS = `
+.gm-px image{image-rendering:pixelated;image-rendering:crisp-edges}
+.gm-px .px-blink{opacity:0}
+.gm-px.anim .px-blink{animation:gmpxBlink 4.2s steps(1) infinite}
+.gm-px.anim .px-bob{animation:gmpxBob 1.3s steps(1) infinite}
+.gm-px.pose .px-all{animation:gmpxHop .5s steps(5) 1}
+@keyframes gmpxBlink{0%,93%{opacity:0}94%,97%{opacity:1}98%{opacity:0}}
+@keyframes gmpxBob{0%,50%{transform:translateY(0)}51%,100%{transform:translateY(1px)}}
+@keyframes gmpxHop{0%{transform:translateY(0)}40%{transform:translateY(-6px)}100%{transform:translateY(0)}}
+@media (prefers-reduced-motion:reduce){.gm-px *{animation:none!important}}`;
+function ensurePxCss() { if (document.getElementById('gm-px-css')) return; const st = document.createElement('style'); st.id = 'gm-px-css'; st.textContent = PX_CSS; document.head.appendChild(st); }
+const CROPS = { rosto: FACE_BOX, tronco: [0, 24, 44, 44], pernas: [0, 58, 44, 44], pes: [4, 84, 36, 20], corpo: [0, 0, PW, PH] };
+function pxSvg(look, { mood, civil, animated, crop, w, h, label }) {
+  ensurePxCss();
+  const [cx, cy, cw, ch] = crop;
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', `${cx} ${cy} ${cw} ${ch}`);
+  svg.setAttribute('width', w); svg.setAttribute('height', h);
+  svg.setAttribute('class', 'gm-portrait gm-px' + (animated ? ' anim' : ''));
+  svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', label);
+  svg.setAttribute('preserveAspectRatio', 'xMidYMax meet');
+  const a = pixelSprite(look, { mood, civil }).toDataURL();
+  const b = animated && mood !== 'feliz' ? pixelSprite(look, { mood, civil, blink: true }).toDataURL() : null;
+  svg.innerHTML = `<g class="px-all"><g class="px-bob"><image href="${a}" x="0" y="0" width="${PW}" height="${PH}"/>` +
+    (b ? `<image class="px-blink" href="${b}" x="0" y="0" width="${PW}" height="${PH}"/>` : '') + `</g></g>`;
+  return svg;
+}
+/** Retrato (recorte do sprite). crop: rosto | tronco | pernas | pes | corpo */
+export function renderPortrait(look, { size = 160, mood = 'neutro', crop = 'rosto', civil = false } = {}) {
+  look = { ...LOOK_DEFAULT, ...(look || {}) };
+  return pxSvg(look, { mood, civil, animated: false, crop: CROPS[crop] || CROPS.rosto, w: size, h: size, label: `Retrato de ${look.name || 'alguém'}` });
+}
+/** Corpo inteiro em pixel art. */
+export function renderFullBody(look, { height = 360, mood = 'neutro', animated = true, civil = false } = {}) {
+  look = { ...LOOK_DEFAULT, ...(look || {}) };
+  return pxSvg(look, { mood, civil, animated, crop: [-2, -2, PW + 4, PH + 4], w: Math.round(height * (PW + 4) / (PH + 4)), h: height, label: `${look.name || 'Personagem'}` });
 }

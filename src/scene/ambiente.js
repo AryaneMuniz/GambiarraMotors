@@ -2,7 +2,7 @@
 // Enquadramento: câmera parada na frente (ref "garagem com o carro de frente"),
 // traço pintado quente de fim de tarde (ref "morro ilustrado"). Original.
 import { makeRng } from '../core/rng.js';
-import { renderFullBody } from '../ui/portrait.js';
+import { pixelSprite } from '../ui/pixel.js';
 
 const W = 1280, H = 720;
 const VP = { x: 640, y: 330 };
@@ -650,7 +650,7 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
   let car = null; // { t, from, to, dur, state:'in'|'parked'|'out', resolve }
   let time = 0, dtLast = 1 / 60, currentStation = 'porta';
     let hood = 0, hoodTarget = 0, hoodResolve = null;
-  let customer = null; // { img, look }
+  let customer = null; // { cv, blink, look }
   let pickCb = null; let view = { k: 1, ox: 0, oy: 0 }; let safeFn = null;
   const motes = Array.from({ length: gfx === 'low' ? 25 : 70 }, (_, i) => ({ x: Math.random(), y: Math.random(), s: Math.random() }));
 
@@ -667,10 +667,12 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
     b.fillStyle = g; b.fillRect(0, 0, W, H); b.restore();
     // grão de papel
     b.save(); for (let i = 0; i < 9000; i++) { b.fillStyle = rng() < .5 ? 'rgba(255,255,255,.05)' : 'rgba(60,30,20,.05)'; b.fillRect(rng() * W, rng() * H, 2, 2); } b.restore();
+    if (pixelOn) bake(bg, PXU);
   }
   function buildCar(c) {
     const k = carCv.getContext('2d'); k.clearRect(0, 0, carCv.width, carCv.height);
     drawCarFront(k, makeRng(11), c.color || '#5aa0c8', c.kind || KIND_BY_MODEL[c.model] || 'sedan', c.plate);
+    if (pixelOn) bake(carCv, PXU);
   }
 
   function lampSwing(x, y, len, phase) {
@@ -709,6 +711,7 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
     view.k += (kz - view.k) * f; view.ox += (ox - view.ox) * f; view.oy += (oy - view.oy) * f;
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#6e5040'; ctx.fillRect(0, 0, cw, chh);
     ctx.setTransform(view.k, 0, 0, view.k, view.ox, view.oy);
+    ctx.imageSmoothingEnabled = !pixelOn;
     // sobras da tela: estica a borda do desenho (parede, teto, chão continuam)
     const gx0 = view.ox / view.k, gy0 = view.oy / view.k, gx1 = (cw - view.ox) / view.k - W, gy1 = (chh - view.oy) / view.k - H;
     if (gx0 > 0) ctx.drawImage(bg, 0, 0, 3, H, -gx0 - 1, 0, gx0 + 2, H);
@@ -716,6 +719,7 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
     if (gy0 > 0) ctx.drawImage(bg, 0, 0, W, 3, -gx0 - 2, -gy0 - 1, W + gx0 + gx1 + 4, gy0 + 2);
     if (gy1 > 0) ctx.drawImage(bg, 0, H - 3, W, 3, -gx0 - 2, H - 1, W + gx0 + gx1 + 4, gy1 + 2);
     ctx.drawImage(bg, 0, 0);
+    ctx.imageSmoothingEnabled = true;
     // pipa lá fora balançando
     const kx = 700 + Math.sin(time * 0.7) * 14, ky = 275 + Math.sin(time * 1.1) * 6;
     ctx.save(); ctx.beginPath(); ctx.rect(DOOR.x0, DOOR.y0, DOOR.x1 - DOOR.x0, DOOR.y1 - DOOR.y0); ctx.clip();
@@ -741,17 +745,11 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
       const bounce = car.state === 'parked' ? Math.sin(time * 9) * (car.shaking ? 2.5 : 0) : Math.sin(car.t * 22) * 3 * (1 - p);
       const squash = car.state === 'in' && p > 0.9 ? 1 + Math.sin((p - 0.9) * 31) * 0.04 : 1;
       const dw = carCv.width * s, dh = carCv.height * s / squash;
-      ctx.drawImage(carCv, 640 - dw / 2, y - dh + bounce, dw, dh);
+      ctx.imageSmoothingEnabled = !pixelOn; ctx.drawImage(carCv, 640 - dw / 2, y - dh + bounce, dw, dh); ctx.imageSmoothingEnabled = true;
       if (hood > 0.001) { ctx.save(); ctx.translate(640 - dw / 2, y - dh + bounce); ctx.scale(s, s / squash); drawEngineBay(ctx, car.color, hood); ctx.restore(); }
       car.box = [640 - dw / 2, y - dh, 640 + dw / 2, y];
       if (car.smoke) smoke(640, y - dh * 0.5, s, car.smoke);
       if (p >= 1 && car.state !== 'parked') { const r = car.resolve; if (car.state === 'out') car = null; else car.state = 'parked'; r && r(); }
-    }
-    // cliente do lado do carro, respirando
-    if (customer?.img?.complete && customer.img.naturalWidth) {
-      const hgt = 300, wdt = hgt * customer.img.naturalWidth / customer.img.naturalHeight, br = 1 + Math.sin(time * 2.2) * 0.008;
-      contact(ctx, 905, 690, 70, 12, 0.45);
-      ctx.drawImage(customer.img, 905 - wdt / 2, 694 - hgt * br, wdt, hgt * br);
     }
     // luminárias penduradas
     lampSwing(470, 0, 120, 0); lampSwing(810, 0, 105, 1.7);
@@ -759,6 +757,26 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
     ctx.save(); ctx.fillStyle = 'rgba(255,236,200,.7)';
     for (const m of motes) { const x = 500 + ((m.x * 600 + time * 6 * (0.3 + m.s)) % 600), y = 120 + ((m.y * 560 + Math.sin(time + m.s * 9) * 12) % 560); ctx.globalAlpha = 0.25 + 0.5 * Math.abs(Math.sin(time * 0.9 + m.s * 7)); ctx.fillRect(x, y, 2, 2); }
     ctx.restore();
+    // cliente do lado do carro (sprite pixel art, sem suavizar), respirando 1 pixel
+    if (customer?.cv) {
+      const u = PXU, sw = customer.cv.width * u, shh = customer.cv.height * u;
+      const bob = Math.floor(time * 1.5) % 2 ? u : 0, eyes = (time % 4.3) > 4.12 ? customer.blink : customer.cv;
+      ctx.setTransform(view.k, 0, 0, view.k, view.ox, view.oy);
+      contact(ctx, 905, 690, 64, 10, 0.45);
+      ctx.imageSmoothingEnabled = false;
+      const x = Math.round((905 - sw / 2) / u) * u, y = Math.round((700 - shh) / u) * u;
+      ctx.drawImage(eyes, x, y + bob, sw, shh - bob);
+      ctx.imageSmoothingEnabled = true;
+    }
+  }
+  let pixelOn = true;
+  const PXU = 3; // tamanho do pixel do mundo, em unidades da cena (igual ao pixel do personagem)
+  // pixel art "assado": desenha pintado, reduz pra grade de PXU e amplia sem suavizar (custo zero por quadro)
+  function bake(cv, u) {
+    const w = Math.round(cv.width / u), h = Math.round(cv.height / u);
+    const t = document.createElement('canvas'); t.width = w; t.height = h;
+    const tc = t.getContext('2d'); tc.imageSmoothingEnabled = true; tc.imageSmoothingQuality = 'high'; tc.drawImage(cv, 0, 0, w, h);
+    const c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height); c.imageSmoothingEnabled = false; c.drawImage(t, 0, 0, cv.width, cv.height); c.imageSmoothingEnabled = true;
   }
   const puffs = [];
   function smoke(x, y, s, kind) {
@@ -798,16 +816,13 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
       currentStation = STATIONS[name] ? name : 'porta';
       return new Promise((resolve) => setTimeout(resolve, 700));
     },
+    setPixel(on) { pixelOn = !!on; buildBg(); },
     setSafeArea(fn) { safeFn = typeof fn === 'function' ? fn : null; },
     openHood() { if (!car) return Promise.resolve(); hoodTarget = 1; return new Promise((r) => { hoodResolve = r; }); },
     closeHood() { if (hood <= 0) return Promise.resolve(); hoodTarget = 0; return new Promise((r) => { hoodResolve = r; }); },
     setCustomer(look) {
       if (!look) { customer = null; return; }
-      const el = renderFullBody(look, { height: 600, animated: false, mood: 'neutro', civil: true });
-      const svg = el.tagName?.toLowerCase() === 'svg' ? el : el.querySelector('svg');
-      if (!svg.getAttribute('xmlns')) svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-      const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.outerHTML);
-      customer = { img, look };
+      customer = { cv: pixelSprite(look, { civil: true }), blink: pixelSprite(look, { civil: true, blink: true }), look };
     },
     onPick(cb) { pickCb = cb; return () => { if (pickCb === cb) pickCb = null; }; },
   };
