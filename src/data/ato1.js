@@ -13,6 +13,7 @@ export const PERSONAGENS = {
   cida: pers('dona-cida', 'Dona Cida', { body: 'mina', build: 'gordinho', skin: 3, hair: 'coque', hairColor: '#b8b8b8', roupa: 'blusa', shirt: '#e88aa0', estampa: 'bolinhas', printColor: '#f4efe6', calca: 'saia', pants: '#6b8f5a', tenis: 'chinelo', acess: [] }),
   ronaldo: pers('seu-ronaldo', 'Seu Ronaldo', { body: 'cara', build: 'gordinho', skin: 1, hair: 'topete', hairColor: '#1d1410', roupa: 'botao', shirt: '#a9c9e8', calca: 'reta', pants: '#6b6b6b', tenis: 'sapato', barba: 'bigode', acess: ['corrente', 'relogio'] }),
   kaua: pers('kaua', 'Kauã', { body: 'cara', build: 'magro', skin: 5, hair: 'curto', hairColor: '#1d1410', roupa: 'time', shirt: '#ffdf00', printColor: '#009c3b', calca: 'bermuda', pants: '#3d5a80', tenis: 'tenis_branco', hat: 'bone_tras', hatColor: '#c7453b', acess: [] }),
+  luana: pers('luana', 'Luana', { body: 'mina', build: 'medio', skin: 2, hair: 'ondulado', hairColor: '#3a2216', roupa: 'cropped', shirt: '#f4efe6', calca: 'cargo', pants: '#6b7a3a', tenis: 'tenis_branco', acess: ['corrente', 'brinco'] }),
   ze: pers('ze', 'Zé do Boteco', { body: 'cara', build: 'gordinho', skin: 3, hair: 'careca', hairColor: '#8a8a8a', roupa: 'regata', shirt: '#efe6c8', calca: 'tactel', pants: '#3d5a80', tenis: 'chinelo', barba: 'barba_curta', acess: [] }),
 };
 
@@ -91,6 +92,56 @@ export const EVENTOS_ATO1 = [
       { id: 'nao', label: 'Manter o ritmo de sempre.', efeito: { flags: { ritmoNormal: true } }, depois: [
         { eu: 'Serviço bem feito vale mais que serviço rápido. Tomara que o Ronaldo concorde.', humor: 'pensando' }] },
     ] },
+  ] },
+
+  // Luana: dá em cima de você (neto ou neta). Segredo: é filha do Seu Ronaldo — só pistas, revelação no Ato 2.
+  { id: 'luana-chega', dia: 4, momento: 'manha', quem: 'luana', passos: [
+    { quem: 'luana', humor: 'feliz', texto: 'Bom dia, oficina nova! Meu carro tá fazendo um barulho estranho. Tipo… nenhum. Ele simplesmente não liga.' },
+    { eu: 'Abri o capô. O cabo da bateria tava só encostado. Frouxo, como se alguém tivesse afrouxado com a mão.', humor: 'pensando' },
+    { quem: 'luana', humor: 'neutro', texto: 'Já? Mão boa, hein. Qual é seu nome mesmo?', opcoes: [
+      { id: 'nome', label: '{nome}. Eu já falei, mas tudo bem.', efeito: { rel: { luana: 1 } }, depois: [
+        { quem: 'luana', humor: 'feliz', texto: 'Eu sei. Só queria ouvir de novo. {nome}… Combina com graxa.' }] },
+      { id: 'cabo', label: 'Esse cabo não soltou sozinho, né?', efeito: { flags: { desconfiouLuana: true }, marcadores: { fama: 1 } }, depois: [
+        { quem: 'luana', humor: 'surpreso', texto: 'Eu? Afrouxar cabo? Que absurdo.' },
+        { quem: 'luana', humor: 'envergonhado', texto: '…Talvez um pouquinho.' }] },
+      { id: 'cobrar', label: 'São vinte reais.', efeito: { marcadores: { grana: 1 } }, depois: [
+        { faz: 'luana20' },
+        { quem: 'luana', humor: 'desconfiado', texto: 'Direto ao ponto. Gostei. Mais ou menos.' }] },
+    ] },
+    { quem: 'luana', humor: 'feliz', texto: 'Luana. Guarda esse nome, que eu volto. Carro velho quebra toda hora, né?' },
+  ] },
+
+  { id: 'luana-convite', dia: 9, momento: 'fim', quem: 'luana', passos: [
+    { quem: 'luana', humor: 'feliz', texto: 'Adivinha quem quebrou de novo? Brincadeira, vim só te ver. Tá, e o pisca tá piscando errado.' },
+    { quem: 'luana', humor: 'pensando', texto: 'Sexta tem pagode no bar do Zé. Eu vou estar lá, de vermelho. Só pra você saber pra onde olhar.', opcoes: [
+      { id: 'vou', label: 'Vou sim.', efeito: { flags: { pagodeLuana: true }, rel: { luana: 2 } }, depois: [
+        { quem: 'luana', humor: 'feliz', texto: 'Não me deixa esperando. Odeio esperar. Menos por você, talvez.' }] },
+      { id: 'talvez', label: 'Se der tempo, eu passo.', efeito: { flags: { talvezPagode: true }, rel: { luana: 1 } }, depois: [
+        { quem: 'luana', humor: 'desconfiado', texto: 'Se der tempo… Tá bom. Vou fingir que não doeu.' }] },
+      { id: 'nao', label: 'Tô sem cabeça pra isso, com essa dívida.', efeito: { flags: { cortouLuana: true }, rel: { luana: -1 }, marcadores: { grana: 1 } }, depois: [
+        { quem: 'luana', humor: 'surpreso', texto: 'Os mil e quinhentos, né? …Quer dizer, o bairro inteiro comenta.' },
+        { quem: 'luana', humor: 'triste', texto: 'Quando a cabeça voltar, você sabe onde me achar.' }] },
+    ] },
+  ] },
+
+  { id: 'luana-pagode', dia: 14, momento: 'fim', quem: 'luana', se: (c) => c.flags.pagodeLuana || c.flags.talvezPagode, passos: [
+    { eu: 'Sexta à noite, no bar do Zé. O pagode tava alto, e a Luana tava de vermelho, como prometido.', humor: 'feliz' },
+    { quem: 'luana', humor: 'feliz', texto: 'Veio! Eu já tava ensaiando a cara de quem não ligou.' },
+    { quem: 'luana', humor: 'pensando', texto: 'Me conta… esse Seu Ronaldo tá te apertando muito? Dizem que ele é duro na queda.', opcoes: [
+      { id: 'conta', label: 'Ele comprou a dívida do meu tio.', efeito: { flags: { contouLuana: true }, rel: { luana: 1 } }, depois: [
+        { quem: 'luana', humor: 'triste', texto: 'Ele faz isso. Quer dizer… dizem que faz.' },
+        { quem: 'luana', humor: 'envergonhado', texto: 'Esquece. Bora dançar antes que eu fale besteira.' }] },
+      { id: 'hoje-nao', label: 'Hoje eu não quero falar de dívida.', efeito: { rel: { luana: 1 }, marcadores: { bairro: 1 } }, depois: [
+        { quem: 'luana', humor: 'feliz', texto: 'Gostei. Hoje é só pagode e você.' }] },
+      { id: 'porque', label: 'Por que você quer saber do Ronaldo?', efeito: { flags: { desconfiouLuana: true } }, depois: [
+        { quem: 'luana', humor: 'surpreso', texto: 'Eu? Curiosidade. Todo mundo fala dele.' },
+        { quem: 'luana', humor: 'desconfiado', texto: 'Você desconfia de tudo, hein? Isso é bom… ou não.' }] },
+    ] },
+    { eu: 'Na hora de ir embora, reparei na corrente de ouro dela. Grossa, igualzinha a uma que eu já tinha visto em algum lugar.', humor: 'desconfiado' },
+  ] },
+
+  { id: 'luana-aceno', dia: 14, momento: 'fim', se: (c) => !c.flags.pagodeLuana && !c.flags.talvezPagode, passos: [
+    { eu: 'No fim do dia, o carro rebaixado da Luana passou devagar na frente da oficina. Ela acenou, mas não parou.', humor: 'pensando' },
   ] },
 
   { id: 'cobranca', dia: 15, momento: 'fim', quem: 'ronaldo', passos: [

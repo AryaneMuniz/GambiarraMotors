@@ -431,6 +431,7 @@ export function createGame(saved, opts = {}) {
     atoAcao(nome) {
       const h = state.story, d = h.divida;
       if (nome === 'dividaRonaldo') { d.credor = 'ronaldo'; }
+      else if (nome === 'luana20') { state.money += 20; state.dayIncome = (state.dayIncome || 0) + 20; }
       else if (nome === 'dobrar') { state.clientsToday = clientsForToday(); } // já conta os 2 a mais hoje
       else if (nome === 'receberAjuda') {
         let v = 0, de = '';

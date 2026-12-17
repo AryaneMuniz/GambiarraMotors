@@ -39,3 +39,14 @@ test('ato 1: save antigo no meio do jogo não ganha dívida; save novo guarda o 
   const s = migrateState(JSON.parse(JSON.stringify(g.state)));
   assert.equal(s.story.eventos['carta-divida'], true); assert.equal(s.story.divida.credor, 'ronaldo');
 });
+
+test('ato 1: Luana chega no dia 4 e o dia 14 depende do convite do pagode', () => {
+  const g = jogo(4); g.marcarEvento('ronaldo-cartao');
+  assert.equal(g.eventoPendente('manha').id, 'luana-chega');
+  const seen = ['cida-cafe', 'ronaldo-cartao', 'kaua-aprender', 'luana-chega', 'postal-juca', 'luana-convite', 'carta-divida', 'ze-ajuda', 'dobrado'];
+  const vai = jogo(14); seen.forEach((id) => vai.marcarEvento(id)); vai.historia({ flags: { pagodeLuana: true } });
+  assert.equal(vai.eventoPendente('fim').id, 'luana-pagode');
+  const corta = jogo(14); seen.forEach((id) => corta.marcarEvento(id)); corta.historia({ flags: { cortouLuana: true } });
+  assert.equal(corta.eventoPendente('fim').id, 'luana-aceno');
+  const m = corta.state.money; corta.atoAcao('luana20'); assert.equal(corta.state.money, m + 20);
+});
