@@ -10,13 +10,13 @@ export const SKINS = ['#f7d5b5', '#e9b48c', '#cf9065', '#a96a40', '#7b4a2b', '#4
 export const HAIRS_CARA = ['careca', 'raspado', 'curto', 'topete', 'black', 'dread', 'cacheado'];
 export const HAIRS_MINA = ['longo', 'cacheado', 'black', 'rabo', 'trancas', 'chanel', 'coque'];
 export const HAIRS = [...new Set([...HAIRS_CARA, ...HAIRS_MINA])];
-export const HATS = [null, 'bone', 'bone_aba_reta', 'touca', 'bandana', 'lenco', 'chapeu_palha'];
+export const HATS = [null, 'bone', 'bone_tras', 'bone_aba_reta', 'touca', 'bandana', 'lenco', 'chapeu_palha'];
 export const HAIR_COLORS = ['#17100c', '#3a2216', '#6b3c1e', '#8e3d1c', '#c98f3e', '#e8c77a', '#9b9b9b', '#ff7aa8', '#2ec4d6', '#7b4bd1'];
 export const OUTFITS = ['#009c3b', '#ffdf00', '#002776', '#2ec4d6', '#d9622b', '#ff7aa8', '#f4efe6', '#8fd3c1', '#3a3a3a', '#b0262b'];
 export const HAT_COLORS = ['#ffdf00', '#009c3b', '#002776', '#d9622b', '#ff7aa8', '#2ec4d6', '#f4efe6', '#1d1410'];
 
 export const HAIR_NAMES = { careca: 'Careca', raspado: 'Raspado', curto: 'Curto', topete: 'Topete', black: 'Black power', dread: 'Dread', cacheado: 'Cacheado', longo: 'Longo', rabo: 'Rabo de cavalo', trancas: 'Tranças', chanel: 'Chanel', coque: 'Coque' };
-export const HAT_NAMES = { null: 'Nada', bone: 'Boné', bone_aba_reta: 'Boné aba reta', touca: 'Touca', bandana: 'Bandana', lenco: 'Lenço', chapeu_palha: 'Chapéu de palha' };
+export const HAT_NAMES = { null: 'Nada', bone: 'Boné', bone_tras: 'Boné pra trás', bone_aba_reta: 'Boné aba reta', touca: 'Touca', bandana: 'Bandana', lenco: 'Lenço', chapeu_palha: 'Chapéu de palha' };
 
 // ---------- cor ----------
 function hexToRgb(h) {
@@ -431,8 +431,8 @@ export function randomLook(rng = Math.random, { player = false } = {}) {
   const acess = ACESSORIOS.filter((a) => rng() < (a === 'corrente' || a === 'relogio' ? 0.25 : 0.1));
   return {
     name: pk(body === 'cara' ? NAMES_CARA : NAMES_MINA), body, build: pk(BUILDS), skin, hair, hairColor, outfit: pk(OUTFITS), hat, hatColor: pk(HAT_COLORS),
-    roupa: player ? pk(ROUPAS) : pk(['camiseta', 'camiseta', 'regata', 'moletom']), shirt: pk(SHIRT_COLORS), estampa: pk(ESTAMPAS),
-    calca: pk(CALCAS), pants: pk(PANTS_COLORS), tenis: pk(TENIS), barba: body === 'cara' && rng() < 0.4 ? pk(BARBAS.slice(1)) : null, acess,
+    roupa: player ? pk(ROUPAS) : pk(['camiseta', 'camiseta', 'regata', 'moletom', 'time', 'florida', 'botao', 'agasalho', ...(body === 'mina' ? ['cropped'] : [])]), shirt: pk(SHIRT_COLORS), estampa: pk(ESTAMPAS),
+    calca: pk(CALCAS.filter((c) => body === 'mina' || c !== 'saia')), pants: pk(PANTS_COLORS), tenis: pk(TENIS), barba: body === 'cara' && rng() < 0.4 ? pk(BARBAS.slice(1)) : null, acess,
   };
 }
 
