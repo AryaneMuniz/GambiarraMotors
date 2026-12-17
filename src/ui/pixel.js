@@ -291,7 +291,7 @@ function body(G, look, skin, civil) {
     if (calca === 'tactel') for (let y = 62; y <= 73; y++) { set(legL(y), y, '#f4efe6'); set(mir(legL(y)), y, '#e8e2d4'); }
     const lw = B.fat ? 6 : B.arm + 3;
     for (let y = yEnd + 1; y <= (['chinelo', 'slide', 'sandalia'].includes(t) ? 91 : ['sapatilha', 'salto'].includes(t) ? 92 : 89); y++) { for (let x = 19 - lw + 1; x <= 19; x++) set(x, y, x === 19 ? skSh : x === 19 - lw + 1 ? skHi : skin); for (let x = 24; x <= 24 + lw - 1; x++) set(x, y, x >= 24 + lw - 2 ? skDk : skSh); }
-    set(17, 82, skSh); set(26, 82, skDk);
+    if (yEnd < 82) { set(17, 82, skSh); set(26, 82, skDk); } // joelho só com a perna de fora
   }
 
   // cinto
@@ -304,7 +304,7 @@ function body(G, look, skin, civil) {
   if (tank) { // regata: cava e decote
     for (let x = 17; x <= 26; x++) set(x, 29, skin); for (let x = 18; x <= 25; x++) set(x, 30, x > 23 ? skSh : skin); for (let x = 19; x <= 24; x++) set(x, 31, skSh);
     for (let y = 29; y <= 34; y++) { set(teeL(y), y, null); set(mir(teeL(y)), y, null); set(teeL(y) + 1, y, y < 31 ? null : get(teeL(y) + 1, y)); set(mir(teeL(y) + 1), y, y < 31 ? null : get(mir(teeL(y) + 1), y)); }
-    for (let y = 29; y <= 36; y++) for (let x = axAt(y) + aw - 1; x < teeL(y) + 2; x++) { set(x, y, skin); set(mir(x), y, skSh); }
+    for (let y = 30; y <= 36; y++) for (let x = axAt(y) + Math.max(0, 3 - (y - 30)); x < teeL(y) + 2; x++) { set(x, y, x === axAt(y) ? skHi : skin); set(mir(x), y, skSh); } // ombro redondo (sem ombreira)
   } else {
     // gola
     for (let x = 18; x <= 25; x++) set(x, 29, x === 18 || x === 25 ? sh(top, -0.12) : skin);
@@ -324,7 +324,6 @@ function body(G, look, skin, civil) {
   // dobras do tecido e barra
   for (let i = 0; i < 6; i++) { set(teeL(44) + 3 + (i >> 1), 44 + i, sh(top, -0.12)); set(mir(teeL(50)) - 3 - (i >> 2), 50 + i, sh(top, -0.24)); }
   if (B.fat) { // barriga: luz em cima à esquerda, sombra embaixo em curva
-    for (let x = teeL(47) + 2; x <= 20; x++) if ((x + 47) % 2) set(x, 46, sh(top, 0.08));
     for (let x = teeL(56); x <= mir(teeL(56)); x++) { const d = Math.abs(x - 21.5); const y = 58 - Math.round(d * d / 40); set(x, y, sh(top, x > 21 ? -0.3 : -0.2)); for (let yy = y + 1; yy <= 59; yy++) set(x, yy, sh(top, x > 21 ? -0.24 : -0.12)); }
   }
   for (let x = teeL(60); x <= mir(teeL(60)); x++) set(x, 60, sh(top, -0.2));
@@ -422,14 +421,15 @@ function body(G, look, skin, civil) {
     const longArm = sE >= 55, fa = longArm ? top : skin, w = aw;
     const brush = (x, y, k, c, edge) => { const o = k >> 1; for (let a = 0; a < k; a++) for (let b = 0; b < k; b++) set(x + a - o, y + b - o, edge || (b === 0 ? sh(c, 0.1) : b === k - 1 ? sh(c, -0.22) : c)); };
     const limb = (x0, y0, x1, y1) => { const st = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1;
-      for (const pass of [0, 1]) for (let i = 0; i <= st; i++) { const x = Math.round(x0 + (x1 - x0) * i / st), y = Math.round(y0 + (y1 - y0) * i / st); pass ? brush(x, y, w, fa) : brush(x, y, w + 2, null, sh(fa, -0.5)); } };
+      for (const pass of [0, 1]) for (let i = 0; i <= st; i++) { const x = Math.round(x0 + (x1 - x0) * i / st), y = Math.round(y0 + (y1 - y0) * i / st); pass ? brush(x, y, w, fa) : brush(x, y, w + 2, null, sh(fa, -0.38)); } };
     const hand = (x, y) => { const k = w + 1, o = k >> 1; for (let a = 0; a < k; a++) for (let b = 0; b < k; b++) set(x + a - o, y + b - o, a === k - 1 || b === k - 1 ? skSh : skin);
       if (longArm) for (let a = 0; a < k; a++) set(x + a - o, y - o - 1, sh(top, -0.28)); };
     const eL = axAt(EL) + (aw >> 1), eR = mir(eL);
     if (pose === 'bracos') { // braços cruzados na frente do peito (em cima da barriga no gordinho)
-      const yA = EL + (B.fat ? -2 : 0);
-      limb(eL, yA, mir(teeL(yA)) - 1, yA + 1); hand(mir(teeL(yA)) - 1, yA);
-      limb(eR, yA + w - 1, teeL(yA) + 1, yA + w); hand(teeL(yA) + 1, yA + w);
+      // em X: cada antebraço sobe do cotovelo até a dobra do outro braço, a mão some embaixo do braço
+      const yA = EL + (B.fat ? -1 : 1), top = yA - 4 - (B.fat ? 1 : 0);
+      limb(eR, yA, eL + w + 1, top); hand(eL + w, top);          // o de baixo (vai pra esquerda)
+      limb(eL, yA, eR - w - 1, top + 1); hand(eR - w, top + 1);  // o de cima (vai pra direita)
     } else if (pose === 'cintura') { // mão na cintura, cotovelo pra fora
       for (const side of [0, 1]) { const X = (x) => (side ? mir(x) : x), mid = axAt(EL) + (aw >> 1), ex = akimbo ? mid - 3 : mid - 1;
         if (akimbo) limb(X(mid), sE + 1, X(ex), EL);

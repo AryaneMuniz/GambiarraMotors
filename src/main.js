@@ -78,11 +78,14 @@ async function playJob(job) {
   garage.setCarState(job.carState || { smoke: null, shaking: false });
   await say(job, job.greeting || 'Bom dia, chefe!');
   await say(job, job.complaint, null, 'pensando');
+  if (job.talk?.chegada) await say(job, job.talk.chegada, null, job.customer.persona === 'desconfiado' || job.customer.persona === 'apressado' ? 'pensando' : 'feliz');
+  if (job.egg) await say(job, job.egg, null, 'pensando'); // fala suspeita (easter egg)
   await garage.goTo('carro');
 
   // diagnóstico: inspeção com lanterna (ou escolha na lista, se não houver)
   if (MG.runDiagnosis) {
     await me('Deixa eu abrir o capô e dar uma olhada com a lanterna…', null, 'pensando');
+    if (job.talk?.espera) await say(job, job.talk.espera, null, 'pensando');
     mg.style.display = 'block';
     const dx = await MG.runDiagnosis({ container: mg, car: job.car, faults: job.faults, upgrades: game.state.upgrades, gfx: game.state.settings.gfx, emitSfx: (name) => bus.emit('sfx', { name }) });
     mg.style.display = 'none'; mg.replaceChildren();
@@ -142,6 +145,7 @@ async function playJob(job) {
       return leave();
     }
     game.completeRepair(job, faultId, r.quality);
+    if (job.talk?.papo && !job.talkedPapo) { job.talkedPapo = true; await say(job, job.talk.papo, null, 'feliz'); } // o cliente puxa papo no meio do serviço
     if (station(faultId) === 'capo') await garage.closeHood();
   }
   garage.setCarState({ smoke: null, shaking: false });

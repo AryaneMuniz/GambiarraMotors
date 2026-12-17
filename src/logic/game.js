@@ -9,6 +9,7 @@ import { SPECIALS, SPECIAL_BY_ID } from '../data/specials.js';
 import { fameTitle } from '../data/fame.js';
 import { PIECE_BY_ID, SLOT_BY_ID, GUARDADO, fits, SIGN_COLOR_BY_ID, GRAFITE_WORDS, GRAFITE_CORES } from '../data/decor.js';
 import { BRECHO_BY_KEY, brechoKey, brechoItem, brechoWorn } from '../data/brecho.js';
+import { PERSONAS, PERSONA_BY_ID, EASTER_EGGS } from '../data/personas.js';
 import { CARS, CAR_COLORS, RARE_COLORS, MODEL_COLORS, makePlate } from '../data/cars.js';
 import { ARCHETYPES, ARCHETYPE_BY_ID, rollCustomerLook } from '../data/archetypes.js';
 import { DIALOGUES, SHOP_LINES } from '../data/dialogues.js';
@@ -209,6 +210,14 @@ export function createGame(saved, opts = {}) {
       diagnosed: [], repairs: {}, wrongDiag: 0, price: null, tier: null,
     };
     job.greeting = say(arch.id, 'greeting', job);
+    { // jeito do cliente + fala suspeita de vez em quando (tirados do próprio atendimento, sem gastar sorteio)
+      let hh = 2166136261; for (const c of job.id + look.name) { hh ^= c.charCodeAt(0); hh = Math.imul(hh, 16777619) >>> 0; }
+      const R = makeRng(hh), tot = PERSONAS.reduce((s, p) => s + p.weight, 0); let x = R() * tot;
+      const p = PERSONAS.find((q) => (x -= q.weight) < 0) || PERSONAS[0], pk = (a) => a[Math.floor(R() * a.length)];
+      job.customer.persona = p.id;
+      job.talk = { chegada: fill(pk(p.chegada), job), espera: fill(pk(p.espera), job), papo: fill(pk(p.papo), job) };
+      job.egg = R() < 1 / 12 ? fill(pk(EASTER_EGGS), job) : null;
+    }
     job.complaint = faults.map((f, i) => (i ? 'E tem mais: ' : '') + say(arch.id, `complaint.${f}`, job)).join(' ');
     for (const f of faults) {
       const cs = FAULT_BY_ID[f].carState;
@@ -242,7 +251,8 @@ export function createGame(saved, opts = {}) {
   function acceptChance(job, tier) {
     const arch = ARCHETYPE_BY_ID[job.customer.archetype];
     const repAdj = (state.reputation - 1) * (tier === 'caro' ? 0.06 : tier === 'justo' ? 0.02 : 0.01);
-    return clamp(arch.accept[tier] + repAdj + acceptBonus(), 0.03, 0.99);
+    const pe = PERSONA_BY_ID[job.customer.persona];
+    return clamp(arch.accept[tier] + repAdj + acceptBonus() + (pe ? pe.accept * (tier === 'barato' ? 0.3 : 1) : 0), 0.03, 0.99);
   }
 
   // ---------- peças ----------
@@ -323,7 +333,7 @@ export function createGame(saved, opts = {}) {
       if (rng() < acceptChance(job, tier)) {
         accepts = true;
         line = say(arch.id, 'price.aceita', job, { preco: money(price) });
-      } else if (tier !== 'barato' && rng() < arch.haggle) {
+      } else if (tier !== 'barato' && rng() < clamp(arch.haggle + (PERSONA_BY_ID[job.customer.persona]?.haggle || 0), 0, 0.95)) {
         accepts = true; haggled = true;
         price = Math.round(price * (tier === 'caro' ? 0.8 : 0.88));
         line = say(arch.id, 'price.chora', job, { preco: money(price) });
@@ -383,7 +393,7 @@ export function createGame(saved, opts = {}) {
       let tip = 0;
       if (q >= 0.85 && price > 0) {
         const c = comfort();
-        if (rng() < Math.min(0.9, arch.tipChance + c * 0.03)) tip = Math.max(2, Math.round(price * (0.05 + Math.min(c, 12) * 0.012) * arch.tipMult));
+        if (rng() < clamp(arch.tipChance + c * 0.03 + (PERSONA_BY_ID[job.customer.persona]?.tip || 0), 0, 0.9)) tip = Math.max(2, Math.round(price * (0.05 + Math.min(c, 12) * 0.012) * arch.tipMult));
       }
       repDelta = repDelta > 0 ? repDelta * BALANCE.repGain.A * Math.exp(-BALANCE.repGain.B * state.reputation) : repDelta * (1 + BALANCE.repLossFame * state.reputation);
       repDelta = Math.round(repDelta * 1000) / 1000;

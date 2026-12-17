@@ -9,7 +9,7 @@ export const DIALOGUES = {
   comum: {
     greeting: [
       'Opa, bom dia! Aqui que é a Gambiarra Motors?',
-      'E aí, {chefe}! Tem um tempinho pra {apelido}?',
+      'E aí, {chefe}! Tem um tempinho? {apelido} tá precisando de você.',
       'Licença, licença… Me indicaram aqui, falaram que é gente boa.',
       'Bom dia! Vim de guincho de vizinho, mas vim!',
     ],
