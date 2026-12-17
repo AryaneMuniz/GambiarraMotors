@@ -3,47 +3,35 @@ import { W, H, TAU, shade, rr, hgrad, vgrad, ink, slab, metal, hexNut, backdrop,
 
 const WC = { x: 560, y: 430 }, RISE = 44, TR = 200, RIM = 122, NUT_R = 58;
 
-function bg(S, lift) {
-  return S.paintBg((g, rng) => {
-    backdrop(g, rng, '#e7b98c', '#c98f66', 1);
-    // parede de tijolinho com luz da janela
-    g.strokeStyle = 'rgba(120,60,30,.25)'; g.lineWidth = 2;
-    for (let y = 20; y < 560; y += 34) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); for (let x = (y / 34) % 2 ? 0 : 40; x < W; x += 80) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 34); g.stroke(); } }
-    for (let i = 0; i < 4; i++) { g.fillStyle = 'rgba(255,230,170,.22)'; g.beginPath(); g.moveTo(980 + i * 60, 0); g.lineTo(1030 + i * 60, 0); g.lineTo(900 + i * 80, 640); g.lineTo(850 + i * 80, 640); g.fill(); }
-    const fy = 630;
-    fillShaded(g, rng, rect(0, fy, W, H - fy), '#a5806a', { dir: 'v', ink: false, brush: 1.2 });
-    grime(g, rng, 100, fy + 10, 1100, 70, 8, 0.35);
-    if (lift) { // elevador: coluna amarela
-      metal(g, rng, 1120, 80, 70, 560, '#f1c43c', 6); slab(g, rng, 1090, 610, 130, 24, 14, '#3b3d40');
-      label(g, 'ELEVADOR', 1155, 360, { size: 16, color: '#1d1410', stroke: null, rot: -Math.PI / 2 });
+// ---------- pixel art nativa (grade 320x180; 1 pixel = 4 pontos) ----------
+function bg(S, lift) { // parede de tijolinho com luz da janela, chão, coluna do elevador e bacia de porcas
+  return S.pixBg((P) => {
+    for (let y = 0; y < 158; y++) for (let x = 0; x < 320; x++) {
+      const row = Math.floor(y / 8.5), mortar = y % 8.5 < 1 || (x + (row % 2) * 10) % 20 === 0;
+      const light = x > 240 ? 1 : 0, c = mortar ? '#c9946a' : (x * 7 + row * 13) % 5 === 0 ? '#d49c70' : '#e0aa7c';
+      P.set(x, y, light && !mortar && (x + y) % 2 === 0 ? '#ecbb8e' : c);
     }
-    // bacia de porcas no chão
-    g.beginPath(); g.ellipse(170, 650, 90, 22, 0, 0, TAU); g.fillStyle = hgrad(g, 80, 260, '#a9b0b2'); g.fill(); ink(g, 2);
-    g.beginPath(); g.ellipse(170, 646, 72, 14, 0, 0, TAU); g.fillStyle = '#5f6668'; g.fill();
-    warmLight(g);
+    for (let k = 0; k < 4; k++) P.poly([[245 + k * 15, 0], [257 + k * 15, 0], [225 + k * 20, 158], [213 + k * 20, 158]], (x, y) => ((x + y) % 2 ? '#f2c79a' : '#e8b88a')); // luz da janela
+    for (let y = 158; y < 180; y++) for (let x = 0; x < 320; x++) P.set(x, y, (x * 5 + y * 3) % 13 === 0 ? '#97705a' : y < 160 ? '#8f6a55' : '#a5806a');
+    if (lift) { P.box(280, 20, 297, 160, '#f1c43c', { dark: 3 }); for (let y = 30; y < 155; y += 12) P.rect(282, y, 294, y + 4, '#2b2422'); P.box(272, 152, 305, 158, '#3b3d40'); }
+    P.ellipse(42, 162, 22, 5.5, '#a9b0b2'); P.ellipse(42, 161, 18, 3.5, '#5f6668');                  // bacia de porcas
   });
 }
-function tireSprite(S, fresh) {
-  return S.sprite(TR * 2 + 20, TR * 2 + 20, (g) => {
-    let gr = g.createRadialGradient(-40, -40, 40, 0, 0, TR);
-    gr.addColorStop(0, fresh ? '#4a3f3a' : '#433834'); gr.addColorStop(0.75, fresh ? '#2a2220' : '#2e2522'); gr.addColorStop(1, '#16100e');
-    g.beginPath(); g.arc(0, 0, TR, 0, TAU); g.fillStyle = gr; g.fill(); ink(g, 3);
-    // banda de rodagem (gomos)
-    g.strokeStyle = '#120c0a'; g.lineWidth = 5; for (let i = 0; i < 48; i++) { const a = (i / 48) * TAU; g.beginPath(); g.moveTo(Math.cos(a) * (TR - 20), Math.sin(a) * (TR - 20)); g.lineTo(Math.cos(a + 0.03) * TR, Math.sin(a + 0.03) * TR); g.stroke(); }
-    g.beginPath(); g.arc(0, 0, TR - 22, 0, TAU); g.strokeStyle = 'rgba(10,6,5,.8)'; g.lineWidth = 3; g.stroke();
-    // flanco com letras
-    g.save(); g.fillStyle = 'rgba(244,239,230,.55)'; g.font = "16px 'Bungee', Impact, sans-serif"; g.textAlign = 'center';
-    const txt = fresh ? 'NOVINHO · 175/70 R13 · ' : 'GAMBIARRA · 175/70 R13 · ';
-    for (let i = 0; i < txt.length; i++) { const a = -Math.PI * 0.95 + i * 0.075; g.save(); g.rotate(a + Math.PI / 2); g.fillText(txt[i], 0, -(RIM + 34)); g.restore(); }
-    g.restore();
-    g.globalAlpha = fresh ? 0.35 : 0.2; g.strokeStyle = '#fff1d6'; g.lineWidth = 8; g.beginPath(); g.arc(0, 0, TR - 40, -1.1, 0.2); g.stroke(); g.globalAlpha = 1;
-    // roda (aro) cromada
-    gr = g.createRadialGradient(30, -30, 10, 0, 0, RIM); gr.addColorStop(0, '#f4f6f6'); gr.addColorStop(0.6, '#a9b0b2'); gr.addColorStop(1, '#5f6668');
-    g.beginPath(); g.arc(0, 0, RIM, 0, TAU); g.fillStyle = gr; g.fill(); ink(g, 2.4);
-    g.beginPath(); g.arc(0, 0, RIM - 14, 0, TAU); g.strokeStyle = 'rgba(40,30,25,.45)'; g.lineWidth = 3; g.stroke();
-    for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU + Math.PI / 5 + Math.PI / 2; g.save(); g.rotate(a); g.beginPath(); g.ellipse(0, -88, 14, 22, 0, 0, TAU); g.fillStyle = '#2b2422'; g.fill(); ink(g, 1.4); g.restore(); }
-    g.beginPath(); g.arc(0, 0, 36, 0, TAU); g.fillStyle = hgrad(g, -36, 36, '#8d9496', -0.4, 0.4); g.fill(); ink(g, 2);
-    g.beginPath(); g.arc(0, 0, 16, 0, TAU); g.fillStyle = '#3b3d40'; g.fill();
+function tireSprite(S, fresh) { // pneu em pixel: banda com gomos, flanco, aro cromado com 5 furos, miolo
+  return S.pixSprite(105, 105, (P) => {
+    const c = 52.5;
+    for (let y = 0; y < 105; y++) for (let x = 0; x < 105; x++) {
+      const dx = x + 0.5 - c, dy = y + 0.5 - c, r = Math.hypot(dx, dy); if (r > 50) continue;
+      const a = Math.atan2(dy, dx); let col;
+      if (r > 45) col = Math.floor((a + Math.PI) / (Math.PI * 2) * 48) % 2 ? '#16100e' : (fresh ? '#2e2624' : '#2b2422'); // gomos da banda
+      else if (r > 31) col = r > 44 ? '#120c0a' : (fresh ? '#3a302c' : '#352c29');
+      else if (r > 29) col = '#5f6668';
+      else col = r < 4 ? '#3b3d40' : r < 9 ? (dx < 0 ? '#a9b0b2' : '#7d8487') : (dx + dy < -8 ? '#eef2f3' : dx + dy < 10 ? '#c9cfd1' : '#9aa1a3');
+      P.set(x, y, col);
+    }
+    for (let k = 0; k < 5; k++) { const a = (k / 5) * Math.PI * 2 + Math.PI / 5 + Math.PI / 2; P.ellipse(c + Math.cos(a - Math.PI / 2) * 23, c + Math.sin(a - Math.PI / 2) * 23, 2.2, 2.2, '#5f6668'); } // furinhos do aro (discretos)
+    for (let k = 0; k < 9; k++) { const a = -2.6 + k * 0.12; P.set(Math.round(c + Math.cos(a) * 38), Math.round(c + Math.sin(a) * 38), fresh ? '#8a807a' : '#5e5450'); } // letrinhas no flanco
+    for (let k = 0; k < 10; k++) { const a = -1.1 + k * 0.13; P.set(Math.round(c + Math.cos(a) * 41), Math.round(c + Math.sin(a) * 41), fresh ? '#5a4e4a' : '#463c38'); } // brilho da borracha
   });
 }
 
@@ -59,18 +47,14 @@ export default {
     const st = { L: lift ? 1 : 0 };
     const cy = () => WC.y - RISE * st.L;
     // carroceria com caixa de roda recortada
-    const body = S.sprite(1040, 400, (g) => {
-      const ax = 560 - 600, ay = 430 - 300;
-      g.beginPath(); g.moveTo(-520, -170); g.lineTo(520, -190); g.lineTo(520, 150); g.lineTo(-520, 150); g.closePath(); g.fillStyle = vgrad(g, -190, 150, color, 0.3, -0.4); g.fill();
-      g.beginPath(); g.moveTo(-520, -170); g.lineTo(520, -190); g.lineTo(520, 150); g.lineTo(-520, 150); g.closePath(); brushIn(g, S.rng, -520, -190, 1040, 340, color, 0.9);
-      g.fillStyle = 'rgba(255,240,210,.35)'; g.fillRect(-520, -60, 1040, 10); g.fillStyle = shade(color, -0.45); g.fillRect(-520, 120, 1040, 30);
-      g.strokeStyle = 'rgba(29,20,16,.55)'; g.lineWidth = 3; g.beginPath(); g.moveTo(360, -180); g.lineTo(360, 120); g.stroke();
-      g.beginPath(); g.roundRect(400, -110, 60, 14, 6); g.fillStyle = '#c9cfd1'; g.fill(); ink(g, 1.4);
-      g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.arc(ax, ay, TR + 34, 0, TAU); g.fill(); g.globalCompositeOperation = 'source-over';
-      g.beginPath(); g.arc(ax, ay, TR + 34, Math.PI * 1.02, Math.PI * 1.98); g.strokeStyle = '#1f1612'; g.lineWidth = 12; g.stroke();
-      g.beginPath(); g.moveTo(-520, -170); g.lineTo(520, -190); g.lineTo(520, 150); g.lineTo(-520, 150); g.closePath(); ink(g, 3);
-      g.fillStyle = 'rgba(20,10,6,.75)'; g.beginPath(); g.arc(ax, ay, TR + 28, Math.PI, 0); g.lineTo(ax + TR + 28, ay); g.fill();
-    });
+    const body = S.pixSprite(260, 100, (P) => { // lateral do carro em pixel com a caixa de roda recortada
+      const ax = 120, ay = 82.5, AR = 58.5;
+      P.poly([[0, 7.5], [260, 2.5], [260, 88], [0, 88]], (x, y) => (y < 35 ? shade(color, 0.12) : color));
+      P.rect(0, 0, 260, 5, '#2b2f38'); P.rect(0, 35, 260, 37, shade(color, 0.3));                   // vidro lá em cima e friso
+      P.rect(0, 80, 260, 88, shade(color, -0.45)); P.rect(220, 4, 221, 80, shade(color, -0.35)); P.box(230, 22, 245, 26, '#c9cfd1'); // saia, porta, maçaneta
+      for (let y = 0; y < 100; y++) for (let x = 0; x < 260; x++) { const r = Math.hypot(x + 0.5 - ax, y + 0.5 - ay); if (r < AR) P.clear(x, y); else if (r < AR + 3 && y < ay) P.set(x, y, '#1f1612'); }
+      for (let y = 0; y < ay; y++) for (let x = 0; x < 260; x++) { const r = Math.hypot(x + 0.5 - ax, y + 0.5 - ay); if (r < AR - 1 && r > AR - 12) P.set(x, y, '#140c0a'); } // fundo escuro da caixa de roda
+    }, false);
     S.add({ z: 1, draw(g) { g.drawImage(body, 600 - body.lw / 2, cy() - 130 - body.lh / 2, body.lw, body.lh); } });
     // sombra de contato
     S.add({ z: 2, draw(g) { const gr = g.createRadialGradient(wheel.x, 632, 10, wheel.x, 632, 220); gr.addColorStop(0, `rgba(30,14,8,${0.55 - st.L * 0.25})`); gr.addColorStop(1, 'rgba(30,14,8,0)'); g.fillStyle = gr; g.beginPath(); g.ellipse(wheel.x, 632, 220, 22, 0, 0, TAU); g.fill(); } });
@@ -84,7 +68,7 @@ export default {
       } });
     S.tick(() => { if (wheel.attached !== false) wheel.y = cy(); });
     const nuts = [];
-    const nutImg = S.sprite(50, 50, (g) => hexNut(g, 14, '#b8bec0'));
+    const nutImg = S.pixSprite(12, 12, (P) => { P.poly([[3, 1], [9, 1], [11, 6], [9, 11], [3, 11], [1, 6]], (x) => (x < 4 ? '#dde2e3' : x > 8 ? '#8a9294' : '#b8bec0')); P.rect(5, 5, 6, 6, '#6c7477'); });
     for (let i = 0; i < 5; i++) nuts.push(S.add({ i, z: 4, img: nutImg, hr: 26, att: true, ang: -Math.PI / 2 + (i * TAU) / 5 }));
     S.tick(() => { for (const n of nuts) if (n.att) { const a = n.ang + wheel.rot; n.x = wheel.x + Math.cos(a) * NUT_R; n.y = wheel.y + Math.sin(a) * NUT_R; } });
     // macaco jacaré
