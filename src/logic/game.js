@@ -74,6 +74,7 @@ export function migrateState(saved) {
   s.reputation = clamp(num(s.reputation, base.reputation), 0, 5);
   s.player = { ...DEFAULT_PLAYER, ...(saved.player || {}) };
   if (s.player.ficha) s.player.ficha = fichaValida(s.player.ficha);
+  if (typeof s.player.sprite === 'string') s.player.sprite = s.player.sprite.replace(/_jogo\.png$/, '_jogo.webp'); // imagens viraram WebP em alta
   s.settings = { ...DEFAULT_SETTINGS, ...(saved.settings || {}) };
   s.stats = { ...DEFAULT_STATS, ...(saved.stats || {}) };
   s.upgrades = {};

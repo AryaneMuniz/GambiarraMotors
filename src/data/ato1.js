@@ -7,7 +7,7 @@
 // efeito = o mesmo formato de game.historia(): { marcadores, rel, flags }. Ninguém vê os números.
 // {nome} vira o nome do jogador. Regra da Ary: nenhuma opção pode ser na cara "a certa".
 
-const pers = (id, name, look) => ({ id, name, look: { ...look, name, retrato: id, sprite: `assets/personagens/${id}_jogo.png` } });
+const pers = (id, name, look) => ({ id, name, look: { ...look, name, retrato: id, sprite: `assets/personagens/${id}_jogo.webp` } });
 
 export const PERSONAGENS = {
   cida: pers('dona-cida', 'Dona Cida', { body: 'mina', build: 'gordinho', skin: 3, hair: 'coque', hairColor: '#b8b8b8', roupa: 'blusa', shirt: '#e88aa0', estampa: 'bolinhas', printColor: '#f4efe6', calca: 'saia', pants: '#6b8f5a', tenis: 'chinelo', acess: [] }),

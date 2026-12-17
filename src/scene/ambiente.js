@@ -830,7 +830,8 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
         if (walking) customer.virado = dx < 0; }
       ctx.setTransform(view.k, 0, 0, view.k, view.ox, view.oy);
       contact(ctx, customer.x, CUST_Y - 4, 52, 8, 0.45);
-      ctx.imageSmoothingEnabled = false;
+      const hq = eyes === customer.img && customer.img.naturalHeight > 300; /* imagem grande (história): diminui suavizado; boneco de pixel continua duro */
+      ctx.imageSmoothingEnabled = hq; if (hq) ctx.imageSmoothingQuality = 'high';
       if (eyes === customer.img) { const iw = customer.iw, ih = customer.ih, ix = Math.round(customer.x - iw / 2), iy = Math.round(CUST_Y - ih);
         if (customer.virado) { ctx.save(); ctx.translate(ix + iw, 0); ctx.scale(-1, 1); ctx.drawImage(eyes, 0, iy - bob, iw, ih); ctx.restore(); } else ctx.drawImage(eyes, ix, iy - bob, iw, ih); }
       else { const x = Math.round((customer.x - sw / 2) / u) * u, y = Math.round((CUST_Y - shh + 3 * u) / u) * u;

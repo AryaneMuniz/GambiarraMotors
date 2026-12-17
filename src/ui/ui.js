@@ -204,7 +204,7 @@ export function createUI(root, { game, bus }) {
     d.resolve(value);
   }
   // ---- tela de visual novel: cenário escurecido atrás, quem conversa com você grande no centro, caixa de texto embaixo ----
-  // Você não aparece (só o seu nome quando fala). O retrato é a imagem pronta assets/retratos/<retrato>_<expressão>.png;
+  // Você não aparece (só o seu nome quando fala). O retrato é a imagem pronta assets/retratos/<retrato>_<expressão>.webp;
   // sem imagem, cai no retrato em pixel feito do próprio boneco.
   let vn = null, vnHide = 0;
   const semRetrato = new Set();
@@ -217,7 +217,7 @@ export function createUI(root, { game, bus }) {
     const key = look.retrato, want = JSON.stringify([look, mood]);
     if (vn) vn.shown = want;
     const fallback = () => { if (vn?.shown !== want) return; const cv = busto(look, { mood, civil: true }); cv.className = 'gm-vn-px'; el.replaceChildren(cv); };
-    const urls = key ? [`assets/retratos/${key}_${mood}.png`, `assets/retratos/${key}_neutro.png`].filter((u, i, a) => a.indexOf(u) === i && !semRetrato.has(u)) : [];
+    const urls = key ? [`assets/retratos/${key}_${mood}.webp`, `assets/retratos/${key}_neutro.webp`].filter((u, i, a) => a.indexOf(u) === i && !semRetrato.has(u)) : [];
     const next = (i) => { if (i >= urls.length) return fallback();
       const img = new Image(); img.className = 'gm-vn-img'; img.alt = '';
       img.onload = () => { if (vn?.shown === want) el.replaceChildren(img); }; img.onerror = () => { semRetrato.add(urls[i]); next(i + 1); }; img.src = urls[i]; };
@@ -440,7 +440,7 @@ export function createUI(root, { game, bus }) {
         drawRuaPixel(ctx, w, h, t, { onibus: { x: busX, porta }, depois: (c, sc, ox, oy) => {
           if (t < 0.6) return;
           const fh = ALT * sc, fw = fh * (fig.width / fig.height), bob = andando && Math.floor(t * 8) % 2 ? sc : 0;
-          c.imageSmoothingEnabled = false; c.save();
+          c.imageSmoothingEnabled = fig === img && img.naturalHeight > 300; c.imageSmoothingQuality = 'high'; c.save();
           const x = ox + px0 * sc, y = oy + py0 * sc - fh - bob;
           if (t > 3.4) { c.translate(x, 0); c.scale(-1, 1); c.drawImage(fig, -fw / 2, y, fw, fh); } else c.drawImage(fig, x - fw / 2, y, fw, fh);
           c.restore();

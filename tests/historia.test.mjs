@@ -34,3 +34,8 @@ test('crachá: cada profissão dá a sua vantagem e o time do cliente pesa no or
   assert.ok(igual > rival);
   assert.deepEqual(migrateState({ ...g.state, player: { ...g.state.player, ficha: { oficio: 'xx', time: 'siri' } } }).player.ficha, { oficio: null, time: 'siri', radio: null });
 });
+
+test('save antigo com sprite .png passa a usar o .webp', () => {
+  const salvo = defaultState(); salvo.player = { ...salvo.player, neto: 'neto-2', sprite: 'assets/personagens/neto-2_jogo.png' };
+  assert.equal(migrateState(JSON.parse(JSON.stringify(salvo))).player.sprite, 'assets/personagens/neto-2_jogo.webp');
+});

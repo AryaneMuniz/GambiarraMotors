@@ -328,7 +328,7 @@ async function rodarEventos(momento) {
 }
 
 // ---------- abertura: o ônibus te deixa na oficina e o Tio Juca entrega a chave ----------
-const JUCA = { name: 'Tio Juca', retrato: 'tio-juca', sprite: 'assets/personagens/tio-juca_jogo.png', body: 'cara', skin: 3, hair: 'curto', hairColor: '#9a9a9a', roupa: 'macacao', outfit: '#3d5a80', barba: 'bigode' };
+const JUCA = { name: 'Tio Juca', retrato: 'tio-juca', sprite: 'assets/personagens/tio-juca_jogo.webp', body: 'cara', skin: 3, hair: 'curto', hairColor: '#9a9a9a', roupa: 'macacao', outfit: '#3d5a80', barba: 'bigode' };
 const juca = (text, mood = 'neutro', choices) => ui.showDialogue({ speaker: 'customer', look: JUCA, name: 'Tio Juca', text, choices, mood });
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 async function abertura() {
