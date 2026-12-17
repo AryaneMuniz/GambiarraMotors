@@ -12,14 +12,21 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1d1410}
 #ui{position:fixed;inset:0;pointer-events:none}
 #ui>*{pointer-events:auto}
 #mg{position:fixed;inset:0;display:none;z-index:20}
-#boot{position:fixed;inset:0;display:grid;place-items:center;color:#ffdf00;font:700 22px system-ui,sans-serif;background:#1d1410;z-index:50}
+#boot{position:fixed;inset:0;display:grid;place-items:center;color:#ffdf00;font:700 22px system-ui,sans-serif;background:#2e2350;z-index:50}
+#boot .b-in{display:flex;flex-direction:column;align-items:center;gap:14px}#boot b{font-size:clamp(22px,5vw,38px);letter-spacing:.06em;text-shadow:3px 3px 0 #1d1410}
+#boot .b-track{position:relative;width:min(320px,70vw);padding-top:22px}#boot .b-bar{height:18px;border:3px solid #1d1410;border-radius:999px;background:#f4efe6;overflow:hidden}
+#boot .b-bar i{display:block;height:100%;width:0;background:repeating-linear-gradient(-45deg,#ffdf00 0 10px,#009c3b 10px 20px);transition:width .3s}
+#boot #bootCar{transition:left .3s}#boot small{font:600 14px system-ui,sans-serif;color:#f4efe6}
 </style>
 </head>
 <body>
 <canvas id="view" aria-label="Oficina Gambiarra Motors em 3D"></canvas>
 <div id="ui"></div>
 <div id="mg"></div>
-<div id="boot">Abrindo a oficina…</div>
+<div id="boot"><div class="b-in"><b>GAMBIARRA MOTORS</b><div class="b-track"><div class="b-bar"><i id="bootFill"></i></div><b id="bootCar" class="gm-load-car"></b></div><small id="bootTxt">Chegando na oficina…</small></div></div>
+<script>(function(){var n=0,EXP=62,f=document.getElementById('bootFill'),c=document.getElementById('bootCar'),t=document.getElementById('bootTxt');
+function upd(){var p=Math.min(0.3,n/EXP*0.3);f.style.width=(p*100/0.3*0.3)+'%';c.style.left=(p*100)+'%';t.textContent='Chegando na oficina… '+Math.round(p*100)+'%';}
+try{new PerformanceObserver(function(l){l.getEntries().forEach(function(e){if(/\.js(\?|$)/.test(e.name))n++;});upd();}).observe({type:'resource',buffered:true});}catch(e){}})();</script>
 <script type="module" src="src/main.js"></script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});</script>
 </body>

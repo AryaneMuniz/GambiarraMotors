@@ -12,6 +12,7 @@ import { provIcon, provDeco } from './provador.js';
 import { PHASES } from '../data/upgrades.js';
 import { animate } from './loading.js';
 import { drawBeachPixel } from './loading-pixel.js';
+import { drawRuaPixel, drawRuaCarregando } from './menu-rua.js';
 import { createSavingDrawer } from './saving.js';
 
 // ---------- utilidades ----------
@@ -275,7 +276,8 @@ export function createUI(root, { game, bus }) {
       const hasSave = (st.day || 0) > 0;
       let confirmNew = false;
       const btns = [];
-      const go = (id) => { off(); closeLayer(el); resolve(id); };
+      const rua = h('canvas', { class: 'gm-scene-cv gm-menu-rua', 'aria-hidden': 'true' }), ruaAnim = animate(rua, drawRuaPixel);
+      const go = (id) => { off(); ruaAnim.stop(); closeLayer(el); resolve(id); };
       if (hasSave) btns.push(h('button', { class: 'gm-btn big verde', onclick: () => go('continuar') }, h('span', { text: 'Continuar' }), h('small', { text: `Dia ${st.day} · ${money(st.money)}` })));
       const novo = h('button', { class: 'gm-btn big' + (hasSave ? '' : ' verde'), onclick: () => {
         if (hasSave && !confirmNew) { confirmNew = true; novo.classList.add('rosa'); novo.querySelector('span').textContent = 'Começar do zero?'; novo.querySelector('small').textContent = 'Toque de novo: o jogo salvo será apagado'; return; }
@@ -284,7 +286,7 @@ export function createUI(root, { game, bus }) {
       btns.push(novo);
       btns.push(h('button', { class: 'gm-btn big azul', onclick: () => go('config') }, h('span', { text: 'Configurações' })));
       const el = layer('gm-menu', { role: 'dialog', 'aria-label': 'Menu inicial' },
-        bandeirinhas(),
+        rua, h('i', { class: 'gm-menu-sombra', 'aria-hidden': 'true' }),
         h('div', { class: 'gm-menu-inner' }, logoEl(), h('nav', { class: 'gm-menu-btns' }, btns)),
         h('div', { class: 'gm-menu-foot', text: 'Oficina de bairro · feito com gambiarra e carinho' }));
       const off = pushKeys((e) => { arrowNav(e, btns); });
@@ -712,21 +714,26 @@ export function createUI(root, { game, bus }) {
 
   // ================= CARREGANDO / SALVANDO =================
   let loading = null;
-  function showLoading(progress = 0) {
+  function showLoading(progress = 0, label) {
     const p = Math.max(0, Math.min(1, Number(progress) || 0));
     if (!loading) {
       const cv = h('canvas', { class: 'gm-scene-cv', 'aria-hidden': 'true' });
-      const fill = h('i', { class: 'gm-load-fill' });
+      const fill = h('i', { class: 'gm-load-fill' }), car = h('b', { class: 'gm-load-car', 'aria-hidden': 'true' }), pct = h('span', { class: 'gm-load-pct', text: '0%' });
+      const txt = h('div', { class: 'gm-load-txt', text: 'Carregando a oficina…' });
       const el = layer('gm-loading', { role: 'status', 'aria-label': 'Carregando' }, cv,
         h('div', { class: 'gm-load-top' }, logoEl(true),
-          h('div', { class: 'gm-load-bar' }, fill), h('div', { class: 'gm-load-txt', text: 'Carregando a oficina…' })));
-      loading = { el, fill, anim: animate(cv, drawBeachPixel) };
+          h('div', { class: 'gm-load-track' }, h('div', { class: 'gm-load-bar' }, fill), car), h('div', { class: 'gm-load-line' }, txt, pct)));
+      loading = { el, fill, car, pct, txt, shown: 0, target: 0, anim: animate(cv, drawRuaCarregando) };
+      const step = () => { if (!loading) return; const L = loading; L.shown += (L.target - L.shown) * 0.12; if (L.target - L.shown < 0.002) L.shown = L.target;
+        const v = L.shown * 100; L.fill.style.width = v + '%'; L.car.style.left = v + '%'; L.pct.textContent = Math.floor(v) + '%'; L.raf = requestAnimationFrame(step); };
+      step();
     }
-    loading.fill.style.width = Math.round(p * 100) + '%';
+    loading.target = Math.max(loading.target, p);
+    if (label) loading.txt.textContent = label;
   }
   function hideLoading() {
     if (!loading) return;
-    const l = loading; loading = null;
+    const l = loading; loading = null; cancelAnimationFrame(l.raf);
     l.el.classList.add('gm-out');
     setTimeout(() => { l.anim.stop(); l.el.remove(); }, 400);
   }

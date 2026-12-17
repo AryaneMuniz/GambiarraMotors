@@ -812,3 +812,27 @@ body.gm-bigtext .gm-toast, body.gm-bigtext .cz-hint, body.gm-bigtext .gm-shop-de
 .gm-root .gm-receipt-row { height: 30px; padding-bottom: 4px; align-items: flex-end; line-height: 1; }
 .gm-root .gm-receipt-row .gm-stars, .gm-root .gm-receipt-row > :last-child { line-height: 1; }
 .gm-root .gm-receipt .gm-stamp.big { margin: 14px auto 16px; }
+
+/* menu: rua do bairro animada; sombra à esquerda pro logo e os botões aparecerem bem */
+.gm-menu-rua { z-index: 0; image-rendering: pixelated; }
+.gm-menu-sombra { position: absolute; inset: 0; z-index: 0; pointer-events: none; background: linear-gradient(90deg, rgba(29,20,16,.55) 0, rgba(29,20,16,.25) 32%, transparent 52%); }
+.gm-menu > .gm-menu-inner { position: relative; z-index: 1; } .gm-menu > .gm-menu-foot { z-index: 1; }
+.gm-root .gm-menu-btns { padding: 14px 18px; background: rgba(29,20,16,.82); border: 3px solid var(--ink); border-radius: 10px; box-shadow: 4px 5px 0 rgba(29,20,16,.6); }
+@media (max-width: 800px) { .gm-menu-sombra { background: linear-gradient(rgba(29,20,16,.35), rgba(29,20,16,.15) 60%, transparent); } }
+/* carregamento de verdade: barra que anda, carrinho na ponta, porcentagem e o que está carregando */
+.gm-loading { background: #2e2350; }
+.gm-loading .gm-scene-cv { image-rendering: pixelated; }
+.gm-load-track { position: relative; width: min(340px, 72vw); padding-top: 26px; }
+.gm-load-bar { width: 100%; }
+.gm-load-fill { transition: none; }
+.gm-load-car { position: absolute; top: 0; left: 0; width: 34px; height: 22px; transform: translateX(-50%); image-rendering: pixelated;
+  background: linear-gradient(#c7453b, #c7453b) 6px 4px / 20px 8px no-repeat, linear-gradient(#c7453b, #c7453b) 0 10px / 34px 8px no-repeat, linear-gradient(#9fc6cf, #9fc6cf) 10px 6px / 12px 4px no-repeat,
+    radial-gradient(circle, #1d1410 0 4px, transparent 4.5px) 3px 12px / 10px 10px no-repeat, radial-gradient(circle, #1d1410 0 4px, transparent 4.5px) 21px 12px / 10px 10px no-repeat;
+  animation: gm-car-bob .35s steps(2) infinite; }
+@keyframes gm-car-bob { 50% { margin-top: -2px; } }
+.gm-load-line { display: flex; gap: 10px; align-items: baseline; }
+.gm-load-pct { font: 400 18px var(--f-title); color: var(--amarelo); text-shadow: 2px 2px 0 var(--ink); }
+/* carregamento: logo lá em cima; a barra desce pra rua e o carrinho anda pela calçada */
+.gm-loading .gm-load-track { position: fixed; left: 50%; bottom: max(7vh, 34px); width: min(560px, 80vw); transform: translateX(-50%); }
+.gm-loading .gm-load-line { position: fixed; left: 50%; bottom: max(7vh, 34px); transform: translate(-50%, 34px); padding: 2px 12px; background: rgba(29,20,16,.7); border-radius: 8px; white-space: nowrap; }
+.gm-loading .gm-load-car { width: 44px; height: 26px; top: -4px; transform: translateX(-50%) scale(1.6); transform-origin: bottom center; }

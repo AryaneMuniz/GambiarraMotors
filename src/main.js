@@ -32,15 +32,24 @@ const audio = createAudio(bus);
 const ui = createUI(document.getElementById('ui'), { game, bus });
 document.body.classList.toggle('gm-bigtext', !!game.state.settings?.bigText); // configuração: texto grande
 document.getElementById('boot').remove();
-ui.showLoading(0.15);
+ui.showLoading(0.3, 'Abrindo a porta de enrolar…'); // os arquivos do jogo já chegaram (a tela de antes conta eles)
 const syncState = () => bus.emit('state:changed', { state: game.state });
 bus.on('settings:changed', syncState);
 // loja de melhorias: prévia do item selecionado na oficina (só vale de verdade depois de comprar)
 bus.on('shop:preview', (up) => garage.setUpgrades(up || game.state.upgrades, game.state.decor));
 syncState();
 const loadStart = performance.now();
+const lento = new URLSearchParams(location.search).has('lento') ? () => new Promise((r) => setTimeout(r, 1100)) : () => null; // ?lento: deixa o carregamento devagar pra ver a barra
+await lento();
+try { await Promise.race([document.fonts?.ready, new Promise((r) => setTimeout(r, 2500))]); } catch {}
+ui.showLoading(0.4, 'Achando as chaves…'); await lento();
 const garage = await createGarage(canvas, { gfx: game.state.settings.gfx });
-ui.showLoading(0.9);
+ui.showLoading(0.75, 'Varrendo a oficina…'); await lento();
+{ // desenha de antemão o seu boneco e uns clientes (assim o primeiro diálogo não engasga)
+  const { pixelSprite } = await import('./ui/pixel.js'), { randomLook } = await import('./ui/portrait.js');
+  pixelSprite(game.state.player); for (let i = 0; i < 6; i++) { pixelSprite(randomLook(Math.random), { civil: true }); if (i % 2) { ui.showLoading(0.75 + i * 0.03, 'Passando um cafezinho…'); await new Promise((r) => setTimeout(r, 0)); } }
+}
+ui.showLoading(0.95, 'Ligando o rádio…'); await lento();
 // a câmera enquadra o carro no espaço que sobra entre o painel da OS (esquerda) e o diálogo (embaixo)
 garage.setSafeArea?.(() => {
   const dlg = document.querySelector('.gm-dlg'), job = document.querySelector('.gm-job');
@@ -59,8 +68,9 @@ addEventListener('resize', resize); resize();
 let last = performance.now();
 (function frame(t) { const dt = Math.min(0.05, (t - last) / 1000); last = t; garage.update(dt); garage.render(); requestAnimationFrame(frame); })(last);
 // deixa a cena de abertura aparecer um pouquinho mesmo se carregar rápido
-await new Promise(r => setTimeout(r, Math.max(0, 1800 - (performance.now() - loadStart))));
-ui.showLoading(1);
+await new Promise(r => setTimeout(r, Math.max(0, 900 - (performance.now() - loadStart))));
+ui.showLoading(1, 'Pronto! Bora trabalhar.');
+await new Promise(r => setTimeout(r, 450));
 ui.hideLoading();
 
 const say = (job, text, choices, mood) => ui.showDialogue({ speaker: 'customer', look: job.customer.look, name: job.customer.name, text, choices, mood });
