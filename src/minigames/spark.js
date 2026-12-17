@@ -1,58 +1,51 @@
 // Velas (2D pintado): tirar cabos, desrosquear, achar a carbonizada no pano, apertar a nova no torque, cabos de volta.
+import { text } from '../scene/oficina-pixel.js';
 import { W, H, TAU, shade, rr, hgrad, vgrad, ink, slab, metal, hexNut, backdrop, grime, warmLight, hose, label, brushIn, fillShaded, rect, contact, eIn, eOut, lerp } from './paintkit.js';
 
 const WX = [395, 545, 695, 845], WELL_Y = 345, DIST = { x: 150, y: 175 };
 
-function bg(S, color) {
-  return S.paintBg((g, rng) => {
-    backdrop(g, rng, '#2b1f1a', '#3a2a22', 1.2);
-    // para-lamas na cor do carro
-    for (const [x, w] of [[0, 110], [1170, 110]]) { fillShaded(g, rng, rect(x, 0, w, H), color, { brush: 1 }); g.fillStyle = 'rgba(255,240,210,.25)'; g.fillRect(x + w * 0.55, 0, 8, H); }
-    // mangueiras e coletor
-    hose(g, [[120, 520], [200, 600], [380, 520], [520, 560]], 22, '#2b2422');
-    hose(g, [[1150, 120], [1080, 220], [1100, 380], [1000, 470]], 18, '#2b2422');
-    metal(g, rng, 180, 470, 900, 70, '#7d8285', 10);
-    for (let x = 230; x < 1060; x += 120) { g.save(); g.translate(x, 505); hexNut(g, 9, '#8d9496', { washer: false }); g.restore(); }
-    // tampa de válvulas vermelha "AP 1.8"
-    slab(g, rng, 260, 260, 760, 210, 40, '#c7453b', { brush: 1 });
-    g.strokeStyle = 'rgba(60,15,10,.35)'; g.lineWidth = 6; for (let x = 300; x < 1000; x += 60) { g.beginPath(); g.moveTo(x, 400); g.lineTo(x + 30, 400); g.stroke(); }
-    label(g, 'AP 1.8', 920, 430, { size: 30, color: '#f1c43c' });
-    for (const x of [280, 1000]) for (const y of [280, 450]) { g.save(); g.translate(x, y); hexNut(g, 9, '#c9cfd1', { washer: false }); g.restore(); }
+// ---------- pixel art nativa (grade 320x180; 1 pixel = 4 pontos) ----------
+const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+const dither = (pal, t, x, y) => pal[Math.max(0, Math.min(pal.length - 1, Math.floor(t * (pal.length - 1) + BAYER[y & 3][x & 3] / 16)))];
+function bg(S, color) { // close no motor com o capô aberto: para-lamas dos lados, tampa de válvulas com os 4 poços, coletor, distribuidor, pano
+  return S.pixBg((P) => {
+    const BAY = ['#1d1512', '#2b1f1a', '#3a2a22'];
+    for (let y = 0; y < 180; y++) for (let x = 0; x < 320; x++) P.set(x, y, dither(BAY, 0.3 + 0.5 * Math.sin(x / 320 * Math.PI) * (1 - y / 360), x, y)); // cofre escuro
+    // para-lamas na cor do carro (moldura que diz "isso é o carro")
+    for (const [x0, x1] of [[0, 19], [300, 319]]) { P.rect(x0, 0, x1, 179, color); P.rect(x0 + 9, 0, x0 + 10, 179, shade(color, 0.25)); P.rect(x0 === 0 ? x1 : x0, 0, x0 === 0 ? x1 : x0, 179, shade(color, -0.35)); }
+    for (const cx of [10, 310]) { P.ellipse(cx, 184, 26, 16, '#1d1714'); for (let k = -3; k <= 3; k++) P.rect(cx + k * 7, 170, cx + k * 7 + 2, 171, '#2b2422'); } // topo do pneu embaixo do para-lama
+    // capô aberto lá em cima (a parte de baixo dele, com as nervuras) e a varetinha segurando
+    P.rect(0, 0, 319, 13, shade(color, -0.4)); P.rect(0, 13, 319, 15, shade(color, -0.55));
+    for (let x = 30; x < 300; x += 40) P.rect(x, 3, x + 24, 9, shade(color, -0.3));
+    P.line(285, 14, 262, 66, '#c9cfd1'); P.line(286, 14, 263, 66, '#8a9294');
+    // mangueiras
+    P.line(30, 130, 50, 150, '#2b2422', 6); P.line(50, 150, 95, 130, '#2b2422', 6); P.line(95, 130, 130, 140, '#2b2422', 6);
+    P.line(287, 30, 270, 55, '#2b2422', 5); P.line(270, 55, 275, 95, '#2b2422', 5); P.line(275, 95, 250, 117, '#2b2422', 5);
+    // coletor com parafusos
+    P.box(45, 117, 270, 135, '#7d8285', { dark: 3 }); for (let x = 58; x < 265; x += 30) { P.rect(x - 2, 124, x + 2, 128, '#a9b0b2'); P.set(x + 2, 128, '#4a4e52'); }
+    // tampa de válvulas vermelha com nervuras, parafusos e o "1.6"
+    P.box(65, 65, 255, 117, '#c7453b', { dark: 4, bottom: 3 }); P.rect(66, 66, 254, 67, '#e0554a');
+    for (let x = 75; x < 250; x += 15) P.rect(x, 100, x + 7, 101, '#8e2a22');
+    for (const x of [70, 249]) for (const y of [70, 112]) { P.rect(x - 1, y - 1, x + 1, y + 1, '#c9cfd1'); P.set(x + 1, y + 1, '#6c7477'); }
+    text(P, '16V', 222, 104, '#f1c43c');
     // poços das velas
-    for (const x of WX) {
-      g.beginPath(); g.ellipse(x, WELL_Y, 40, 22, 0, 0, TAU); g.fillStyle = hgrad(g, x - 40, x + 40, '#8e2a22'); g.fill(); ink(g, 2);
-      g.beginPath(); g.ellipse(x, WELL_Y + 2, 30, 16, 0, 0, TAU); g.fillStyle = '#140c0a'; g.fill();
-    }
+    for (const wx of [99, 136, 174, 211]) { P.ellipse(wx, 86, 10, 5.5, '#8e2a22'); P.ellipse(wx, 86.5, 7.5, 4, '#140c0a'); }
     // distribuidor
-    contact(g, DIST.x + 10, DIST.y + 90, 70, 20, 0.5);
-    g.save(); g.beginPath(); g.moveTo(DIST.x - 44, DIST.y); g.lineTo(DIST.x - 36, DIST.y + 80); g.lineTo(DIST.x + 36, DIST.y + 80); g.lineTo(DIST.x + 44, DIST.y); g.closePath(); g.fillStyle = hgrad(g, DIST.x - 44, DIST.y + 44, '#3b3d40'); g.fill(); ink(g, 2); g.restore();
-    g.beginPath(); g.ellipse(DIST.x, DIST.y, 50, 22, 0, 0, TAU); g.fillStyle = hgrad(g, DIST.x - 50, DIST.x + 50, '#2b2422', -0.3, 0.4); g.fill(); ink(g, 2);
+    P.poly([[26, 44], [28, 64], [47, 64], [49, 44]], (x) => (x < 30 ? '#55585c' : x > 45 ? '#2b2d30' : '#3b3d40')); P.ellipse(37.5, 44, 12.5, 5.5, '#2b2422'); P.ellipse(37.5, 43, 9, 3, '#3a3230');
     // pano de estopa embaixo
-    g.save(); g.translate(640, 615); g.rotate(-0.015);
-    g.beginPath(); g.moveTo(-360, -60); g.lineTo(350, -70); g.lineTo(366, 62); g.lineTo(-350, 66); g.closePath(); g.fillStyle = vgrad(g, -70, 66, '#ece2cc', 0.1, -0.2); g.fill();
-    g.beginPath(); g.moveTo(-360, -60); g.lineTo(350, -70); g.lineTo(366, 62); g.lineTo(-350, 66); g.closePath(); brushIn(g, rng, -360, -70, 726, 136, '#e2d6bd', 1); g.beginPath(); g.moveTo(-360, -60); g.lineTo(350, -70); g.lineTo(366, 62); g.lineTo(-350, 66); g.closePath(); ink(g, 2.4);
-    g.restore();
-    grime(g, rng, 300, 560, 680, 110, 7, 0.25);
-    warmLight(g);
+    P.poly([[70, 139], [248, 137], [252, 170], [72, 171]], (x, y) => ((x * 3 + y * 5) % 7 === 0 ? '#d8cbb0' : (x + y) % 9 === 0 ? '#f4ecd8' : '#e8dcc4'));
+    for (let x = 74; x < 248; x += 6) P.set(x, 141, '#c9bc9f');
   });
 }
-function plugSprite(S, bad, fresh) {
-  return S.sprite(50, 140, (g) => {
-    // terminal
-    g.beginPath(); g.roundRect(-7, -66, 14, 14, 3); g.fillStyle = hgrad(g, -7, 7, '#b8b8b0'); g.fill(); ink(g, 1.5);
-    // isolador de porcelana com nervuras
-    g.beginPath(); g.moveTo(-9, -52); g.lineTo(9, -52); g.lineTo(13, -8); g.lineTo(-13, -8); g.closePath(); g.fillStyle = hgrad(g, -13, 13, fresh ? '#ffffff' : '#f2ede2', -0.25, 0.1); g.fill(); ink(g, 1.6);
-    g.strokeStyle = 'rgba(120,100,80,.5)'; g.lineWidth = 1.5; for (let y = -46; y < -14; y += 7) { g.beginPath(); g.moveTo(-10, y); g.lineTo(10, y); g.stroke(); }
-    // sextavado
-    g.beginPath(); g.rect(-17, -8, 34, 20); g.fillStyle = hgrad(g, -17, 17, '#a9b0b2', -0.45, 0.4); g.fill(); ink(g, 1.6);
-    g.strokeStyle = 'rgba(30,20,10,.45)'; g.beginPath(); g.moveTo(-6, -8); g.lineTo(-6, 12); g.moveTo(6, -8); g.lineTo(6, 12); g.stroke();
-    // rosca
-    g.beginPath(); g.rect(-10, 12, 20, 34); g.fillStyle = hgrad(g, -10, 10, '#8d9496'); g.fill(); ink(g, 1.4);
-    g.strokeStyle = 'rgba(30,20,10,.5)'; for (let y = 15; y < 46; y += 5) { g.beginPath(); g.moveTo(-10, y); g.lineTo(10, y + 3); g.stroke(); }
-    // eletrodo
-    g.fillStyle = bad ? '#151210' : '#c9a66b'; g.beginPath(); g.roundRect(-5, 46, 10, 12, 3); g.fill(); ink(g, 1.2);
-    g.strokeStyle = bad ? '#151210' : '#8d9496'; g.lineWidth = 3; g.beginPath(); g.moveTo(7, 46); g.lineTo(7, 64); g.lineTo(-2, 64); g.stroke();
-    if (bad) { const gr = g.createRadialGradient(0, 54, 2, 0, 54, 22); gr.addColorStop(0, 'rgba(10,6,5,.95)'); gr.addColorStop(1, 'rgba(10,6,5,0)'); g.fillStyle = gr; g.beginPath(); g.arc(0, 52, 22, 0, TAU); g.fill(); }
+function plugSprite(S, bad, fresh) { // vela em pixel: terminal, porcelana com nervuras, sextavado, rosca, eletrodo (preto se carbonizada)
+  return S.pixSprite(13, 35, (P) => {
+    P.rect(4, 0, 8, 3, '#b8b8b0'); P.rect(4, 0, 4, 3, '#d8d8d0');
+    P.poly([[3, 4], [10, 4], [11, 15], [2, 15]], (x) => (x < 4 ? '#ffffff' : x > 9 ? '#c9c2b4' : fresh ? '#fbf8f0' : '#ece6d8'));
+    for (let y = 6; y < 15; y += 2) P.rect(3, y, 10, y, '#c9bfa8');
+    P.box(1, 15, 11, 20, '#a9b0b2'); P.rect(4, 15, 4, 20, '#6c7477'); P.rect(8, 15, 8, 20, '#6c7477');
+    P.rect(3, 21, 9, 29, '#8d9496'); for (let y = 22; y < 29; y += 2) P.rect(3, y, 9, y, '#6c7477');
+    P.rect(5, 30, 7, 32, bad ? '#151210' : '#c9a66b'); P.rect(9, 30, 9, 34, bad ? '#151210' : '#8d9496'); P.rect(6, 34, 9, 34, bad ? '#151210' : '#8d9496');
+    if (bad) { P.rect(3, 29, 10, 33, '#2a1f1a'); P.rect(5, 30, 7, 32, '#151210'); }
   });
 }
 
@@ -64,10 +57,10 @@ export default {
     const color = car.color || '#2ec4d6';
     const bad = Math.floor(Math.random() * 4);
     S.setBg(bg(S, color));
-    const bootImg = S.sprite(70, 110, (g) => {
-      g.beginPath(); g.moveTo(-18, -40); g.lineTo(18, -40); g.lineTo(22, 46); g.lineTo(-22, 46); g.closePath(); g.fillStyle = hgrad(g, -22, 22, '#2b2422', -0.4, 0.5); g.fill(); ink(g, 2);
-      g.strokeStyle = 'rgba(255,240,220,.18)'; g.lineWidth = 2; for (let y = -30; y < 40; y += 10) { g.beginPath(); g.moveTo(-18, y); g.lineTo(18, y); g.stroke(); }
-      g.beginPath(); g.roundRect(-22, -48, 44, 14, 6); g.fillStyle = hgrad(g, -22, 22, '#d9622b'); g.fill(); ink(g, 2);
+    const bootImg = S.pixSprite(18, 28, (P) => { // capinha de borracha do cabo
+      P.poly([[4, 3], [13, 3], [15, 27], [2, 27]], (x, y) => (x < 5 ? '#4a4240' : x > 12 ? '#1d1816' : '#2b2422'));
+      for (let y = 7; y < 26; y += 3) P.rect(4, y, 13, y, '#3d3533');
+      P.box(2, 0, 15, 3, '#d9622b');
     });
     const plugs = [], boots = [];
     WX.forEach((x, i) => {
@@ -127,7 +120,7 @@ export default {
     }
     // 4. vela nova
     S.step(3, 'Pega a vela nova na caixinha amarela.');
-    const boxImg = S.sprite(150, 110, (g) => { slab(g, S.rng, -60, -30, 110, 60, 20, '#f1c43c', { brush: 0.6 }); label(g, 'VELA', -5, -6, { size: 18, color: '#c7453b' }); label(g, 'NOVINHA', -5, 16, { size: 11, color: '#1d1410', stroke: null }); });
+    const boxImg = S.pixSprite(38, 28, (P) => { P.box(2, 6, 35, 26, '#f1c43c', { dark: 3, bottom: 2 }); P.poly([[2, 6], [8, 1], [37, 1], [35, 6]], '#ffd65a'); text(P, 'VELA', 10, 10, '#c7453b'); text(P, 'NOVA', 10, 17, '#1d1410'); });
     const box = S.add({ x: 1080, y: 600, z: 2, img: boxImg, hw: 75, hh: 50 });
     await S.pick([box], { hintAfter: 3 });
     S.boom('NOVINHA!', 1060, 520, { size: 22, color: '#8fd3c1', fg: '#1d1410' });
