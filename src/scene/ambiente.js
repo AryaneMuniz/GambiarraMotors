@@ -403,6 +403,7 @@ const BODY = {
   suv: { w: 1.05, roof: 0.75, h: 1.15, rw: 0.88 }, sport: { w: 1.06, roof: 0.45, h: 0.82, rw: 0.7 },
 };
 function drawCarFront(ctx, rng, color, kind = 'sedan', plate = 'GMB1A23') {
+  if (CLASSIC[kind]) return drawClassic(ctx, rng, color, kind, plate);
   const b = BODY[kind] || BODY.sedan;
   const cw = 360 * b.w, ch = 120 * b.h, cx = 250, base = 332;
   const top = base - ch, roofH = 118 * b.roof, L = cx - cw / 2, R = cx + cw / 2;
@@ -483,6 +484,115 @@ function drawCarFront(ctx, rng, color, kind = 'sedan', plate = 'GMB1A23') {
   ctx.fillStyle = '#f7f3ea'; ctx.font = '700 5px system-ui'; ctx.textAlign = 'center'; ctx.fillText('BRASIL', cx, base - 62);
   ctx.fillStyle = C.ink; ctx.font = '800 15px monospace'; ctx.fillText(plate, cx, base - 46);
   ctx.restore();
+}
+
+// ---------- clássicos brasileiros de frente (formas genéricas, sem marca) ----------
+const CLASSIC = { besouro: 1, perua: 1, quadradinho: 1 };
+function roundPath(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+function vgrad(ctx, y0, y1, c, a = 0.25, b = -0.35) { const g = ctx.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, shade(c, a)); g.addColorStop(0.55, c); g.addColorStop(1, shade(c, b)); return g; }
+function inkStroke(ctx, w = 2.2) { ctx.strokeStyle = C.ink; ctx.lineWidth = w; ctx.stroke(); }
+function glassFill(ctx, y0, y1) { const g = ctx.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, '#f8d39a'); g.addColorStop(0.5, '#d39a78'); g.addColorStop(1, '#5d4038'); return g; }
+function roundLamp(ctx, x, y, r) {
+  ctx.save(); const rim = ctx.createLinearGradient(x - r, y - r, x + r, y + r); rim.addColorStop(0, '#f4f6f6'); rim.addColorStop(.5, '#8e9597'); rim.addColorStop(1, '#e3e7e8');
+  ctx.fillStyle = rim; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); inkStroke(ctx, 2);
+  const lg = ctx.createRadialGradient(x - r * .25, y - r * .25, 1, x, y, r * .8); lg.addColorStop(0, '#fff'); lg.addColorStop(.5, '#fff0c8'); lg.addColorStop(1, '#c9b08a');
+  ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(x, y, r * .78, 0, 7); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x - r * .3, y - r * .3, r * .2, 0, 7); ctx.fill(); ctx.restore();
+}
+function chromeBar(ctx, x, y, w, h, r = 6) { ctx.save(); roundPath(ctx, x, y, w, h, r); const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#fff'); g.addColorStop(.35, '#c4cacc'); g.addColorStop(.7, '#7c8385'); g.addColorStop(1, '#d9dddd'); ctx.fillStyle = g; ctx.fill(); inkStroke(ctx, 1.8); ctx.restore(); }
+function tireFront(ctx, x, base, w = 50, h = 48) { ctx.save(); roundPath(ctx, x - w / 2, base - h + 4, w, h, 10); const g = ctx.createLinearGradient(x - w / 2, 0, x + w / 2, 0); g.addColorStop(0, '#16100e'); g.addColorStop(.6, '#3d322d'); g.addColorStop(1, '#1b1411'); ctx.fillStyle = g; ctx.fill(); ctx.clip(); ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 2; for (let y = base - h; y < base + 4; y += 6) { ctx.beginPath(); ctx.moveTo(x - w / 2, y); ctx.lineTo(x + w / 2, y + 2); ctx.stroke(); } ctx.restore(); }
+function plateAt(ctx, cx, y, plate) { ctx.save(); ctx.fillStyle = 'rgba(30,14,8,.4)'; ctx.fillRect(cx - 48, y + 3, 100, 26); ctx.fillStyle = '#f7f3ea'; ctx.fillRect(cx - 50, y, 100, 26); ctx.fillStyle = '#2b5aa6'; ctx.fillRect(cx - 50, y, 100, 7); ctx.strokeStyle = C.ink; ctx.lineWidth = 1.6; ctx.strokeRect(cx - 50, y, 100, 26); ctx.fillStyle = '#f7f3ea'; ctx.font = '700 5px system-ui'; ctx.textAlign = 'center'; ctx.fillText('BRASIL', cx, y + 5.5); ctx.fillStyle = C.ink; ctx.font = '800 15px monospace'; ctx.fillText(plate, cx, y + 21); ctx.restore(); }
+function floorShadow(ctx, cx, base, w) { ctx.save(); const g = ctx.createRadialGradient(cx, base, 10, cx, base, w * .7); g.addColorStop(0, 'rgba(30,14,8,.65)'); g.addColorStop(1, 'rgba(30,14,8,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(cx, base + 4, w * .68, 30, 0, 0, 7); ctx.fill(); ctx.restore(); }
+
+function drawClassic(ctx, rng, color, kind, plate) {
+  const cx = 250, base = 334;
+  if (kind === 'besouro') {
+    floorShadow(ctx, cx, base, 300);
+    tireFront(ctx, cx - 112, base, 46, 52); tireFront(ctx, cx + 112, base, 46, 52);
+    // cabine em cúpula
+    ctx.save(); ctx.beginPath(); ctx.moveTo(cx - 118, 230); ctx.bezierCurveTo(cx - 112, 120, cx + 112, 120, cx + 118, 230); ctx.closePath(); ctx.fillStyle = vgrad(ctx, 130, 230, color, .3, -.2); ctx.fill(); inkStroke(ctx); ctx.restore();
+    ctx.save(); ctx.beginPath(); ctx.moveTo(cx - 96, 226); ctx.bezierCurveTo(cx - 90, 146, cx + 90, 146, cx + 96, 226); ctx.closePath(); ctx.fillStyle = glassFill(ctx, 150, 226); ctx.fill(); ctx.clip();
+    ctx.globalAlpha = .45; ctx.fillStyle = '#fff3d6'; ctx.beginPath(); ctx.moveTo(cx - 50, 150); ctx.lineTo(cx - 28, 150); ctx.lineTo(cx - 70, 226); ctx.lineTo(cx - 92, 226); ctx.fill();
+    ctx.globalAlpha = .5; ctx.fillStyle = '#2b1f1a'; ctx.beginPath(); ctx.ellipse(cx - 40, 222, 24, 22, 0, Math.PI, 0); ctx.fill(); ctx.beginPath(); ctx.ellipse(cx + 40, 222, 24, 22, 0, Math.PI, 0); ctx.fill(); ctx.restore();
+    ctx.save(); ctx.beginPath(); ctx.moveTo(cx - 96, 226); ctx.bezierCurveTo(cx - 90, 146, cx + 90, 146, cx + 96, 226); inkStroke(ctx, 2); ctx.restore();
+    line(ctx, cx - 60, 224, cx - 8, 212, 3, '#1f1612', 1); line(ctx, cx + 8, 224, cx + 60, 212, 3, '#1f1612', 1);
+    // para-lamas redondos (com faróis em cima)
+    for (const s of [-1, 1]) {
+      const fx = cx + s * 112;
+      ctx.save(); ctx.beginPath(); ctx.moveTo(fx - 50, 312); ctx.bezierCurveTo(fx - 54, 220, fx + 54, 220, fx + 50, 312); ctx.closePath(); ctx.fillStyle = vgrad(ctx, 230, 312, color, .3, -.4); ctx.fill(); inkStroke(ctx); ctx.restore();
+      roundLamp(ctx, fx, 258, 22);
+    }
+    // capô estreito arredondado com friso cromado
+    ctx.save(); ctx.beginPath(); ctx.moveTo(cx - 72, 316); ctx.lineTo(cx - 80, 240); ctx.bezierCurveTo(cx - 60, 222, cx + 60, 222, cx + 80, 240); ctx.lineTo(cx + 72, 316); ctx.closePath();
+    ctx.fillStyle = vgrad(ctx, 222, 316, color, .35, -.3); ctx.fill(); ctx.save(); ctx.clip(); brushIn(ctx, rng, cx - 80, 222, 160, 94, color, .7); ctx.restore(); inkStroke(ctx); ctx.restore();
+    chromeBar(ctx, cx - 3, 232, 6, 70, 3);
+    ctx.save(); ctx.fillStyle = '#e8ecec'; ctx.beginPath(); ctx.arc(cx, 248, 8, 0, 7); ctx.fill(); inkStroke(ctx, 1.4); ctx.restore();
+    // para-choque fino com garras
+    chromeBar(ctx, cx - 150, base - 30, 300, 12, 6); chromeBar(ctx, cx - 70, base - 44, 10, 26, 4); chromeBar(ctx, cx + 60, base - 44, 10, 26, 4);
+    for (const s of [-1, 1]) { ctx.save(); ctx.fillStyle = '#f0a43a'; ctx.beginPath(); ctx.ellipse(cx + s * 112, 296, 9, 6, 0, 0, 7); ctx.fill(); inkStroke(ctx, 1.2); ctx.restore(); }
+    plateAt(ctx, cx, base - 62, plate);
+    return;
+  }
+  if (kind === 'perua') {
+    const L = cx - 150, R = cx + 150, top = 60;
+    floorShadow(ctx, cx, base, 330);
+    tireFront(ctx, L + 34, base, 48, 46); tireFront(ctx, R - 34, base, 48, 46);
+    // frente alta e reta (cor de baixo)
+    ctx.save(); ctx.beginPath(); ctx.moveTo(L, base - 22); ctx.lineTo(L, top + 40); ctx.quadraticCurveTo(L, top, L + 40, top); ctx.lineTo(R - 40, top); ctx.quadraticCurveTo(R, top, R, top + 40); ctx.lineTo(R, base - 22); ctx.closePath();
+    ctx.fillStyle = vgrad(ctx, top, base, color, .2, -.4); ctx.fill(); ctx.save(); ctx.clip();
+    // parte de cima clara em V (duas cores)
+    ctx.beginPath(); ctx.moveTo(L, top); ctx.lineTo(R, top); ctx.lineTo(R, 200); ctx.lineTo(cx, 262); ctx.lineTo(L, 200); ctx.closePath(); ctx.fillStyle = vgrad(ctx, top, 262, '#f1ebe0', .1, -.18); ctx.fill();
+    brushIn(ctx, rng, L, top, 300, base - top, '#f1ebe0', .5);
+    ctx.restore(); inkStroke(ctx); ctx.restore();
+    line(ctx, L + 2, 200, cx, 262, 2, C.ink); line(ctx, cx, 262, R - 2, 200, 2, C.ink);
+    // para-brisa dividido
+    for (const s of [-1, 1]) { ctx.save(); const x0 = s < 0 ? L + 18 : cx + 5, x1 = s < 0 ? cx - 5 : R - 18; roundPath(ctx, x0, top + 14, x1 - x0, 92, 14); ctx.fillStyle = glassFill(ctx, top + 14, top + 106); ctx.fill(); ctx.clip();
+      ctx.globalAlpha = .45; ctx.fillStyle = '#fff3d6'; ctx.beginPath(); ctx.moveTo(x0 + 30, top + 14); ctx.lineTo(x0 + 48, top + 14); ctx.lineTo(x0 + 18, top + 106); ctx.lineTo(x0, top + 106); ctx.fill();
+      ctx.globalAlpha = .5; ctx.fillStyle = '#2b1f1a'; ctx.beginPath(); ctx.ellipse((x0 + x1) / 2, top + 108, 30, 28, 0, Math.PI, 0); ctx.fill(); ctx.restore();
+      ctx.save(); roundPath(ctx, x0, top + 14, x1 - x0, 92, 14); inkStroke(ctx, 2.2); ctx.restore(); }
+    line(ctx, L + 40, top + 104, cx - 20, top + 92, 3, '#1f1612', 1); line(ctx, cx + 20, top + 104, R - 40, top + 92, 3, '#1f1612', 1);
+    // emblema redondo genérico no meio do V
+    ctx.save(); ctx.fillStyle = '#e8ecec'; ctx.beginPath(); ctx.arc(cx, 214, 22, 0, 7); ctx.fill(); inkStroke(ctx, 2); ctx.fillStyle = '#3f9b5a'; ctx.font = '900 18px system-ui'; ctx.textAlign = 'center'; ctx.fillText('G', cx, 221); ctx.restore();
+    // farolzinhos redondos baixos + piscas
+    roundLamp(ctx, L + 46, 268, 19); roundLamp(ctx, R - 46, 268, 19);
+    for (const s of [-1, 1]) { ctx.save(); ctx.fillStyle = '#f0a43a'; ctx.beginPath(); ctx.ellipse(cx + s * 70, 240, 8, 5, 0, 0, 7); ctx.fill(); inkStroke(ctx, 1.2); ctx.restore(); }
+    // grade de ventilação
+    for (let i = 0; i < 4; i++) line(ctx, cx - 40, 280 + i * 6, cx + 40, 280 + i * 6, 2.5, '#3a2c26', .9);
+    chromeBar(ctx, L - 8, base - 34, 316, 16, 6);
+    plateAt(ctx, cx, base - 62, plate);
+    ctx.save(); roundPath(ctx, L - 22, top + 112, 20, 14, 4); ctx.fillStyle = '#3a2c26'; ctx.fill(); roundPath(ctx, R + 2, top + 112, 20, 14, 4); ctx.fill(); ctx.restore();
+    return;
+  }
+  // quadradinho: hatch anos 80, tudo reto
+  const L = cx - 165, R = cx + 165, top = 222;
+  floorShadow(ctx, cx, base, 330);
+  tireFront(ctx, L + 40, base, 50, 44); tireFront(ctx, R - 40, base, 50, 44);
+  // cabine reta
+  ctx.save(); ctx.beginPath(); ctx.moveTo(L + 22, top); ctx.lineTo(L + 58, 140); ctx.lineTo(R - 58, 140); ctx.lineTo(R - 22, top); ctx.closePath(); ctx.fillStyle = vgrad(ctx, 140, top, color, .2, -.2); ctx.fill(); inkStroke(ctx); ctx.restore();
+  ctx.save(); ctx.beginPath(); ctx.moveTo(L + 36, top - 2); ctx.lineTo(L + 66, 150); ctx.lineTo(R - 66, 150); ctx.lineTo(R - 36, top - 2); ctx.closePath(); ctx.fillStyle = glassFill(ctx, 150, top); ctx.fill(); ctx.clip();
+  ctx.globalAlpha = .45; ctx.fillStyle = '#fff3d6'; ctx.beginPath(); ctx.moveTo(cx - 60, 150); ctx.lineTo(cx - 36, 150); ctx.lineTo(cx - 90, top); ctx.lineTo(cx - 114, top); ctx.fill();
+  ctx.globalAlpha = .5; ctx.fillStyle = '#2b1f1a'; ctx.fillRect(cx - 80, top - 40, 50, 40); ctx.fillRect(cx + 30, top - 40, 50, 40); ctx.restore();
+  ctx.save(); ctx.beginPath(); ctx.moveTo(L + 36, top - 2); ctx.lineTo(L + 66, 150); ctx.lineTo(R - 66, 150); ctx.lineTo(R - 36, top - 2); inkStroke(ctx, 2); ctx.restore();
+  line(ctx, cx - 80, top - 4, cx - 14, top - 14, 3, '#1f1612', 1); line(ctx, cx + 14, top - 4, cx + 80, top - 14, 3, '#1f1612', 1);
+  for (const s of [-1, 1]) { ctx.save(); roundPath(ctx, s < 0 ? L + 2 : R - 26, top - 24, 24, 14, 2); ctx.fillStyle = '#2a201c'; ctx.fill(); ctx.restore(); }
+  // corpo reto com capô chato
+  ctx.save(); ctx.beginPath(); ctx.moveTo(L, base - 24); ctx.lineTo(L, top + 8); ctx.lineTo(L + 10, top); ctx.lineTo(R - 10, top); ctx.lineTo(R, top + 8); ctx.lineTo(R, base - 24); ctx.closePath();
+  ctx.fillStyle = vgrad(ctx, top, base, color, .3, -.4); ctx.fill(); ctx.save(); ctx.clip(); brushIn(ctx, rng, L, top, 330, base - top, color, .8); ctx.restore(); inkStroke(ctx); ctx.restore();
+  ctx.save(); ctx.globalAlpha = .4; ctx.strokeStyle = '#fff5df'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(L + 20, top + 7); ctx.lineTo(R - 70, top + 7); ctx.stroke(); ctx.restore();
+  // faróis retangulares + grade de ponta a ponta
+  ctx.save(); roundPath(ctx, L + 12, top + 26, R - L - 24, 40, 4); ctx.fillStyle = '#231a16'; ctx.fill(); inkStroke(ctx, 2); ctx.restore();
+  for (const s of [-1, 1]) {
+    const x0 = s < 0 ? L + 16 : R - 104;
+    ctx.save(); roundPath(ctx, x0, top + 30, 88, 32, 3); const g = ctx.createLinearGradient(x0, 0, x0 + 88, 0); g.addColorStop(0, '#d8c7a0'); g.addColorStop(.4, '#fff7e0'); g.addColorStop(1, '#cdb88f'); ctx.fillStyle = g; ctx.fill(); inkStroke(ctx, 1.8);
+    ctx.strokeStyle = 'rgba(120,90,60,.35)'; ctx.lineWidth = 1; for (let k = 1; k < 8; k++) { ctx.beginPath(); ctx.moveTo(x0 + k * 11, top + 31); ctx.lineTo(x0 + k * 11, top + 61); ctx.stroke(); }
+    ctx.fillStyle = '#fff'; ctx.globalAlpha = .8; ctx.fillRect(x0 + 8, top + 34, 22, 6); ctx.restore();
+  }
+  for (let i = 1; i < 5; i++) line(ctx, cx - 54, top + 30 + i * 6.5, cx + 54, top + 30 + i * 6.5, 2, '#9aa1a3', .9);
+  ctx.save(); ctx.fillStyle = '#e8ecec'; ctx.beginPath(); ctx.arc(cx, top + 46, 8, 0, 7); ctx.fill(); inkStroke(ctx, 1.4); ctx.restore();
+  // para-choque de plástico preto com piscas
+  ctx.save(); roundPath(ctx, L - 6, base - 46, R - L + 12, 26, 5); ctx.fillStyle = vgrad(ctx, base - 46, base - 20, '#3a302c', .15, -.3); ctx.fill(); inkStroke(ctx, 2); ctx.restore();
+  for (const s of [-1, 1]) { ctx.save(); roundPath(ctx, cx + s * 120 - 14, base - 40, 28, 10, 2); ctx.fillStyle = '#f0a43a'; ctx.fill(); inkStroke(ctx, 1.2); ctx.restore(); }
+  plateAt(ctx, cx, base - 47, plate);
 }
 
 // ---------- API ----------
