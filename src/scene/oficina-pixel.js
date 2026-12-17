@@ -388,7 +388,7 @@ export function slotRect(sid) {
 
 function props(P, rng, up, place) {
   // correntes penduradas do teto
-  for (const [x, len] of [[100, 87], [333, 67], [337, 50]]) if (!(x === 100 && place.teto_canto)) for (let y = 0; y < len; y++) { const k = y % 4; if (k === 3) continue; P.set(x, y, k === 0 ? '#5a6266' : '#8a9296'); if (k === 1) { P.set(x - 1, y, '#3a4144'); P.set(x + 1, y, '#3a4144'); } }
+  for (const [x, len] of [[100, 87], [333, 67], [337, 50]]) if (x === 100 ? up.elevador && !place.teto_canto : up.ventilador) for (let y = 0; y < len; y++) { const k = y % 4; if (k === 3) continue; P.set(x, y, k === 0 ? '#5a6266' : '#8a9296'); if (k === 1) { P.set(x - 1, y, '#3a4144'); P.set(x + 1, y, '#3a4144'); } }
 
   // mural pintado (melhoria) na parede esquerda
   if (up.mural) obj(P, (L) => {
@@ -399,7 +399,7 @@ function props(P, rng, up, place) {
   }, -0.55);
 
   // prateleiras na parede esquerda, em perspectiva
-  for (const v of [0.34, 0.52]) {
+  for (const v of up.estoque ? [0.34, 0.52] : [0.52]) { // começo: uma prateleira só, com pouca coisa
     const t0 = 0.12, t1 = 0.7, out = 15;
     const A = wl(t0, v), B = wl(t1, v), A2 = [A[0] + out * depth(t0), A[1]], B2 = [B[0] + out * depth(t1), B[1]];
     const th0 = 3 * depth(t0), th1 = 3 * depth(t1);
@@ -409,7 +409,7 @@ function props(P, rng, up, place) {
       L.poly([A2, B2, [B2[0], B2[1] + th1], [A2[0], A2[1] + th0]], (x, y) => (y - (A2[1] + (B2[1] - A2[1]) * (x - A2[0]) / (B2[0] - A2[0])) < 1 ? '#a06e4c' : '#8a5a3c'));
       // latas e galões em cima
       const items = [['#3f9b5a', 6, 10, '#f1c43c'], ['#d9622b', 7, 11, '#f4efe6'], ['#f1c43c', 5, 9, '#3a2418'], ['#4f8fa6', 8, 12, '#f4efe6'], ['#c7453b', 6, 9, '#f1c43c'], ['#e9d9bd', 7, 11, '#3f9b5a']];
-      for (let i = items.length - 1; i >= 0; i--) { const [c, w, h, l] = items[i]; const t = t0 + 0.05 + i * 0.09, p = wl(t, v), s = depth(t);
+      for (let i = items.length - 1; i >= 0; i--) { if (!up.estoque && i % 2) continue; const [c, w, h, l] = items[i]; const t = t0 + 0.05 + i * 0.09, p = wl(t, v), s = depth(t);
         cylinder(L, p[0] + out * s * 0.55, p[1] - Math.round(h * s), Math.max(3, Math.round(w * s)), Math.max(4, Math.round(h * s)), c, { label: l }); }
     });
   }
@@ -440,13 +440,13 @@ function props(P, rng, up, place) {
     L.box(115, 83, 155, 123, C.peg, { dark: 2 });
     for (let y = 86; y < 122; y += 3) for (let x = 117; x < 154; x += 3) L.set(x, y, '#2e5a6a');
     // chaves de boca
-    for (const [x, len] of [[120, 20], [125, 17], [130, 14]]) { L.rect(x, 87, x + 1, 87 + len, '#b9c0c2'); L.rect(x, 87, x, 87 + len, '#dfe4e5'); L.rect(x - 1, 86, x + 2, 88, '#9aa2a4'); L.set(x, 86, null); L.set(x + 1, 86, null); L.rect(x - 1, 87 + len, x + 2, 88 + len, '#9aa2a4'); }
+    for (const [x, len] of up.estoque ? [[120, 20], [125, 17], [130, 14]] : [[120, 20], [125, 17]]) { L.rect(x, 87, x + 1, 87 + len, '#b9c0c2'); L.rect(x, 87, x, 87 + len, '#dfe4e5'); L.rect(x - 1, 86, x + 2, 88, '#9aa2a4'); L.set(x, 86, null); L.set(x + 1, 86, null); L.rect(x - 1, 87 + len, x + 2, 88 + len, '#9aa2a4'); }
     // martelo
     L.rect(139, 90, 140, 108, '#a0683e'); L.rect(139, 90, 139, 108, '#c2865a'); L.rect(135, 88, 144, 91, '#6c7477'); L.rect(135, 88, 144, 88, '#9aa2a4');
     // chaves de fenda
-    for (const [x, c, len] of [[147, '#e0b04a', 18], [151, '#c7453b', 15]]) { L.rect(x, 87, x + 1, 94, c); L.set(x, 87, sh(c, 0.3)); L.rect(x, 95, x, 95 + len - 8, '#b9c0c2'); }
+    for (const [x, c, len] of up.estoque ? [[147, '#e0b04a', 18], [151, '#c7453b', 15]] : [[147, '#e0b04a', 18]]) { L.rect(x, 87, x + 1, 94, c); L.set(x, 87, sh(c, 0.3)); L.rect(x, 95, x, 95 + len - 8, '#b9c0c2'); }
     // mangueira enrolada
-    for (let i = 0; i < 3; i++) L.ellipse(124, 113, 5 - i, 6 - i, (x, y, dx, dy) => (dx * dx + dy * dy > 0.55 ? (i % 2 ? '#e08a3a' : '#c46a22') : null));
+    if (up.compressor) for (let i = 0; i < 3; i++) L.ellipse(124, 113, 5 - i, 6 - i, (x, y, dx, dy) => (dx * dx + dy * dy > 0.55 ? (i % 2 ? '#e08a3a' : '#c46a22') : null));
   });
 
   // bancada com gaveteiro vermelho (1,25 m x 0,9 m, 60 cm de fundo, encostada na parede do fundo)
@@ -458,17 +458,19 @@ function props(P, rng, up, place) {
   });
   // em cima da bancada: rádio e vasinho, cada um no espaço escolhido
   drawSlot(P, place, 'bancada_1', up); drawSlot(P, place, 'bancada_2', up);
-  // garrafa térmica e copinho
-  obj(P, (L) => { cyl3d(L, -2.18, 5.7, 0.07, 0.95, 1.27, '#c7453b', { label: '#f4efe6', topCol: '#f4efe6' }); cyl3d(L, -2.33, 5.62, 0.045, 0.95, 1.04, '#f4efe6', { topCol: '#6b3c1e' }); });
+  // caixa de ferramentas velha (azul descascada, 30 cm) entre os dois lugares da bancada
+  obj(P, (L) => { const f = box3d(L, -2.38, -2.08, 0.95, 1.1, 5.56, 5.74, '#3f6fb4', { side: '#2e5288', top: '#5a86c6' });
+    L.rect(f.x0 + 1, f.y0 + 3, f.x1 - 1, f.y0 + 3, '#2e5288'); L.set(f.x0 + 2, f.y0 + 5, '#c9b49a'); L.set(f.x1 - 3, f.y1 - 2, '#c9b49a'); // tinta descascada
+    const mx = (f.x0 + f.x1) >> 1; L.line(mx - 3, f.y0 - 1, mx - 3, f.y0 - 3, '#2b2422'); L.line(mx - 3, f.y0 - 3, mx + 3, f.y0 - 3, '#2b2422'); L.line(mx + 3, f.y0 - 3, mx + 3, f.y0 - 1, '#2b2422'); });
 
-  // relógio
-  obj(P, (L) => {
+  // relógio (item comprável)
+  if (up.relogio) obj(P, (L) => {
     L.ellipse(293, 70, 7.5, 7.5, '#3a2e28'); L.ellipse(293, 70, 6, 6, '#f7f0e2');
     for (const [x, y] of [[293, 65], [298, 70], [293, 75], [288, 70]]) L.set(x, y, '#3a2418');
     L.line(293, 70, 293, 66, '#3a2418'); L.line(293, 70, 296, 71, '#3a2418'); L.set(290, 67, '#ffffff');
   });
-  // calendário com a ponta dobrada
-  obj(P, (L) => {
+  // calendário com a ponta dobrada (item comprável)
+  if (up.calendario) obj(P, (L) => {
     L.rect(277, 87, 300, 117, '#f4efe6'); L.rect(298, 87, 300, 117, '#ddd5c4');
     L.rect(277, 87, 300, 93, '#d9622b'); text(L, 'DEZ', 289 - Math.floor(textW('DEZ') / 2), 88, '#f4efe6');
     for (let y = 96; y <= 114; y += 4) for (let x = 279; x <= 297; x += 4) { L.set(x, y, '#b8ad9a'); L.set(x + 1, y, '#b8ad9a'); }
@@ -500,7 +502,7 @@ function props(P, rng, up, place) {
     L.line(...rw(Z1, Y1), ...rw(Z0, Y1), '#3d2a20', 2); L.line(...rw(Z1, Y0), ...rw(Z0, Y0), '#3d2a20', 2);
     for (const Z of [Z0, Z1]) { const [x0, y0] = rw(Z, Y1), [, y1] = rw(Z, Y0); L.rect(Math.round(x0) - 1, Math.round(y0), Math.round(x0), Math.round(y1), '#3d2a20'); }
     box3d(L, 2.82, 3, 0.79, 0.85, Z0 - 0.05, Z1 + 0.05, '#c9b49a', { side: '#b09c82', top: '#ddc9ae' });                                                                  // peitoril
-    cyl3d(L, 2.92, 1.6, 0.04, 0.85, 1.0, '#3f9b5a'); cyl3d(L, 2.92, 2.6, 0.05, 0.85, 1.05, '#c7453b', { label: '#f4efe6' });
+    if (false) cyl3d(L, 2.92, 1.6, 0.04, 0.85, 1.0, '#3f9b5a'); if (false) cyl3d(L, 2.92, 2.6, 0.05, 0.85, 1.05, '#c7453b', { label: '#f4efe6' });
   });
 
   // ---- melhorias que ainda não tinham desenho ----
@@ -531,19 +533,19 @@ function props(P, rng, up, place) {
   }
   // pilha de pneus no canto
   // banquinho (some quando tem sofá no lugar)
-  if (!place.chao_janela) obj(P, (L) => { // banquinho de bar (65 cm), canto da frente à direita
+  if (false) obj(P, (L) => { // banquinho (volta depois como cadeira de plástico) de bar (65 cm), canto da frente à direita
     const X = 2.25, Z = 1.5, r = 0.2, h = 0.65;
     for (const [dx, dz] of [[-0.15, -0.12], [0.15, -0.12], [-0.12, 0.13], [0.12, 0.13]]) { const [ax, ay] = proj(X + dx * 0.7, h, Z + dz * 0.7), [bx, by] = proj(X + dx, 0, Z + dz); L.line(ax, ay, bx, by, '#3b2f2a', 2); }
     const [rx0, ry] = proj(X - 0.16, 0.3, Z), [rx1] = proj(X + 0.16, 0.3, Z); L.line(rx0, ry, rx1, ry, '#4b3f3a');
     cyl3d(L, X, Z, r, h - 0.06, h, '#4a3a33', { topCol: '#6c5a52' });
   });
   // balde azul e galão vermelho
-  obj(P, (L) => { const c = cyl3d(L, -2.74, 4.95, 0.15, 0, 0.3, '#4f8fa6', { topCol: '#2e5a6a' }); L.line(c.cx - c.rx, c.ct, c.cx - c.rx + 2, c.ct - 6, '#3a2418'); L.line(c.cx - c.rx + 2, c.ct - 6, c.cx + c.rx - 2, c.ct - 6, '#3a2418'); L.line(c.cx + c.rx - 2, c.ct - 6, c.cx + c.rx, c.ct, '#3a2418'); }); // balde 30 cm
+  // (balde saiu do começo)
   drawSlot(P, place, 'chao_esq', up); // parede da esquerda, entre o balde (fundo) e o galão (frente)
   obj(P, (L) => { const f = box3d(L, -2.95, -2.65, 0, 0.4, 3.0, 3.17, '#c7453b'); L.rect(f.x0 + 2, f.y0 + 3, f.x1 - 2, f.y0 + 4, sh('#c7453b', -0.25)); L.rect(f.x1 - 5, f.y0 - 3, f.x1 - 2, f.y0 - 1, '#f1c43c'); L.rect(f.x0 + 1, f.y0 - 2, f.x0 + 3, f.y0 - 1, '#3a2418'); }); // galão 40 cm
   // pilha de pneus: base inteira no chão, na frente da linha da parede (desenhada depois do galão, que fica mais pro fundo)
   obj(P, (L) => { // pilha de pneus (65 cm de diâmetro, 22 cm cada) no canto da frente à esquerda
-    const X = -2.62, Z = 0.9, r = 0.33, t = 0.22, n = up.estoque ? 6 : 3;
+    const X = -2.62, Z = 0.9, r = 0.33, t = 0.22, n = up.estoque ? 6 : 2;
     for (let i = 0; i < n; i++) { const yb = i * t, yt = yb + t; const [cx, cy] = proj(X, yt, Z), rx = r * ROOM.PPM * sOf(Z), ry = Math.max(2, (proj(X, yt, Z - r)[1] - proj(X, yt, Z + r)[1]) / 2), th = proj(X, yb, Z)[1] - cy; tire(L, cx, cy, rx, ry, th, i === n - 1); }
   });
 
@@ -584,7 +586,7 @@ export function drawOficinaPixel(up = {}, decor = {}) {
   room(P, rng, up);
   outside(P, makeRng(21));
   // sombras no chão antes dos objetos
-  { const [x, y] = proj(-2.32, 0, 5.4); contactShadow(P, x, y + 1, 24, 2.5); } if (!place.chao_janela) { const [x, y] = proj(2.25, 0, 1.5); contactShadow(P, x, y, 16, 3); } { const [x, y] = proj(-2.74, 0, 4.95); contactShadow(P, x, y + 1, 8, 2, 0.5); } { const [x, y] = proj(-2.8, 0, 3.0); contactShadow(P, x, y + 1, 7, 2, 0.5); }
+  { const [x, y] = proj(-2.32, 0, 5.4); contactShadow(P, x, y + 1, 24, 2.5); }  { const [x, y] = proj(-2.8, 0, 3.0); contactShadow(P, x, y + 1, 7, 2, 0.5); }
   props(P, rng, up, place);
   lighting(P, up);
   return P.toCanvas();

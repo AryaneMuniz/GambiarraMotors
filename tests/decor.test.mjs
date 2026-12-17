@@ -18,7 +18,7 @@ test('decoração: sem a melhoria, a peça não aparece; com ela, vai pro lugar 
 
 test('decoração: mudar de lugar, não deixar duas peças no mesmo espaço e guardar', () => {
   const g = createGame(null);
-  g.state.upgrades.plantas = true; g.state.upgrades.sofa = true;
+  g.state.upgrades.plantas = true; g.state.upgrades.sofa = true; g.state.upgrades.radio = true;
   assert.equal(g.placeDecor('espada', 'chao_esq').ok, true);
   assert.equal(placement(g.state.upgrades, g.state.decor).chao_esq, 'espada');
   assert.equal(g.placeDecor('espada', 'teto_esq').ok, false); // planta de chão não vai no gancho

@@ -23,7 +23,7 @@ export const DECOR_PIECES = [
   { id: 'espada', upgrade: 'plantas', name: 'Espada-de-são-jorge', art: 'a', kind: 'chao', along: 0.35, deep: 0.35, h: 0.85, def: 'chao_canto_dir' },
   { id: 'samambaia', upgrade: 'plantas', name: 'Samambaia', art: 'a', kind: 'teto', along: 0.6, deep: 0.6, h: 1.0, def: 'teto_esq' },
   { id: 'comigo', upgrade: 'plantas', name: 'Comigo-ninguém-pode', art: 'a', kind: 'bancada', along: 0.16, deep: 0.16, h: 0.35, def: 'bancada_2' },
-  { id: 'radio', upgrade: null, name: 'Rádio', art: 'o', kind: 'bancada', along: 0.38, deep: 0.2, h: 0.22, def: 'bancada_1' },
+  { id: 'radio', upgrade: 'radio', name: 'Rádio', art: 'o', kind: 'bancada', along: 0.38, deep: 0.2, h: 0.22, def: 'bancada_1' },
 ];
 export const PIECE_BY_ID = Object.fromEntries(DECOR_PIECES.map(p => [p.id, p]));
 
