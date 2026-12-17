@@ -1,28 +1,32 @@
 // Filtro de ar (2D): soltar as 4 presilhas, tirar a tampa, tirar o filtro sujo (poeira!),
 // limpar a caixa, pôr o filtro novo, tampar e prender as presilhas.
+import { text } from '../scene/oficina-pixel.js';
 import { W, H, TAU, shade, hgrad, vgrad, ink, slab, backdrop, grime, warmLight, hose, label, contact, eIn, eOut } from './paintkit.js';
 
 const BOX = { x: 600, y: 380, w: 520, h: 300 };
 
-function bg(S, color) {
-  return S.paintBg((g, rng) => {
-    backdrop(g, rng, '#8f6a55', '#a5806a', 1);
-    g.beginPath(); g.roundRect(80, 30, 1120, 600, 50); g.fillStyle = vgrad(g, 30, 630, color, 0.25, -0.35); g.fill(); ink(g, 3);
-    g.beginPath(); g.roundRect(150, 80, 980, 500, 30); g.fillStyle = vgrad(g, 80, 580, '#3a2c26', 0.05, -0.45); g.fill(); ink(g, 3);
-    slab(g, rng, 900, 160, 220, 300, 30, '#7d8285');
-    hose(g, [[860, 380], [930, 330], [960, 260]], 46, '#2b2422');   // tubo de admissão
-    // fundo da caixa (aparece quando abre)
-    g.beginPath(); g.roundRect(BOX.x - BOX.w / 2, BOX.y - BOX.h / 2, BOX.w, BOX.h, 24); g.fillStyle = vgrad(g, BOX.y - 150, BOX.y + 150, '#2d2a28', 0.1, -0.3); g.fill(); ink(g, 3);
-    grime(g, rng, BOX.x - 230, BOX.y - 120, 460, 240, 16, 0.5);
-    warmLight(g);
+// ---------- pixel art nativa (grade 320x180; 1 pixel = 4 pontos) ----------
+const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+const dither = (pal, t, x, y) => pal[Math.max(0, Math.min(pal.length - 1, Math.floor(t * (pal.length - 1) + BAYER[y & 3][x & 3] / 16)))];
+function bg(S, color) { // capô aberto: carroceria, grade, motor à direita com o tubo de admissão, fundo da caixa do filtro
+  return S.pixBg((P) => {
+    for (let y = 0; y < 180; y++) for (let x = 0; x < 320; x++) P.set(x, y, dither(['#8f6a55', '#a5806a', '#b8937a'], 0.4 + y / 300, x, y));
+    P.poly([[30, 8], [290, 8], [302, 158], [18, 158]], (x) => (x < 30 ? shade(color, 0.1) : x > 290 ? shade(color, -0.2) : color));
+    P.rect(30, 4, 290, 10, shade(color, -0.45)); for (let x = 50; x < 280; x += 40) P.rect(x, 6, x + 24, 8, shade(color, -0.3)); P.line(278, 10, 266, 22, '#c9cfd1');
+    for (let y = 20; y < 145; y++) for (let x = 38; x < 283; x++) P.set(x, y, (x + y) % 4 ? '#2b211c' : '#33261f');
+    P.box(18, 158, 302, 172, '#2b2826'); for (let x = 26; x < 296; x += 6) P.rect(x, 161, x + 2, 169, '#1d1714');      // grade
+    P.box(225, 40, 280, 115, '#7d8285', { dark: 3 }); for (let y = 48; y < 112; y += 7) P.rect(229, y, 276, y, '#6a6f72'); // motor
+    P.line(215, 95, 232, 82, '#2b2422', 11); P.line(232, 82, 240, 65, '#2b2422', 11); P.line(216, 92, 233, 79, '#3d3533', 3); // tubo de admissão
+    for (let y = 58; y < 133; y++) for (let x = 85; x < 215; x++) P.set(x, y, (x * 3 + y * 7) % 11 === 0 ? '#3a2e24' : y < 62 ? '#3d3a38' : '#2d2a28'); // fundo da caixa
+    P.rect(85, 57, 214, 57, '#1d1714'); P.rect(85, 133, 214, 133, '#1d1714'); P.rect(84, 58, 84, 132, '#1d1714'); P.rect(215, 58, 215, 132, '#1d1714');
   });
 }
-function filterSprite(S, dirty) {
-  return S.sprite(460, 260, (g) => {
-    g.beginPath(); g.roundRect(-215, -115, 430, 230, 18); g.fillStyle = dirty ? '#5a4a3a' : '#f1c43c'; g.fill(); ink(g, 3);
-    g.beginPath(); g.roundRect(-190, -92, 380, 184, 10); g.fillStyle = dirty ? '#3a2e24' : '#fff3d6'; g.fill(); ink(g, 2);
-    for (let x = -180; x <= 180; x += 14) { g.strokeStyle = dirty ? 'rgba(20,12,6,.6)' : 'rgba(200,160,80,.6)'; g.lineWidth = 3; g.beginPath(); g.moveTo(x, -88); g.lineTo(x, 88); g.stroke(); }
-    if (dirty) for (let i = 0; i < 40; i++) { g.fillStyle = 'rgba(30,20,12,.5)'; g.beginPath(); g.arc(-180 + Math.random() * 360, -80 + Math.random() * 160, 3 + Math.random() * 7, 0, TAU); g.fill(); }
+function filterSprite(S, dirty) { // filtro em pixel: moldura de borracha e as dobrinhas (sujo = marrom com poeira)
+  return S.pixSprite(115, 65, (P) => {
+    P.box(3, 3, 111, 61, dirty ? '#5a4a3a' : '#f1c43c', { dark: 3, bottom: 2 });
+    P.rect(9, 9, 105, 55, dirty ? '#3a2e24' : '#fff3d6');
+    for (let x = 10; x < 105; x += 4) { P.rect(x, 10, x, 54, dirty ? '#24180e' : '#e0c080'); P.rect(x + 1, 10, x + 1, 54, dirty ? '#4a3a2c' : '#fff9e8'); }
+    if (dirty) for (let k = 0; k < 60; k++) { const x = 10 + Math.floor(Math.abs(Math.sin(k * 7.3)) * 94), y = 10 + Math.floor(Math.abs(Math.sin(k * 3.1)) * 44); P.rect(x, y, x + 1 + (k % 2), y + 1, '#2a1c10'); }
   });
 }
 
@@ -34,14 +38,13 @@ export default {
     S.setBg(bg(S, car.color || '#2ec4d6'));
     const dirty = S.add({ x: BOX.x, y: BOX.y, z: 2, hw: 200, hh: 110, img: filterSprite(S, true) });
     const fresh = S.add({ x: 1080, y: 650, z: 6, sx: 0.45, sy: 0.45, hw: 100, hh: 60, img: filterSprite(S, false) });
-    const lid = S.add({ x: BOX.x, y: BOX.y, z: 4, hw: 250, hh: 145, img: S.sprite(560, 340, (g) => {
-      g.beginPath(); g.roundRect(-262, -152, 524, 304, 26); g.fillStyle = hgrad(g, -262, 262, '#2b2422', -0.2, 0.35); g.fill(); ink(g, 3);
-      label(g, 'FILTRO DE AR', 0, 6, { size: 28, color: '#f4efe6' });
-    }) });
+    const lid = S.add({ x: BOX.x, y: BOX.y, z: 4, hw: 250, hh: 145, img: S.pixSprite(140, 85, (P) => { // tampa preta da caixa do filtro
+      P.box(3, 3, 136, 81, '#2b2422', { dark: 3, bottom: 2 }); P.rect(4, 4, 135, 5, '#4a4240');
+      for (let y = 14; y < 72; y += 6) P.rect(12, y, 128, y, '#3a3230');
+      P.rect(40, 36, 100, 48, '#1d1714'); text(P, 'FILTRO DE AR', 47, 40, '#f4efe6');
+        }) });
     const clipPos = [[-250, -100], [250, -100], [-250, 100], [250, 100]];
-    const clips = clipPos.map(([dx, dy]) => S.add({ x: BOX.x + dx, y: BOX.y + dy, z: 5, hr: 34, open: false, img: S.sprite(70, 70, (g) => {
-      g.beginPath(); g.roundRect(-14, -26, 28, 52, 8); g.fillStyle = hgrad(g, -14, 14, '#c9cfd1', -0.3, 0.4); g.fill(); ink(g, 2);
-    }) }));
+    const clips = clipPos.map(([dx, dy]) => S.add({ x: BOX.x + dx, y: BOX.y + dy, z: 5, hr: 34, open: false, img: S.pixSprite(18, 18, (P) => { P.box(5, 2, 12, 15, '#c9cfd1'); P.rect(5, 2, 5, 15, '#eef2f3'); P.rect(6, 7, 11, 8, '#8a9294'); }, -0.6) }));
 
     // 1. presilhas (qualquer ordem)
     S.step(0, 'Solta as 4 presilhas da tampa.');
