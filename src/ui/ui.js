@@ -8,7 +8,7 @@ import {
 } from './portrait.js';
 import { FAULTS } from '../data/faults.js';
 import { brechoItem } from '../data/brecho.js';
-import { provIcon } from './provador.js';
+import { provIcon, provDeco } from './provador.js';
 import { PHASES } from '../data/upgrades.js';
 import { animate } from './loading.js';
 import { drawBeachPixel } from './loading-pixel.js';
@@ -338,6 +338,7 @@ export function createUI(root, { game, bus }) {
       // Provador do Brechó: cena com cortinas e espelho (boneco grande) | arara com as peças nos cabides
       const el = layer('gm-creator', { role: 'dialog', 'aria-label': 'Provador do personagem' },
         h('div', { class: 'gm-prov' },
+          h('div', { class: 'gm-prov-flags', 'aria-hidden': 'true' }, Array.from({ length: 28 }, (_, i) => h('i', { class: 'c' + (i % 5) }))),
           h('header', { class: 'gm-prov-top' },
             h('div', { class: 'gm-prov-title' }, h('h2', { class: 'gm-title', text: look ? 'Provador do Brechó' : 'Quem toca essa oficina?' }), shopOn ? h('small', { class: 'gm-cr2-shop' }, 'Brechó da Esquina · ', wallet) : h('small', { class: 'gm-cr2-shop', text: 'Escolhe o visual e põe o nome no crachá' })),
             h('label', { class: 'gm-prov-badge' }, h('span', { text: 'CRACHÁ' }), nameIn)),
@@ -345,6 +346,9 @@ export function createUI(root, { game, bus }) {
           h('div', { class: 'gm-prov-main' },
             h('div', { class: 'gm-prov-room' },
               h('i', { class: 'gm-prov-curtain l', 'aria-hidden': 'true' }), h('i', { class: 'gm-prov-curtain r', 'aria-hidden': 'true' }),
+              h('i', { class: 'gm-prov-rug', 'aria-hidden': 'true' }),
+              h('img', { class: 'gm-prov-deco planta', src: provDeco('planta'), alt: '' }), h('img', { class: 'gm-prov-deco banco', src: provDeco('banquinho'), alt: '' }),
+              h('b', { class: 'gm-prov-plaque', text: 'PROVADOR', 'aria-hidden': 'true' }),
               h('div', { class: 'gm-prov-mirror' }, stage),
               h('div', { class: 'gm-prov-under' }, poseLbl, h('small', { text: 'Toca no espelho pra mudar a cara' }))),
             opts),

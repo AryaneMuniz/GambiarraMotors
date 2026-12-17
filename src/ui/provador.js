@@ -21,3 +21,19 @@ export function provIcon(id) {
   rows.forEach((row, y) => [...row].forEach((ch, x) => { if (PAL[ch]) { g.fillStyle = PAL[ch]; g.fillRect(x, y, 1, 1); } }));
   return (cache[id] = cv.toDataURL());
 }
+
+// Enfeites da cena do provador (pixel art maiorzinha): planta no vaso, banquinho e tapete.
+const DECO_PAL = { k: '#1d1410', g: '#2f7a3a', G: '#4fa34a', l: '#7cc46a', v: '#c7453b', V: '#9a2f28', o: '#e3c15a', w: '#f4efe6', W: '#d8cfbd', m: '#7a4a2a', M: '#5b3a1e', r: '#b0262b', R: '#d9622b', y: '#ffdf00' };
+const DECO = {
+  planta: ['......G.l.......', '....l.GlG..G....', '...GlG.G.lGl....', '..G.lGgGglG.G...', '.lGGl.gGg.lGGl..', '..lGGgGlGgGGl...', '.GlG.gGlGgG.lG..', '..G.lgGgGgl.G...', '....GlgGglG.....', '.....kkkkkk.....', '....kvvvvvvk....', '....kvVvvvVk....', '....kvvvvvvk....', '.....kvvvvk.....', '.....kVvvVk.....', '......kkkk......'],
+  banquinho: ['................', '................', '..kkkkkkkkkkkk..', '.kwwwwwwwwwwwWk.', '.kWWWWWWWWWWWWk.', '..kkkkkkkkkkkk..', '...kw......Wk...', '...kw......Wk...', '...kw.kkkk.Wk...', '...kwkwwwWkWk...', '...kw......Wk...', '...kw......Wk...', '..kkk......kkk..', '................', '................', '................'],
+};
+const dcache = {};
+export function provDeco(id) {
+  if (dcache[id]) return dcache[id];
+  const rows = DECO[id]; if (!rows) return '';
+  const cv = document.createElement('canvas'); cv.width = rows[0].length; cv.height = rows.length;
+  const g = cv.getContext('2d');
+  rows.forEach((row, y) => [...row].forEach((ch, x) => { if (DECO_PAL[ch]) { g.fillStyle = DECO_PAL[ch]; g.fillRect(x, y, 1, 1); } }));
+  return (dcache[id] = cv.toDataURL());
+}
