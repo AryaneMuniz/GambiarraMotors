@@ -366,7 +366,7 @@ function props(P, rng, up) {
   // compressor (melhoria)
   if (up.compressor) obj(P, (L) => { cylinder(L, 283, 135, 17, 39, '#4f8fa6'); L.ellipse(283, 142, 3, 3, '#f4efe6'); L.set(284, 141, '#3a2418'); for (let i = 0; i < 3; i++) L.ellipse(293, 162, 4 - i, 5 - i, (x, y, dx, dy) => (dx * dx + dy * dy > 0.5 ? '#d4b23a' : null)); });
   // geladeira (melhoria)
-  if (up.geladeira) obj(P, (L) => { L.box(302, 124, 315, 175, '#f4efe6', { dark: 3 }); L.rect(303, 141, 313, 141, '#b8b2a4'); L.rect(304, 130, 304, 138, '#9aa1a3'); L.rect(304, 144, 304, 152, '#9aa1a3'); ['#f1c43c', '#3f9b5a', '#d86f86', '#4f8fa6'].forEach((c, i) => L.set(308 + (i % 2) * 3, 146 + i * 4, c)); });
+  if (up.geladeira) obj(P, (L) => { L.box(295, 128, 316, 175, '#f4efe6', { dark: 4 }); L.rect(296, 145, 313, 145, '#b8b2a4'); L.rect(298, 133, 299, 142, '#9aa1a3'); L.rect(298, 148, 299, 160, '#9aa1a3'); ['#f1c43c', '#3f9b5a', '#d86f86', '#4f8fa6', '#c7453b'].forEach((c, i) => L.rect(303 + (i % 3) * 4, 150 + Math.floor(i / 3) * 5, 304 + (i % 3) * 4, 151 + Math.floor(i / 3) * 5, c)); L.rect(296, 175, 298, 176, '#2b2422'); L.rect(313, 175, 315, 176, '#2b2422'); });
 
   // janelão com caixilho de ferro
   obj(P, (L) => {
@@ -422,7 +422,24 @@ function props(P, rng, up) {
   obj(P, (L) => { const n = up.estoque ? 6 : 3; for (let i = 0; i < n; i++) tire(L, 46, 217 - i * 8, 21, 7, 7, i === n - 1); });
 
   // sofá (melhoria)
-  if (up.sofa) obj(P, (L) => { const s = '#3f9b5a'; L.box(337, 195, 413, 217, sh(s, -0.12), { dark: 3 }); L.box(338, 213, 412, 228, s, { dark: 3 }); L.box(332, 205, 343, 234, sh(s, -0.05)); L.box(407, 205, 418, 234, sh(s, -0.05)); L.box(383, 200, 397, 211, '#f1c43c'); L.rect(338, 229, 340, 237, '#3b2f2a'); L.rect(410, 229, 412, 237, '#3b2f2a'); });
+  if (up.sofa) obj(P, (L) => { // sofá de lado, encostado na parede da direita, de frente pra vaga
+    const wr = (t, h) => { const x = GW - t * (GW - BACK.x1), yb = GH - t * (GH - BACK.y1); return [x, yb - h * (1 - t * 0.45)]; };
+    const sc = '#3f9b5a', t0 = 0.2, t1 = 0.6, D0 = 24, D1 = 18, SEAT = 13, BACKH = 36;
+    const base = (t) => wr(t, 0), sx = (t, D) => base(t)[0] - D;
+    const [ax, ay] = base(t0), [bx, by] = base(t1);
+    // encosto alto, na parede
+    L.poly([wr(t0, 0), wr(t1, 0), wr(t1, BACKH), wr(t0, BACKH)], (x, y) => (y < wr(t0 + (t1 - t0) * ((ax - x) / (ax - bx)), BACKH)[1] + 3 ? sh(sc, -0.02) : (x + y) % 9 === 0 ? sh(sc, -0.28) : sh(sc, -0.18)));
+    // frente do assento (de pé, virada pra vaga) e o assento por cima
+    L.poly([[ax - D0, ay - SEAT], [bx - D1, by - SEAT * 0.8], [bx - D1, by], [ax - D0, ay]], (x) => (x < ax - D0 + 2 ? sh(sc, 0.05) : sh(sc, -0.1)));
+    L.poly([[ax - D0, ay - SEAT], [bx - D1, by - SEAT * 0.8], [bx, by - SEAT * 0.8 - 2], [ax, ay - SEAT - 3]], (x, y) => ((x * 3 + y) % 11 === 0 ? sh(sc, 0.22) : sh(sc, 0.12)));
+    // divisão das almofadas do assento
+    const mt = (t0 + t1) / 2, [mx, my] = base(mt), mD = (D0 + D1) / 2; L.line(mx - mD, my - SEAT * 0.9, mx, my - SEAT * 0.9 - 2, sh(sc, -0.25));
+    // braços nas pontas (mais altos que o assento)
+    for (const [t, D] of [[t0, D0], [t1, D1]]) { const [x, y] = base(t); const k = 1 - t * 0.45; L.poly([[x, y - 24 * k], [x - D, y - 20 * k], [x - D, y + 1], [x, y]], (xx) => (xx < x - D + 2 ? sh(sc, 0.15) : sh(sc, -0.06))); L.rect(Math.round(x - D), Math.round(y - 21 * k), Math.round(x - 1), Math.round(y - 20 * k), sh(sc, 0.25)); }
+    // almofadinha amarela encostada
+    L.rect(Math.round(mx - 12), Math.round(my - 26), Math.round(mx - 4), Math.round(my - 16), '#f1c43c'); L.rect(Math.round(mx - 5), Math.round(my - 26), Math.round(mx - 4), Math.round(my - 16), '#c9a22c');
+    for (const [x, y] of [[ax - D0, ay], [bx - D1, by], [ax - 2, ay]]) L.rect(Math.round(x), Math.round(y) + 1, Math.round(x) + 1, Math.round(y) + 3, '#3b2f2a');
+  });
 }
 
 // sombras de contato no chão (pixel, sem borrão: só escurece em anéis)
@@ -455,7 +472,7 @@ export function drawOficinaPixel(up = {}) {
   room(P, rng, up);
   outside(P, makeRng(21));
   // sombras no chão antes dos objetos
-  contactShadow(P, 136, 177, 28, 3); contactShadow(P, 46, 234, 26, 6, 0.45); if (!up.sofa) contactShadow(P, 380, 237, 22, 3); contactShadow(P, 96, 216, 11, 3, 0.5); contactShadow(P, 76, 214, 8, 2.5, 0.5); contactShadow(P, 101, 180, 8, 2, 0.45);
+  contactShadow(P, 136, 177, 28, 3); if (!up.sofa) contactShadow(P, 380, 237, 22, 3); contactShadow(P, 96, 216, 11, 3, 0.5); contactShadow(P, 76, 214, 8, 2.5, 0.5);
   props(P, rng, up);
   lighting(P, up);
   return P.toCanvas();
