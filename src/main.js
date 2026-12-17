@@ -40,7 +40,8 @@ garage.setSafeArea?.(() => {
   const dlg = document.querySelector('.gm-dlg'), job = document.querySelector('.gm-job');
   const bottom = dlg ? Math.max(0, innerHeight - dlg.getBoundingClientRect().top + 8) : 0;
   const jr = job?.getBoundingClientRect();
-  const left = jr && jr.width && innerWidth > 900 ? jr.right + 8 : 0;
+  const menu = innerWidth >= 800 ? document.querySelector('.gm-menu-inner')?.getBoundingClientRect() : null;
+  const left = menu?.width ? menu.right + 24 : jr && jr.width && innerWidth > 900 ? jr.right + 8 : 0;
   return { bottom, left, top: 70 };
 });
 addEventListener('pointerdown', () => audio.unlock(), { once: true });

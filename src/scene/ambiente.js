@@ -351,13 +351,25 @@ function drawProps(ctx, rng, up) {
   outline(ctx, win, rng, 7, '#3d2a20');
   fillShaded(ctx, rng, [[1032, 470], [1240, 470], [1250, 486], [1024, 486]], '#c9b49a', { dir: 'v' });
   cyl(ctx, rng, 1090, 452, 10, 18, '#3f9b5a'); cyl(ctx, rng, 1180, 450, 12, 20, '#c7453b', { label: '#f4efe6' });
-  // prateleiras na parede esquerda em perspectiva, com mãos-francesas e latas/galões
-  for (const y of [255, 355]) {
-    fillShaded(ctx, rng, [[60, y], [250, y + 38], [250, y + 50], [60, y + 16]], '#7a4b33', { dir: 'v' });
-    fillShaded(ctx, rng, [[60, y], [250, y + 38], [232, y + 40], [42, y + 2]], '#9a6646', { dir: 'v', brush: 0.4 });
-    for (const bx of [90, 210]) line(ctx, bx, y + 14 + (bx - 60) * 0.2, bx + 12, y + 44 + (bx - 60) * 0.2, 3, '#3a2418', 1);
+  // prateleiras presas na parede esquerda, em perspectiva (acima do olho: aparece a parte de baixo da tábua)
+  const depthScale = (t) => 1 - t * (1 - (BACK.x1 - BACK.x0) / W);
+  for (const v of [0.34, 0.52]) {
+    const t0 = 0.12, t1 = 0.7, out = 46;
+    const A = wallL(t0, v), B = wallL(t1, v);
+    const A2 = [A[0] + out * depthScale(t0), A[1]], B2 = [B[0] + out * depthScale(t1), B[1]];
+    const th0 = 9 * depthScale(t0), th1 = 9 * depthScale(t1);
+    // mãos-francesas (triângulos de ferro sob a tábua, presos na parede)
+    for (const t of [0.2, 0.6]) { const P = wallL(t, v), sc = depthScale(t); line(ctx, P[0] + 2, P[1] + th0, P[0] + 2, P[1] + 34 * sc, 3, '#3a2418', 1); line(ctx, P[0] + 2, P[1] + 34 * sc, P[0] + out * sc * 0.8, P[1] + th0, 3, '#3a2418', 1); }
+    // parte de baixo da tábua (escura) + frente da tábua
+    fillShaded(ctx, rng, [A, B, [B[0], B[1] + th1], [A[0], A[1] + th0]], '#5a3622', { brush: 0.3 });
+    fillShaded(ctx, rng, [A, B, B2, A2], '#4e2f1d', { dir: 'v', brush: 0.3 });
+    fillShaded(ctx, rng, [A2, B2, [B2[0], B2[1] + th1], [A2[0], A2[1] + th0]], '#8a5a3c', { dir: 'v', brush: 0.4 });
+    // latas e galões em cima (de trás pra frente, a base encostada na borda da tábua)
     const items = [['#3f9b5a', 18, 30, '#f1c43c'], ['#d9622b', 22, 34, '#f4efe6'], ['#f1c43c', 16, 26, '#3a2418'], ['#4f8fa6', 24, 36, '#f4efe6'], ['#c7453b', 18, 28, '#f1c43c'], ['#e9d9bd', 20, 32, '#3f9b5a']];
-    items.forEach(([c, w, h, l], i) => { const x = 80 + i * 28, yy = y + 4 + i * 5.6; cyl(ctx, rng, x, yy - h, w, h, c, { label: l }); });
+    for (let i = items.length - 1; i >= 0; i--) {
+      const [c, w, h, l] = items[i]; const t = t0 + 0.05 + i * 0.09, P = wallL(t, v), sc = depthScale(t);
+      cyl(ctx, rng, P[0] + out * sc * 0.55, P[1] - h * sc - 1, w * sc, h * sc, c, { label: l });
+    }
   }
   // pilha de pneus no canto da frente
   const nT = up.estoque ? 6 : 3;
@@ -599,7 +611,7 @@ function drawClassic(ctx, rng, color, kind, plate) {
 // modelo do jogo (src/data/cars.js) -> formato desenhado
 const KIND_BY_MODEL = { besouro: 'besouro', perua: 'perua', quadradinho: 'quadradinho', sedan: 'sedan', 'hatchback-sports': 'hatch', taxi: 'sedan', van: 'van', delivery: 'van', suv: 'suv', 'suv-luxury': 'suv', truck: 'pickup', police: 'sedan', ambulance: 'van', 'garbage-truck': 'van', firetruck: 'van' };
 // câmera: centro (cena) e zoom por estação
-const STATIONS = { porta: [640, 360, 1, [0, 120, 1280, 720]], carro: [700, 470, 1.3, [440, 380, 1000, 705]], capo: [640, 545, 2, [470, 470, 810, 640]], roda: [535, 630, 2.4, [470, 580, 600, 700]], bancada: [410, 330, 1.9], balcao: [870, 300, 1.7], radio: [375, 360, 2.6] };
+const STATIONS = { porta: [640, 360, 1, [200, 0, 1280, 720]], carro: [700, 470, 1.3, [440, 380, 1000, 705]], capo: [640, 545, 2, [470, 470, 810, 640]], roda: [535, 630, 2.4, [470, 580, 600, 700]], bancada: [410, 330, 1.9], balcao: [870, 300, 1.7], radio: [375, 360, 2.6] };
 const HOTSPOTS = [ ['radio', 346, 340, 402, 380], ['bancada', 336, 240, 478, 520], ['balcao', 820, 250, 950, 520], ['porta', 480, 250, 800, 470] ];
 
 // cofre do motor (coordenadas do desenho do carro), h = 0..1 abertura do capô
@@ -684,17 +696,25 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
     const tg = STATIONS[currentStation] || STATIONS.porta;
     let z = tg[2];
     const box = tg[3];
-    if (box) z = Math.max(1, Math.min(z, aw / ((box[2] - box[0]) * k), ah / ((box[3] - box[1]) * k)));
+    const zMin = Math.min(cw / W, chh / H) / k; // nunca menor que a cena inteira cabendo
+    if (box) z = Math.max(zMin, Math.min(z, aw / ((box[2] - box[0]) * k), ah / ((box[3] - box[1]) * k)));
     const tx = box ? (box[0] + box[2]) / 2 : tg[0], ty = box ? (box[1] + box[3]) / 2 : tg[1];
     const kz = k * z;
     let ox = sl + aw / 2 - tx * kz, oy = st + ah / 2 - ty * kz;
-    ox = Math.min(0, Math.max(cw - W * kz, ox));
-    oy = Math.min(0, Math.max(chh - sb - H * kz, oy));
+    // cena maior que a tela: não mostrar fora dela; cena menor: mantém inteira visível
+    ox = W * kz >= cw ? Math.min(0, Math.max(cw - W * kz, ox)) : Math.max(0, Math.min(cw - W * kz, ox));
+    oy = H * kz >= chh - sb ? Math.min(0, Math.max(chh - sb - H * kz, oy)) : Math.max(0, Math.min(chh - H * kz, oy));
     if (!view.init) view = { k: kz, ox, oy, init: true };
     const f = Math.min(1, dtLast * 5);
     view.k += (kz - view.k) * f; view.ox += (ox - view.ox) * f; view.oy += (oy - view.oy) * f;
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#6e5040'; ctx.fillRect(0, 0, cw, chh);
     ctx.setTransform(view.k, 0, 0, view.k, view.ox, view.oy);
+    // sobras da tela: estica a borda do desenho (parede, teto, chão continuam)
+    const gx0 = view.ox / view.k, gy0 = view.oy / view.k, gx1 = (cw - view.ox) / view.k - W, gy1 = (chh - view.oy) / view.k - H;
+    if (gx0 > 0) ctx.drawImage(bg, 0, 0, 3, H, -gx0 - 1, 0, gx0 + 2, H);
+    if (gx1 > 0) ctx.drawImage(bg, W - 3, 0, 3, H, W - 1, 0, gx1 + 2, H);
+    if (gy0 > 0) ctx.drawImage(bg, 0, 0, W, 3, -gx0 - 2, -gy0 - 1, W + gx0 + gx1 + 4, gy0 + 2);
+    if (gy1 > 0) ctx.drawImage(bg, 0, H - 3, W, 3, -gx0 - 2, H - 1, W + gx0 + gx1 + 4, gy1 + 2);
     ctx.drawImage(bg, 0, 0);
     // pipa lá fora balançando
     const kx = 700 + Math.sin(time * 0.7) * 14, ky = 275 + Math.sin(time * 1.1) * 6;

@@ -344,3 +344,15 @@
 .gm-cr-portrait.gm-cr-full svg { width: auto; height: 96%; }
 @media (max-width: 700px) { .gm-cr-portrait.gm-cr-full { width: 150px; height: 240px; } }
 @media (max-height: 520px) and (orientation: landscape) { .gm-cr-portrait.gm-cr-full { height: 200px; } }
+
+/* integração: menu em coluna à esquerda, oficina inteira à direita (telas largas) */
+@media (min-width: 800px) {
+  .gm-menu { align-items: flex-start; padding: 60px 0 40px clamp(24px, 4vw, 64px);
+    background: linear-gradient(90deg, rgba(29,20,16,.82) 0, rgba(29,20,16,.6) 30%, rgba(29,20,16,0) 48%); }
+  .gm-menu-inner { align-items: flex-start; width: min(460px, 36vw); }
+  .gm-menu .gm-logo { text-align: left; transform: rotate(-2deg); }
+  .gm-menu .gm-logo-top { font-size: clamp(36px, 5vw, 78px); }
+  .gm-menu .gm-logo-bot span { font-size: clamp(18px, 2.4vw, 36px); }
+  .gm-menu-btns { width: min(340px, 30vw); }
+  .gm-menu-foot { left: clamp(24px, 4vw, 64px); }
+}
