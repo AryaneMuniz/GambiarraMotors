@@ -1,4 +1,5 @@
 // Pneu (2D pintado): (macaco), achar o furo com água e sabão, remendar ou trocar, porcas em ESTRELA.
+import { text } from '../scene/oficina-pixel.js';
 import { W, H, TAU, shade, rr, hgrad, vgrad, ink, slab, metal, hexNut, backdrop, grime, warmLight, hose, label, brushIn, fillShaded, rect, contact, eIn, eOut, lerp, clamp } from './paintkit.js';
 
 const WC = { x: 560, y: 430 }, RISE = 44, TR = 200, RIM = 122, NUT_R = 58;
@@ -131,9 +132,13 @@ export default {
     await S.pick([bubHit], { hintAfter: 2 });
     S.boom('AQUI Ó!', bubHit.x, bubHit.y - 70, { size: 24 });
     // decidir
-    S.step(si++);
-    const ch = await S.choose(side ? 'O furo tá no FLANCO (lateral do pneu). E aí?' : 'É um preguinho na BANDA (onde roda no chão). E aí?', [
-      { id: 'remendo', label: 'Remendar (furo pequeno)' }, { id: 'pneu', label: 'Trocar o pneu' }]);
+    S.step(si++, side ? 'O furo tá no FLANCO (lateral do pneu). Remenda ou troca? Toca no que resolve.' : 'É um preguinho na BANDA (onde roda no chão). Remenda ou troca? Toca no que resolve.');
+    // sem cartão: kit de remendo e pneu novo no chão; toca no que resolve
+    const kit = S.add({ x: 290, y: 672, z: 6, hw: 60, hh: 40, ch: 'remendo', img: S.pixSprite(32, 22, (P) => { P.box(1, 5, 30, 20, '#c7453b', { dark: 2, bottom: 2 }); P.rect(1, 5, 30, 6, '#e0554a'); P.rect(11, 1, 20, 2, '#2b2422'); P.rect(11, 1, 11, 5, '#2b2422'); P.rect(20, 1, 20, 5, '#2b2422'); text(P, 'REMENDO', 3, 11, '#f4efe6'); }) });
+    const spare = S.add({ x: 425, y: 664, z: 6, hr: 48, sx: 0.22, sy: 0.22, ch: 'pneu', img: tireSprite(S, true) });
+    const picked = await S.pick([kit, spare], { hint: false });
+    const ch = picked.ch;
+    kit.visible = false; spare.visible = false;
     const right = side ? 'pneu' : 'remendo';
     if (ch !== right) S.oops(side ? 'Flanco não se remenda, é perigoso! Vai trocar.' : 'Dava pra remendar… gastou um pneu à toa.', 0.22, side ? 'Tentou remendar furo no flanco' : 'Trocou pneu que dava pra remendar', wheel);
     else S.good(side ? 'Isso! Flanco é troca.' : 'Isso! Remendo resolve.');
