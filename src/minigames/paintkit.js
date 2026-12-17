@@ -453,7 +453,7 @@ export function createStage(opts) {
     if (S.cancelled) { reject(new Cancelled()); return; }
     const e = { reject, cleanup: null }; pending.add(e);
     let finished = false;
-    const done = (v) => { if (finished) return; finished = true; pending.delete(e); if (S.btnPressed || S.pressed) S.latch = true; // etapa acabou com o dedo ainda apertado: a próxima espera soltar try { e.cleanup && e.cleanup(); } catch (err) { console.warn(err); } resolve(v); };
+    const done = (v) => { if (finished) return; finished = true; pending.delete(e); if (S.btnPressed || S.pressed) S.latch = true; /* etapa acabou com o dedo ainda apertado: a próxima espera soltar */ try { e.cleanup && e.cleanup(); } catch (err) { console.warn(err); } resolve(v); };
     let c; try { c = fn(done); } catch (err) { pending.delete(e); reject(err); return; }
     if (finished) { try { c && c(); } catch (err) { console.warn(err); } } else e.cleanup = c || null;
   });
