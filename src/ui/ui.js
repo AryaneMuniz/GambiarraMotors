@@ -213,7 +213,7 @@ export function createUI(root, { game, bus }) {
         if (done) return; done = true; clearTimeout(timer);
         textEl.textContent = full; el.classList.add('typed');
         if (choices?.length) {
-          chWrap.classList.toggle('many', choices.length > 3);
+          chWrap.classList.toggle('many', choices.length > 3); chWrap.classList.toggle('lots', choices.length > 8); // lista grande: botões compactos
           choices.forEach((c, k) => {
             const b = h('button', { class: 'gm-btn gm-choice', style: { animationDelay: k * 40 + 'ms' }, onclick: (e) => { e.stopPropagation(); closeDialogue(c.id); } },
               h('span', { class: 'gm-choice-k', text: String(k + 1) }), h('span', { text: c.label }));

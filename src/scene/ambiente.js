@@ -6,7 +6,7 @@ import { pixelSprite } from '../ui/pixel.js';
 import { carSprite, carShadow, engineBaySprite } from './carros-pixel.js';
 import { engineTop } from './carros34.js';
 import { carSpriteSDF, carShadowSDF, SW as CSW, SH as CSH, PARK } from './carros-sdf.js';
-import { drawOficinaPixel, lampSprite, glowSprite, slotRect, GW, GH, GH2 } from './oficina-pixel.js';
+import { drawOficinaPixel, swingLayers, lampSprite, glowSprite, slotRect, GW, GH, GH2 } from './oficina-pixel.js';
 
 const W = 1280, H = 720;
 const VP = { x: 640, y: 330 };
@@ -658,7 +658,7 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
     let hood = 0, hoodTarget = 0, hoodResolve = null;
   let customer = null; // { cv, blink, look, x }
   let carRightFrac = 0.8, carFrames = [], carFramesToken = null, carBox = [0.25, 0.3, 0.8, 0.85]; // limites do carro dentro do desenho (frações)
-  let decor = {}, slotMarks = null, slotCb = null; // modo Decorar: espaços piscando e clique neles
+  let decor = {}, slotMarks = null, slotCb = null, swing = { sign: null, ferns: [] }; // swing: placa e samambaia que balançam // modo Decorar: espaços piscando e clique neles
   let pickCb = null; let view = { k: 1, ox: 0, oy: 0 }; let safeFn = null;
   const motes = Array.from({ length: gfx === 'low' ? 25 : 70 }, (_, i) => ({ x: Math.random(), y: Math.random(), s: Math.random() }));
 
@@ -666,7 +666,7 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
     const rng = makeRng(7);
     const b = bg.getContext('2d');
     b.clearRect(0, 0, W, H);
-    if (pixelOn) { const pc = drawOficinaPixel(upgrades, decor); if (bg.height !== GH2 * 3) bg.height = GH2 * 3; b.imageSmoothingEnabled = false; b.drawImage(pc, 0, 0, GW * 3, GH2 * 3); b.imageSmoothingEnabled = true; return; }
+    if (pixelOn) { const pc = drawOficinaPixel(upgrades, decor, { live: true }); swing = swingLayers(upgrades, decor); if (bg.height !== GH2 * 3) bg.height = GH2 * 3; b.imageSmoothingEnabled = false; b.drawImage(pc, 0, 0, GW * 3, GH2 * 3); b.imageSmoothingEnabled = true; return; }
     drawRoom(b, rng, upgrades);
     drawOutside(b, rng);
     drawProps(b, rng, upgrades);
@@ -726,7 +726,9 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
     const box = tg[3];
     const zMin = Math.min(cw / W, chh / H) / k; // nunca menor que a cena inteira cabendo
     if (box) z = Math.max(zMin, Math.min(z, aw / ((box[2] - box[0]) * k), ah / ((box[3] - box[1]) * k)));
-    const tx = box ? (box[0] + box[2]) / 2 : tg[0], ty = box ? (box[1] + box[3]) / 2 : tg[1];
+    let tx = box ? (box[0] + box[2]) / 2 : tg[0], ty = box ? (box[1] + box[3]) / 2 : tg[1];
+    // vista geral em tela larga e baixa: não afasta (nada de borda esticada/borrada); prende no teto pra lamparinas, bandeirinhas e placa
+    if (currentStation === 'porta') { z = Math.max(z, 1); const visH = ah / (k * z); if (visH < 640) ty = 30 + visH / 2; }
     const kz = k * z;
     let ox = sl + aw / 2 - tx * kz, oy = st + ah / 2 - ty * kz;
     // cena maior que a tela: não mostrar fora dela; cena menor: mantém inteira visível
@@ -846,6 +848,7 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
   const pr = (gx, gy, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(gx) * 3, Math.round(gy) * 3, 3, 3); };
   const pline = (x0, y0, x1, y1, c) => { x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1); const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1; let e = dx + dy; for (;;) { pr(x0, y0, c); if (x0 === x1 && y0 === y1) break; const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; } } };
   function livePixelBack() {
+    if (swing.sign) { const dx = Math.round(Math.sin(time * 1.3) * 1.2); ctx.drawImage(swing.sign, dx * 3, 0, GW * 3, GH2 * 3); } // placa pendurada balançando de leve
     ctx.save(); ctx.beginPath(); ctx.rect(DOOR.x0, DOOR.y0, DOOR.x1 - DOOR.x0, DOOR.y1 - DOOR.y0); ctx.clip();
     const kx = Math.round((700 + Math.sin(time * 0.7) * 14) / 3), ky = Math.round((275 + Math.sin(time * 1.1) * 6) / 3);
     pline(kx, ky + 3, 200, 157, 'rgba(58,36,24,.55)');
@@ -856,6 +859,7 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
   }
   function livePixelFront() {
     ctx.imageSmoothingEnabled = false;
+    for (const fr of swing.ferns) { const ph = (Math.sin(time * 1.1) + 1) / 2; ctx.drawImage(fr[Math.round(ph * (fr.length - 1))], 0, 0, GW * 3, GH2 * 3); } // folhas da samambaia no vento
     for (const [x, len, ph] of [[157, 40, 0], [270, 35, 1.7]]) {
       const dx = Math.round(Math.sin(time * 1.3 + ph) * 0.06 * len);
       pline(x, 0, x + dx, len, '#2b1a12');

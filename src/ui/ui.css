@@ -587,3 +587,10 @@
 .gm-hud-rep { display: flex; flex-direction: column; align-items: center; gap: 1px; }
 .gm-hud-title { font-size: 11px; line-height: 1.1; color: #f1c43c; white-space: nowrap; }
 @media (max-height: 520px) { .gm-hud-title { font-size: 9px; } }
+
+/* fechamento do caixa: carimbo na sua própria linha (não cobre valor nenhum) */
+.gm-root .gm-receipt .gm-stamp.big { position: static; display: block; width: fit-content; margin: 4px auto 10px; transform: rotate(-5deg) !important; }
+/* lista grande de escolhas (ex.: Arrumar a decoração): 4 colunas e botões baixinhos, pra não cobrir a oficina */
+.gm-root .gm-dlg-choices.lots { grid-template-columns: repeat(4, 1fr); }
+.gm-root .gm-dlg-choices.lots .gm-choice { font-size: 14px; min-height: 30px; padding-top: 2px; padding-bottom: 2px; }
+@media (max-width: 700px) { .gm-root .gm-dlg-choices.lots { grid-template-columns: repeat(3, 1fr); } }

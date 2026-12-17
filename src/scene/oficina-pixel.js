@@ -311,7 +311,7 @@ function tire(L, cx, cy, rx, ry, th, top = true) {
 
 // placa acima do portão, em 3 níveis
 function signLamps(L) { for (const x0 of [190, 236]) { L.line(x0, 46, x0, 49, '#2b2f33'); L.line(x0, 49, x0 + 3, 52, '#2b2f33'); L.rect(x0 + 1, 52, x0 + 6, 53, '#3d4a4f'); L.rect(x0 + 2, 54, x0 + 5, 54, '#ffe2a0'); L.rect(x0 - 1, 45, x0 + 1, 46, '#5a5048'); } } // luminárias de braço
-function drawSign(L, tier, color) {
+function drawSign(L, tier, color, noLamps = false) { // noLamps: a placa vai balançar numa camada própria e as luminárias ficam na parede
   const word = (str, x, y, col, font, slope = 0) => { let cx = x; for (let i = 0; i < str.length; i++) { const ch = str[i]; text(L, ch, cx, y + Math.round(i * slope), col, font); cx += textW(ch, font) + (font ? 1 : 1); } };
   const center = (str, font) => 214 - Math.floor((textW(str, font) + str.length - 1) / 2);
   if (tier === 0) { // papelão torto, preso com fita crepe, escrito de pincel atômico
@@ -331,7 +331,7 @@ function drawSign(L, tier, color) {
     const tx = 214 - Math.floor(textW('GAMBIARRA', F5) / 2);
     text(L, 'GAMBIARRA', tx + 1, 60, '#5a1c14', F5); text(L, 'GAMBIARRA', tx, 59, '#f1c43c', F5); // letra fina com sombra de 1 px (sem grudar)
     const sw = textW('MOTORS'); text(L, 'MOTORS', 214 - Math.floor(sw / 2), 68, '#f4efe6');
-    signLamps(L);
+    if (!noLamps) signLamps(L);
     return;
   }
   // 3ª evolução: placa de lata esmaltada (desgastada) na cor escolhida, contorno, chaves de boca nos lados, mesmas luminárias
@@ -351,7 +351,7 @@ function drawSign(L, tier, color) {
     L.rect(x0, 63, x0, 70, c);                                    // cabo
     px(0, 70); for (const y of [71, 72]) { px(-1, y); px(1, y); } // boca de baixo
   }
-  signLamps(L);
+  if (!noLamps) signLamps(L);
 }
 
 // ---- decoração que muda de lugar: cada peça é desenhada no espaço que o jogador escolheu (régua da sala) ----
@@ -545,7 +545,7 @@ const DECOR_DRAW = {
       const greens = ['#2f6f38', '#3f8a42', '#56a74b', '#6cbf55'];
       const frond = (i, ang, up, len) => { // ráquis curvando pra baixo, com folhinhas dos dois lados que encurtam até a ponta
         let px = c.cx + Math.cos(ang) * c.rx * 0.7, py = c.ct - 1, vx = Math.cos(ang) * 0.9, vy = -up;
-        for (let t = 0; t < len; t++) { const f = t / len; vy += 0.09; const m = Math.hypot(vx, vy); px += vx / m; py += vy / m;
+        for (let t = 0; t < len; t++) { const f = t / len; vy += 0.09; vx += (s._sway || 0) * 0.018; /* vento balançando as folhas */ const m = Math.hypot(vx, vy); px += vx / m; py += vy / m;
           const nx = -vy / m, ny = vx / m, pl = Math.round((1 - f) * 3.2 + 0.6), g = greens[Math.min(3, (i + (f > 0.5 ? 1 : 0) + (rnd(i * 7 + t) > 0.7 ? 1 : 0)) % 4)];
           L.set(Math.round(px), Math.round(py), '#2a5a2f');
           if (t % 2 === 0) for (let q = 1; q <= pl; q++) { L.set(Math.round(px + nx * q), Math.round(py + ny * q + q * 0.3), g); L.set(Math.round(px - nx * q), Math.round(py - ny * q + q * 0.3), g); } }
@@ -590,6 +590,7 @@ function pieceCenter(slot, piece) {
 function drawSlot(P, place, sid, up) {
   const pid = place[sid], slot = SLOT_BY_ID[sid], piece = PIECE_BY_ID[pid];
   if (!pid || !slot || !piece || !DECOR_DRAW[pid]) return;
+  if (place.live && pid === 'samambaia') return; // no jogo a samambaia é desenhada à parte, com as folhas balançando
   const [X, Z] = pieceCenter(slot, piece);
   obj(P, (L) => DECOR_DRAW[pid](L, X, Z, { ...slot, _decor: place.decor }, up, colorOf(place.decor, pid)));
 }
@@ -671,7 +672,8 @@ function props(P, rng, up, place) {
 
   drawSlot(P, place, 'portao', up); // toldo listrado do lado de fora do portão
   // placa da oficina: papelão escrito à mão (começo) -> madeira pintada com luminárias (placa) -> placa de lata vermelha esmaltada com luminárias (letreiro)
-  obj(P, (L) => drawSign(L, up.letreiro ? 2 : up.placa ? 1 : 0, place.placaCor));
+  { const tier = up.letreiro ? 2 : up.placa ? 1 : 0; // placa pendurada (madeira/lata) balança numa camada à parte no jogo
+    if (place.live && tier) obj(P, signLamps); else obj(P, (L) => drawSign(L, tier, place.placaCor)); }
 
   // painel perfurado com ferramentas
   obj(P, (L) => {
@@ -804,8 +806,24 @@ function lighting(P, up = {}) {
 }
 
 /** Desenha a oficina inteira na grade 427x240 e devolve o canvas pequeno (amplie 3x sem suavizar). */
-export function drawOficinaPixel(up = {}, decor = {}) {
+/** Camadas que se mexem no jogo: a placa pendurada (1 quadro) e cada samambaia (7 quadros de vento, de -1 a 1). */
+export function swingLayers(up = {}, decor = {}) {
   const place = { ...placement(up, decor), placaCor: colorOf(decor, 'letreiro').id, decor };
+  const tier = up.letreiro ? 2 : up.placa ? 1 : 0;
+  let sign = null;
+  if (tier) { const L = new Px(GW, GH2); drawSign(L, tier, place.placaCor, true); L.outline(-0.6); sign = L.toCanvas(); }
+  const ferns = [];
+  for (const sid of ['teto_esq', 'teto_canto']) {
+    if (place[sid] !== 'samambaia') continue;
+    const slot = SLOT_BY_ID[sid], [X, Z] = pieceCenter(slot, PIECE_BY_ID.samambaia), frames = [];
+    for (let k = 0; k < 7; k++) { const L = new Px(GW, GH2); DECOR_DRAW.samambaia(L, X, Z, { ...slot, _decor: decor, _sway: -1 + k / 3 }, up, colorOf(decor, 'samambaia')); L.outline(-0.6); frames.push(L.toCanvas()); }
+    ferns.push(frames);
+  }
+  return { sign, ferns };
+}
+
+export function drawOficinaPixel(up = {}, decor = {}, opts = {}) {
+  const place = { ...placement(up, decor), placaCor: colorOf(decor, 'letreiro').id, decor, live: !!opts.live };
   const rng = makeRng(7);
   const P = new Px(GW, GH2);
   room(P, rng, up);
