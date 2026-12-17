@@ -4,6 +4,7 @@ import { createGame } from './logic/game.js';
 import { FAULTS } from './data/faults.js';
 import { UPGRADES } from './data/upgrades.js';
 import { SPECIALS } from './data/specials.js';
+import { PERSONAGENS } from './data/ato1.js';
 import { DECOR_PIECES, PIECE_BY_ID, GUARDADO, owns, placement, freeSlotsFor, SIGN_COLORS, GRAFITE_WORDS, GRAFITE_CORES } from './data/decor.js';
 import { createGarage } from './scene/ambiente.js';
 import * as MG from './minigames/index.js';
@@ -274,6 +275,7 @@ async function playDay() {
   ui.showHUD(game.state);
   if (game.state.newPhase) { ui.toast?.(`Novidade na loja! A oficina virou "${game.state.newPhase}": tem melhoria nova pra comprar.`, 'ok'); game.state.newPhase = null; }
   if (game.state.upgrades.calendario) { const sp = SPECIALS.find((x) => x.calendar && x.day === game.state.day && !game.state.specials?.[x.id]); if (sp) ui.toast?.(`Hoje tem ${sp.calendar.title} marcado no calendário!`, 'ok'); }
+  await rodarEventos('manha');
   bus.emit('sfx', { name: 'porta' });
   let job;
   while ((job = game.nextJob())) { game.save(); if (game.state.lostSpecial) { ui.toast?.(game.state.lostSpecial, 'erro'); game.state.lostSpecial = null; } await playJob(job); }
@@ -281,6 +283,7 @@ async function playDay() {
   const sum = game.endDay();
   await ui.showDaySummary(sum);
   game.save(); await ui.showSaving();
+  await rodarEventos('fim');
   for (;;) {
     const c = await me('Fim do expediente. E agora?', [{ id: 'pecas', label: 'Comprar peças' }, { id: 'melhorias', label: 'Melhorar a oficina' }, ...(DECOR_PIECES.some(p => p.upgrade && owns(game.state.upgrades, p)) ? [{ id: 'decorar', label: 'Arrumar a decoração' }] : []), ...(game.state.upgrades.calendario ? [{ id: 'agenda', label: 'Olhar o calendário' }] : []), { id: 'dormir', label: 'Fechar a porta e ir pra casa' }]);
     if (c === 'dormir' || c == null) break;
@@ -290,6 +293,38 @@ async function playDay() {
     await afterShop();
   }
   game.save(); await ui.showSaving();
+}
+
+// ---------- eventos da história (Ato 1): personagem entra, conversa com escolhas, vai embora ----------
+const reais = (v) => 'R$ ' + Math.round(v).toLocaleString('pt-BR');
+function textoHistoria(t) {
+  const c = game.contextoHistoria(), d = game.state.story.divida || {};
+  return t.replaceAll('{nome}', game.state.player.name || 'você').replaceAll('{falta}', reais(c.falta)).replaceAll('{parcela}', reais(d.valor || 0));
+}
+async function rodarPassos(passos) {
+  for (const p of passos) {
+    if (p.faz) { const msg = game.atoAcao(p.faz); ui.showHUD(game.state); if (msg) await me(msg, null, 'feliz'); continue; }
+    const ctx = game.contextoHistoria();
+    const opcoes = p.opcoes?.filter((o) => !o.se || o.se(ctx));
+    const choices = opcoes?.map((o) => ({ id: o.id, label: textoHistoria(o.label) }));
+    const quem = p.quem && PERSONAGENS[p.quem];
+    const id = quem
+      ? await ui.showDialogue({ speaker: 'customer', look: quem.look, name: quem.name, text: textoHistoria(p.texto), choices, mood: p.humor || 'neutro' })
+      : await me(textoHistoria(p.eu), choices, p.humor);
+    const o = opcoes?.find((x) => x.id === id) || opcoes?.[0];
+    if (o) { if (o.efeito) game.historia(o.efeito); if (o.depois) await rodarPassos(o.depois); }
+  }
+}
+async function rodarEventos(momento) {
+  let ev;
+  while ((ev = game.eventoPendente(momento))) {
+    const quem = ev.quem && PERSONAGENS[ev.quem];
+    await garage.goTo('porta');
+    if (quem) { garage.setCustomer(quem.look, { x: 760 }); await espera(500); }
+    await rodarPassos(ev.passos);
+    if (quem) { garage.moveCustomer(560); await espera(1500); garage.setCustomer(null); }
+    game.marcarEvento(ev.id); game.save(); ui.showHUD(game.state);
+  }
 }
 
 // ---------- abertura: o ônibus te deixa na oficina e o Tio Juca entrega a chave ----------

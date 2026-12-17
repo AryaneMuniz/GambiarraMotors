@@ -14,6 +14,7 @@ import { BOLSOS, BOLSO_ODDS, CARROS_CAROS, TRAMBIQUE_ODDS, TRAMBIQUE_TELL, CALOT
 import { CARS, CAR_COLORS, RARE_COLORS, MODEL_COLORS, makePlate } from '../data/cars.js';
 import { ARCHETYPES, ARCHETYPE_BY_ID, rollCustomerLook } from '../data/archetypes.js';
 import { DIALOGUES, SHOP_LINES } from '../data/dialogues.js';
+import { EVENTOS_ATO1, DIVIDA } from '../data/ato1.js';
 import { OFICIO_BY_ID, TIMES, TIME_BY_ID, RADIOS, fichaValida } from '../data/ficha.js';
 
 export const SAVE_KEY = 'gambiarra-motors-v1';
@@ -59,7 +60,9 @@ export function cleanTraje(t) {
 }
 
 // História: marcadores escondidos (bairro, grana, fama, jeitinho), relação com cada personagem e marcas do que já aconteceu.
-export function novaHistoria() { return { marcadores: { bairro: 0, grana: 0, fama: 0, jeitinho: 0 }, rel: {}, flags: {} }; }
+// divida: o aluguel atrasado do Ato 1 (credor muda pro Ronaldo no dia 10). eventos: ids dos eventos da história que já passaram.
+export function novaHistoria() { return { marcadores: { bairro: 0, grana: 0, fama: 0, jeitinho: 0 }, rel: {}, flags: {}, eventos: {}, divida: { valor: DIVIDA.valor, prazo: DIVIDA.prazo, credor: 'senhorio', status: 'aberta' } }; }
+const STATUS_DIVIDA = ['aberta', 'paga', 'parcelada', 'perdoada', 'antiga'];
 
 export function migrateState(saved) {
   const base = defaultState();
@@ -86,6 +89,10 @@ export function migrateState(saved) {
     for (const k of Object.keys(h.marcadores)) if (typeof o.marcadores?.[k] === 'number') h.marcadores[k] = o.marcadores[k];
     for (const [k, v] of Object.entries(o.rel || {})) if (typeof v === 'number') h.rel[k] = v;
     for (const [k, v] of Object.entries(o.flags || {})) if (v === true) h.flags[k] = true;
+    for (const [k, v] of Object.entries(o.eventos || {})) if (v === true) h.eventos[k] = true;
+    const d = o.divida;
+    if (d && typeof d === 'object' && STATUS_DIVIDA.includes(d.status)) h.divida = { valor: Math.max(0, num(d.valor, DIVIDA.valor)), prazo: Math.max(1, Math.floor(num(d.prazo, DIVIDA.prazo))), credor: d.credor === 'ronaldo' ? 'ronaldo' : 'senhorio', status: d.status };
+    else if (s.day > 1) h.divida.status = 'antiga'; // save de antes da história: não cai uma dívida do nada no meio do jogo
     s.story = h; }
   s.specials = { ...(saved.specials || {}) }; // clientes especiais que já vieram
   s.decor = {}; // onde o jogador pôs cada peça de decoração
@@ -137,8 +144,10 @@ export function createGame(saved, opts = {}) {
   const stockLimit = () => (has('estoque') ? BALANCE.stockLimitBig : BALANCE.stockLimit);
   const clientsForToday = () => {
     const r = state.reputation;
-    return clamp(3 + (r >= 2 ? 1 : 0) + (r >= 3.5 ? 1 : 0) + (r >= 4.5 ? 1 : 0) + sumEffect('clients'), 3, 7); // a fama enche a porta
+    return clamp(3 + (r >= 2 ? 1 : 0) + (r >= 3.5 ? 1 : 0) + (r >= 4.5 ? 1 : 0) + sumEffect('clients'), 3, 7) + (dobrado() ? 2 : 0); // a fama enche a porta
   };
+  /** Ato 1: trabalhando dobrado do dia 13 ao 15 (mais cliente, mas na correria). */
+  const dobrado = () => !!state.story?.flags?.dobrado && state.day >= 13 && state.day <= 15;
 
   // ---------- textos ----------
   const fem = () => state.player?.body === 'mina';
@@ -283,7 +292,7 @@ export function createGame(saved, opts = {}) {
     const repAdj = (state.reputation - 1) * (tier === 'caro' ? 0.06 : tier === 'justo' ? 0.02 : 0.01);
     const pe = PERSONA_BY_ID[job.customer.persona];
     const bo = BOLSOS[job.customer.bolso]?.accept?.[tier] || 0, tr = job.customer.trambique ? 0.2 : 0; // trambiqueiro topa qualquer preço (não vai pagar mesmo)
-    return clamp(arch.accept[tier] + repAdj + acceptBonus() + (pe ? pe.accept * (tier === 'barato' ? 0.3 : 1) : 0) + bo + tr + afinidade(job), 0.03, 0.99);
+    return clamp(arch.accept[tier] + repAdj + acceptBonus() + (pe ? pe.accept * (tier === 'barato' ? 0.3 : 1) : 0) + bo + tr + afinidade(job) - (dobrado() ? 0.05 : 0), 0.03, 0.99);
   }
 
   // ---------- peças ----------
@@ -405,6 +414,36 @@ export function createGame(saved, opts = {}) {
       changed(); return h;
     },
 
+    /** O que a história sabe agora (pras condições das escolhas e pros textos). */
+    contextoHistoria() {
+      const h = state.story || novaHistoria(), d = h.divida || {};
+      return { marcadores: h.marcadores, flags: h.flags, rel: h.rel, dinheiro: state.money, divida: d.valor || 0, falta: Math.max(0, (d.valor || 0) - state.money), dia: state.day };
+    },
+    /** Próximo evento da história pra agora ('manha' ou 'fim'); pega também o que ficou pra trás. */
+    eventoPendente(momento) {
+      const h = state.story; if (!h || h.divida?.status === 'antiga') return null;
+      const ctx = game.contextoHistoria();
+      return EVENTOS_ATO1.find((e) => e.momento === momento && e.dia <= state.day && !h.eventos?.[e.id] && (!e.se || e.se(ctx))
+        && (e.id === 'cobranca' || state.day <= 15)) || null;
+    },
+    marcarEvento(id) { (state.story.eventos || (state.story.eventos = {}))[id] = true; changed(); },
+    /** Ações dos eventos. Devolve um texto pra mostrar (ou nada). */
+    atoAcao(nome) {
+      const h = state.story, d = h.divida;
+      if (nome === 'dividaRonaldo') { d.credor = 'ronaldo'; }
+      else if (nome === 'dobrar') { state.clientsToday = clientsForToday(); } // já conta os 2 a mais hoje
+      else if (nome === 'receberAjuda') {
+        let v = 0, de = '';
+        if (h.flags.rifa && !h.flags.rifaPaga) { v = 450; de = 'O Zé passou aqui com o dinheiro da rifa'; h.flags.rifaPaga = true; }
+        else if (h.flags.vaquinha && !h.flags.vaquinhaPaga) { v = Math.min(800, 300 + 100 * (h.marcadores.bairro || 0)); de = 'A Dona Cida trouxe a lata da vaquinha'; h.flags.vaquinhaPaga = true; }
+        if (v) { state.money += v; changed(); return `${de}: ${money(v)}.`; }
+      }
+      else if (nome === 'pagar') { state.money -= d.valor; d.status = 'paga'; }
+      else if (nome === 'parcelar') { d.valor = h.flags.devolveuCartao ? 2000 : 1800; d.prazo = 40; d.status = 'parcelada'; }
+      else if (nome === 'perdoar') { d.status = 'perdoada'; }
+      changed(); return null;
+    },
+
     /** O cliente foi embora (recusou, desistiu): não volta mais ao recarregar. */
     dropJob() { state.currentJob = null; changed(); },
 
@@ -486,7 +525,7 @@ export function createGame(saved, opts = {}) {
       state.dayOpen = false; state.currentJob = null;
       const d = Math.max(1, state.day);
       const expenses = [
-        { label: 'Aluguel', value: BALANCE.rent + BALANCE.rentStep * Math.floor((d - 1) / BALANCE.rentEvery) },
+        { label: 'Aluguel do dia', value: BALANCE.rent + BALANCE.rentStep * Math.floor((d - 1) / BALANCE.rentEvery) },
         { label: 'Conta de luz', value: BALANCE.power + BALANCE.powerStep * Math.floor((d - 1) / BALANCE.powerEvery) +
           Object.keys(state.upgrades).reduce((s, id) => s + (BALANCE.powerByUpgrade[id] || 0), 0) },
       ];
@@ -494,6 +533,7 @@ export function createGame(saved, opts = {}) {
         const what = pick(['Fiado do boteco (pão na chapa e café)', 'Fiado da padaria', 'Fiado da marmita da Dona Lena', 'Fiado do caldo de cana']);
         expenses.push({ label: what, value: 8 + Math.floor(rng() * 13) });
       }
+      if (state.story?.flags?.kauaPago) expenses.push({ label: 'Diária do Kauã', value: 10 });
       const total = expenses.reduce((s, e) => s + e.value, 0);
       state.money -= total;
       const income = state.dayIncome;

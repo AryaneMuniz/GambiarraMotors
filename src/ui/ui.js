@@ -161,7 +161,11 @@ export function createUI(root, { game, bus }) {
       h('div', { class: 'gm-hud-left' },
         h('div', { class: 'gm-hud-money' }, h('small', { text: 'Caixa' }), h('b', { class: 'gm-hud-money-v', text: money(s.money) })),
         h('div', { class: 'gm-hud-day' }, h('small', { text: 'Dia' }), h('b', { text: String(s.day || 0) })),
-        h('div', { class: 'gm-hud-rep' }, starsEl(s.reputation), h('small', { class: 'gm-hud-title', text: fameTitle(s.reputation) }))),
+        h('div', { class: 'gm-hud-rep' }, starsEl(s.reputation), h('small', { class: 'gm-hud-title', text: fameTitle(s.reputation) })),
+        (() => { const d = s.story?.divida; if (!d || !['aberta', 'parcelada'].includes(d.status)) return null; // lembrete da dívida (Ato 1)
+          const resta = d.prazo - (s.day || 0), quem = d.credor === 'ronaldo' ? 'Dívida c/ Ronaldo' : 'Aluguel atrasado';
+          return h('div', { class: 'gm-hud-day gm-hud-divida' + (resta <= 2 ? ' perto' : ''), title: `${quem}: ${money(d.valor)} até o dia ${d.prazo}` },
+            h('small', { text: quem }), h('b', { text: `${money(d.valor)} · dia ${d.prazo}` })); })()),
       h('div', { class: 'gm-hud-right' },
         h('button', { class: 'gm-icon-btn gm-radio', title: 'Rádio: próxima faixa', 'aria-label': 'Rádio: próxima faixa', html: ICON.radio, onclick: () => { bus.emit('music', { action: 'next' }); if (!music) { setMusic(true); } toast('Rádio: próxima faixa', 'info'); } }),
         h('button', { class: 'gm-icon-btn', title: music ? 'Pausar música' : 'Tocar música', 'aria-label': music ? 'Pausar música' : 'Tocar música', html: music ? ICON.pause : ICON.play, onclick: () => setMusic(!music) }),

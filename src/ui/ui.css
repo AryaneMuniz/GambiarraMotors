@@ -87,6 +87,7 @@
 .gm-hud-day { background: var(--cal); text-align: center; transform: rotate(1.5deg); border-top: 8px solid var(--vermelho); }
 .gm-hud-day small { color: var(--ink); }
 .gm-hud-day b { font: 400 22px var(--f-title); }
+.gm-hud .gm-hud-divida b { font-size: 16px; white-space: nowrap; } .gm-hud .gm-hud-divida.perto b { color: #ff6b5b; }
 .gm-hud-rep { background: rgba(29,20,16,.7); border-radius: 999px; padding: 6px 10px; border: 2px solid var(--ink); }
 .gm-float { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); font: 800 16px var(--f-text); white-space: nowrap; animation: gm-float 1.1s ease-out forwards; text-shadow: 0 2px 0 var(--ink); }
 .gm-float.up { color: var(--amarelo); } .gm-float.down { color: var(--rosa); }
@@ -852,8 +853,8 @@ body.gm-bigtext .gm-toast, body.gm-bigtext .cz-hint, body.gm-bigtext .gm-shop-de
 .gm-vn-actor svg { height: 100%; width: auto; display: block; }
 .gm-dlg.gm-vn-box { width: min(1000px, calc(100vw - 20px)); display: block; }
 .gm-vn-box .gm-dlg-main { gap: 0; }
-.gm-vn-box .gm-dlg-name { position: relative; z-index: 1; margin: 0 0 -6px 18px; }
-.gm-vn-box.gm-dlg-right .gm-dlg-name { align-self: flex-end; margin: 0 18px -6px 0; }
+.gm-vn-box .gm-dlg-name { position: relative; z-index: 1; margin: 0 0 4px 18px; }
+.gm-vn-box.gm-dlg-right .gm-dlg-name { align-self: flex-end; margin: 0 18px 4px 0; }
 .gm-vn-box .gm-dlg-bubble { border-radius: 14px; background: rgba(255,251,233,.97); min-height: 96px; }
 .gm-vn-box .gm-dlg-bubble::before, .gm-vn-box .gm-dlg-bubble::after { display: none; }
 @media (max-width: 800px) {
