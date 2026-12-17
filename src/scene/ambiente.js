@@ -6,7 +6,7 @@ import { pixelSprite } from '../ui/pixel.js';
 import { carSprite, carShadow, engineBaySprite } from './carros-pixel.js';
 import { engineTop } from './carros34.js';
 import { carSpriteSDF, carShadowSDF, SW as CSW, SH as CSH, PARK } from './carros-sdf.js';
-import { drawOficinaPixel, lampSprite, glowSprite, GW, GH } from './oficina-pixel.js';
+import { drawOficinaPixel, lampSprite, glowSprite, GW, GH, GH2 } from './oficina-pixel.js';
 
 const W = 1280, H = 720;
 const VP = { x: 640, y: 330 };
@@ -664,7 +664,7 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
     const rng = makeRng(7);
     const b = bg.getContext('2d');
     b.clearRect(0, 0, W, H);
-    if (pixelOn) { const pc = drawOficinaPixel(upgrades); b.imageSmoothingEnabled = false; b.drawImage(pc, 0, 0, GW * 3, GH * 3); b.imageSmoothingEnabled = true; return; }
+    if (pixelOn) { const pc = drawOficinaPixel(upgrades); if (bg.height !== GH2 * 3) bg.height = GH2 * 3; b.imageSmoothingEnabled = false; b.drawImage(pc, 0, 0, GW * 3, GH2 * 3); b.imageSmoothingEnabled = true; return; }
     drawRoom(b, rng, upgrades);
     drawOutside(b, rng);
     drawProps(b, rng, upgrades);
@@ -737,11 +737,12 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
     ctx.setTransform(view.k, 0, 0, view.k, view.ox, view.oy);
     ctx.imageSmoothingEnabled = !pixelOn;
     // sobras da tela: estica a borda do desenho (parede, teto, chão continuam)
-    const gx0 = view.ox / view.k, gy0 = view.oy / view.k, gx1 = (cw - view.ox) / view.k - W, gy1 = (chh - view.oy) / view.k - H;
-    if (gx0 > 0) ctx.drawImage(bg, 0, 0, 3, H, -gx0 - 1, 0, gx0 + 2, H);
-    if (gx1 > 0) ctx.drawImage(bg, W - 3, 0, 3, H, W - 1, 0, gx1 + 2, H);
+    const BH = bg.height; // em pixel art a cena tem chão a mais embaixo (não precisa esticar)
+    const gx0 = view.ox / view.k, gy0 = view.oy / view.k, gx1 = (cw - view.ox) / view.k - W, gy1 = (chh - view.oy) / view.k - BH;
+    if (gx0 > 0) ctx.drawImage(bg, 0, 0, 3, BH, -gx0 - 1, 0, gx0 + 2, BH);
+    if (gx1 > 0) ctx.drawImage(bg, W - 3, 0, 3, BH, W - 1, 0, gx1 + 2, BH);
     if (gy0 > 0) ctx.drawImage(bg, 0, 0, W, 3, -gx0 - 2, -gy0 - 1, W + gx0 + gx1 + 4, gy0 + 2);
-    if (gy1 > 0) ctx.drawImage(bg, 0, H - 3, W, 3, -gx0 - 2, H - 1, W + gx0 + gx1 + 4, gy1 + 2);
+    if (gy1 > 0) ctx.drawImage(bg, 0, BH - 3, W, 3, -gx0 - 2, BH - 1, W + gx0 + gx1 + 4, gy1 + 2);
     ctx.drawImage(bg, 0, 0);
     ctx.imageSmoothingEnabled = true;
     if (pixelOn) livePixelBack(); else {

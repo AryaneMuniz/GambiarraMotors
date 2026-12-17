@@ -4,6 +4,7 @@
 import { makeRng } from '../core/rng.js';
 
 export const GW = 427, GH = 240, U = 3;
+export const GH2 = GH + 70; // chão a mais embaixo (a tela pode mostrar abaixo da cena sem esticar/borrar)
 // mesmas medidas da cena, na grade
 const BACK = { x0: 110, x1: 316, y0: 50, y1: 173 };
 const DOOR = { x0: 160, x1: 266, y0: 83, y1: 172 };
@@ -157,14 +158,14 @@ function room(P, rng, up) {
 
   // chão de cimento com juntas em perspectiva
   const floorC = up.piso ? '#c7a58c' : C.floor;
-  P.poly([[BACK.x0, BACK.y1], [BACK.x1, BACK.y1], [GW, GH], [0, GH]], (x, y) => {
+  P.poly([[BACK.x0, BACK.y1], [BACK.x1, BACK.y1], [GW, GH], [GW, GH2], [0, GH2], [0, GH]], (x, y) => {
     const near = (y - BACK.y1) / (GH - BACK.y1), light = Math.max(0, 1 - Math.abs(x - 213) / (90 + near * 120));
     let c = sh(floorC, -0.12 + 0.1 * light - 0.1 * near);
     if (((x * 3 + y * 5) % 17 === 0)) c = sh(c, -0.07); if (((x * 7 + y * 11) % 29 === 0)) c = sh(c, 0.07);
     return c;
   });
-  for (const xb of [138, 176, 250, 288]) { const k = (GH - VP.y) / (BACK.y1 - VP.y); P.line(xb, BACK.y1 + 1, VP.x + (xb - VP.x) * k, GH, sh(floorC, -0.22)); }
-  for (const y of [184, 201, 226]) { const xl = Math.ceil((GH - y) * BACK.x0 / (GH - BACK.y1)) + 1, xr = Math.floor(GW - (GH - y) * (GW - BACK.x1) / (GH - BACK.y1)) - 1; P.line(xl, y, xr, y, sh(floorC, -0.18)); } // juntas só no chão
+  for (const xb of [138, 176, 250, 288]) { const k = (GH2 - VP.y) / (BACK.y1 - VP.y); P.line(xb, BACK.y1 + 1, VP.x + (xb - VP.x) * k, GH2, sh(floorC, -0.22)); }
+  for (const y of [184, 201, 226, 258, 296]) { const xl = Math.max(0, Math.ceil((GH - y) * BACK.x0 / (GH - BACK.y1)) + 1), xr = Math.min(GW, Math.floor(GW - (GH - y) * (GW - BACK.x1) / (GH - BACK.y1)) - 1); P.line(xl, y, xr, y, sh(floorC, -0.18)); } // juntas só no chão
   // manchas de óleo
   const stains = up.piso ? 2 : 7;
   for (let i = 0; i < stains; i++) { const cx = 90 + rng() * 250, cy = 182 + rng() * 52, rx = 4 + rng() * 9, ry = rx * 0.35;
@@ -388,11 +389,13 @@ function props(P, rng, up) {
     for (let y = 189; y <= 221; y++) { const t = (y - 189) / 32, xl = Math.round(182 - 38 * t), xr = Math.round(244 + 38 * t); L.set(xl, y, Math.floor(y / 3) % 2 ? '#f1c43c' : '#1d1410'); L.set(xr, y, Math.floor(y / 3) % 2 ? '#f1c43c' : '#1d1410'); }
     L.rect(205, 203, 221, 207, '#3d4245'); L.rect(206, 204, 220, 204, '#8a9294');
   });
-  if (up.multimetro || up.torquimetro || up.scanner) obj(P, (L) => { // painelzinho das ferramentas especiais (parede esquerda)
-    L.box(12, 131, 62, 155, '#4f8fa6', { dark: 2 }); for (let y = 134; y < 154; y += 3) for (let x = 14; x < 61; x += 3) L.set(x, y, '#2e5a6a');
-    if (up.scanner) { L.box(16, 135, 29, 147, '#2b2422', { dark: 1 }); L.rect(18, 137, 27, 144, '#3fbf8a'); L.set(20, 139, '#e4ffe8'); L.set(24, 141, '#e4ffe8'); }
-    if (up.multimetro) { L.box(33, 135, 40, 147, '#f1c43c', { dark: 1 }); L.rect(34, 136, 39, 138, '#8fd3c1'); L.set(35, 144, '#c7453b'); L.set(38, 144, '#1d1410'); }
-    if (up.torquimetro) { L.rect(44, 136, 46, 153, '#c9cfd1'); L.rect(44, 136, 44, 153, '#e4e9ea'); L.rect(43, 147, 47, 153, '#2b2422'); L.rect(43, 135, 47, 137, '#9aa1a3'); }
+  if (up.multimetro || up.torquimetro || up.scanner) obj(P, (L) => { // painelzinho das ferramentas especiais, na perspectiva da parede esquerda
+    const v0 = 0.6, v1 = 0.74, Q = [wl(0.72, v0), wl(0.97, v0), wl(0.97, v1), wl(0.72, v1)];
+    L.poly(Q, (x, y) => { const t = x / BACK.x0, [, yt] = wl(t, v0), [, yb] = wl(t, v1); const u = (y - yt) / (yb - yt); return (x % 3 === 0 && Math.round(u * 8) % 2 === 0) ? '#2e5a6a' : u < 0.08 ? '#6aa6bc' : '#4f8fa6'; });
+    const item = (t, w, h, fn) => { const [x, y] = wl(t, v0 + 0.02), k = depth(t); fn(Math.round(x), Math.round(y + 2), Math.max(3, Math.round(w * k)), Math.max(4, Math.round(h * k))); };
+    if (up.scanner) item(0.75, 14, 12, (x, y, w, h) => { L.box(x, y, x + w, y + h, '#2b2422', { dark: 1 }); L.rect(x + 2, y + 2, x + w - 2, y + h - 3, '#3fbf8a'); L.set(x + 3, y + 3, '#e4ffe8'); });
+    if (up.multimetro) item(0.84, 8, 13, (x, y, w, h) => { L.box(x, y, x + w, y + h, '#f1c43c', { dark: 1 }); L.rect(x + 1, y + 1, x + w - 1, y + 3, '#8fd3c1'); L.set(x + 1, y + h - 2, '#c7453b'); L.set(x + w - 1, y + h - 2, '#1d1410'); });
+    if (up.torquimetro) item(0.92, 3, 18, (x, y, w, h) => { L.rect(x, y, x + 1, y + h, '#c9cfd1'); L.rect(x, y, x, y + h, '#e4e9ea'); L.rect(x - 1, y + h - 5, x + 2, y + h, '#2b2422'); L.rect(x - 1, y - 1, x + 2, y + 1, '#9aa1a3'); });
   });
   if (up.ventilador) obj(P, (L) => { // ventilador de parede
     L.rect(332, 84, 334, 96, '#5a5048'); L.ellipse(333, 76, 9, 9, (x, y, dx, dy) => (dx * dx + dy * dy > 0.75 ? '#c9cfd1' : (Math.atan2(dy, dx) * 3 + 10) % 2 < 1 ? '#e4e9ea' : '#9aa1a3')); L.ellipse(333, 76, 2, 2, '#c7453b');
@@ -430,7 +433,7 @@ function contactShadow(P, cx, cy, rx, ry, amt = 0.35) {
 // fachos de luz e luz geral do pôr do sol (pixel chapado: só muda a cor de cada pixel)
 function lighting(P, up = {}) {
   const inPoly = (pts, x, y) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const a = pts[i], b = pts[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
-  const beamWin = [[347, 37], [410, 13], [253, 240], [140, 240]], beamDoor = [[DOOR.x0, DOOR.y0 + 10], [DOOR.x1, DOOR.y0 + 10], [327, 240], [100, 240]];
+  const beamWin = [[347, 37], [410, 13], [205, 310], [69, 310]], beamDoor = [[DOOR.x0, DOOR.y0 + 10], [DOOR.x1, DOOR.y0 + 10], [356, 310], [71, 310]]; // vão até o fim do chão
   P.tint((x, y, r, g, b) => {
     let a = 0;
     if (y > DOOR.y1 && inPoly(beamDoor, x, y)) a += 0.13;
@@ -447,11 +450,11 @@ function lighting(P, up = {}) {
 /** Desenha a oficina inteira na grade 427x240 e devolve o canvas pequeno (amplie 3x sem suavizar). */
 export function drawOficinaPixel(up = {}) {
   const rng = makeRng(7);
-  const P = new Px(GW, GH);
+  const P = new Px(GW, GH2);
   room(P, rng, up);
   outside(P, makeRng(21));
   // sombras no chão antes dos objetos
-  contactShadow(P, 136, 173, 28, 3); contactShadow(P, 40, 222, 26, 6, 0.45); if (!up.sofa) contactShadow(P, 380, 237, 22, 3); contactShadow(P, 96, 216, 11, 3); contactShadow(P, 76, 215, 8, 2);
+  contactShadow(P, 136, 173, 28, 3); contactShadow(P, 40, 222, 26, 6, 0.45); if (!up.sofa) contactShadow(P, 380, 237, 22, 3); contactShadow(P, 96, 216, 11, 3, 0.5); contactShadow(P, 76, 214, 8, 2.5, 0.5); contactShadow(P, 101, 180, 8, 2, 0.45);
   props(P, rng, up);
   lighting(P, up);
   return P.toCanvas();
