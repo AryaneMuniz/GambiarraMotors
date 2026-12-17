@@ -52,7 +52,7 @@ test('plantas: cada uma é comprada sozinha; save antigo com "plantas" ganha as 
 
 test('Neyrio: chega no dia 50 com a Vizinha; a camisa só vem se ele gostar', () => {
   for (const [q, ganha] of [[1, true], [0.6, false]]) {
-    const g = createGame(null); g.state.day = 49; g.state.dayOpen = false;
+    const g = createGame(null); g.state.day = 49; g.state.dayOpen = false; g.state.reputation = 4;
     g.startDay();
     const job = g.nextJob();
     assert.equal(job.special, 'neyrio'); assert.equal(job.car.nickname, 'Vizinha');
@@ -69,4 +69,11 @@ test('fases da loja: grafite só a partir do dia 25 com 3 estrelas', () => {
   g.state.reputation = 3; g.state.day = 24; assert.equal(g.buyUpgrade('mural').ok, false);
   g.state.day = 25; g.state.reputation = 2.5; assert.equal(g.buyUpgrade('mural').ok, false); // falta estrela
   g.state.reputation = 3; assert.equal(g.buyUpgrade('mural').ok, true);
+});
+
+test('Neyrio: com fama baixa ele vai em outra oficina (e não volta)', () => {
+  const g = createGame(null); g.state.day = 49; g.state.reputation = 2; g.startDay();
+  assert.notEqual(g.nextJob()?.special, 'neyrio');
+  assert.equal(g.state.specials.neyrio, 'perdeu');
+  g.state.reputation = 5; assert.notEqual(g.nextJob()?.special, 'neyrio');
 });

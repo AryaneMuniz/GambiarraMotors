@@ -109,7 +109,7 @@ export function createGame(saved, opts = {}) {
   const stockLimit = () => (has('estoque') ? BALANCE.stockLimitBig : BALANCE.stockLimit);
   const clientsForToday = () => {
     const r = state.reputation;
-    return clamp(3 + (r >= 1.8 ? 1 : 0) + (r >= 3 ? 1 : 0) + sumEffect('clients'), 3, 6);
+    return clamp(3 + (r >= 2 ? 1 : 0) + (r >= 3.5 ? 1 : 0) + (r >= 4.5 ? 1 : 0) + sumEffect('clients'), 3, 7); // a fama enche a porta
   };
 
   // ---------- textos ----------
@@ -175,10 +175,13 @@ export function createGame(saved, opts = {}) {
     if (rares.length && rng() < 0.07) return wpick(rares, (c) => c.weight);
     const pref = arch.cars.map((m) => CARS.find((c) => c.model === m)).filter((c) => c && ok(c));
     if (pref.length && rng() < 0.8) return pick(pref);
-    return wpick(CARS.filter((c) => !c.rare && ok(c)), (c) => c.weight);
+    // fama baixa: mais carro velhinho; fama alta: mais carro caro
+    const OLD = ['besouro', 'perua', 'quadradinho', 'bolinha', 'brasa', 'furgaozinho'], RICH = ['suv', 'suv-luxury', 'hatchback-sports', 'sedan'];
+    return wpick(CARS.filter((c) => !c.rare && ok(c)), (c) => c.weight * (OLD.includes(c.model) ? Math.max(0.35, 1.5 - r * 0.25) : RICH.includes(c.model) ? 0.5 + r * 0.3 : 1));
   }
   function makeJob() {
-    const arch = wpick(ARCHETYPES.filter((a) => a.minRep <= state.reputation), (a) => a.weight);
+    const r0 = state.reputation; // fama alta: cliente rico (minRep alto) vem mais; fama baixa: mais pechincheiro
+    const arch = wpick(ARCHETYPES.filter((a) => a.minRep <= r0), (a) => a.weight * (a.minRep > 0 ? 1 + (r0 - a.minRep) * 0.35 : 1) * (a.haggle >= 0.5 ? Math.max(0.5, 1.3 - r0 * 0.15) : 1));
     const car = rollCar(arch);
     const faults = rollFaults();
     const look = rollCustomerLook(rng, arch);
@@ -268,7 +271,9 @@ export function createGame(saved, opts = {}) {
       if (state.jobsToday >= state.clientsToday) return null;
       state.jobsToday++;
       state.stats.customers++;
-      const sp = state.jobsToday === 1 && SPECIALS.find((x) => state.day >= x.day && !state.specials?.[x.id]);
+      let sp = state.jobsToday === 1 && SPECIALS.find((x) => state.day >= x.day && !state.specials?.[x.id]);
+      if (sp && sp.minRep && state.reputation < sp.minRep) { // fama baixa: o famoso vai em outra oficina (uma vez só)
+        state.specials = { ...(state.specials || {}), [sp.id]: 'perdeu' }; state.lostSpecial = sp.lostLine || `${sp.look.name} foi em outra oficina…`; sp = null; }
       const job = sp ? makeSpecialJob(sp) : makeJob();
       bus.emit('job:new', { job });
       changed();

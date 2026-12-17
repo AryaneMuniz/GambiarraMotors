@@ -226,7 +226,8 @@ async function showAgenda() {
   const d = game.state.day, lines = [];
   for (const sp of [...SPECIALS].sort((a, b) => a.day - b.day)) {
     if (!sp.calendar) continue;
-    if (game.state.specials?.[sp.id]) lines.push(`Dia ${sp.day} · ${sp.calendar.title}: já passou${sp.gift && game.state.upgrades[sp.gift] ? ' (ganhou presente!)' : ''}.`);
+    if (game.state.specials?.[sp.id]) lines.push(`Dia ${sp.day} · ${sp.calendar.title}: já passou${sp.gift && game.state.upgrades[sp.gift] ? ' (ganhou presente!)' : game.state.specials[sp.id] === 'perdeu' ? ' (ele foi em outra oficina…)' : ''}.`);
+    else if (sp.minRep && game.state.reputation < sp.minRep) { const n = sp.day - d; lines.push(`Dia ${sp.day} · ${sp.calendar.title} (${n <= 0 ? 'hoje!' : `daqui a ${n} dias`}): ${sp.calendar.hint} Mas só vem se a oficina tiver fama de ${sp.minRep} estrelas.`); }
     else { const n = sp.day - d; lines.push(`Dia ${sp.day} · ${sp.calendar.title} (${n <= 0 ? 'hoje!' : n === 1 ? 'amanhã' : `daqui a ${n} dias`}): ${sp.calendar.hint}`); }
   }
   await me(lines.length ? lines.join(' ') : 'Nada marcado no calendário por enquanto.', [{ id: 'ok', label: 'Fechar o calendário' }]);
@@ -244,7 +245,7 @@ async function playDay() {
   if (game.state.upgrades.calendario) { const sp = SPECIALS.find((x) => x.calendar && x.day === game.state.day && !game.state.specials?.[x.id]); if (sp) ui.toast?.(`Hoje tem ${sp.calendar.title} marcado no calendário!`, 'ok'); }
   bus.emit('sfx', { name: 'porta' });
   let job;
-  while ((job = game.nextJob())) await playJob(job);
+  while ((job = game.nextJob())) { if (game.state.lostSpecial) { ui.toast?.(game.state.lostSpecial, 'erro'); game.state.lostSpecial = null; } await playJob(job); }
   garage.goTo('porta');
   const sum = game.endDay();
   await ui.showDaySummary(sum);
