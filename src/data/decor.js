@@ -29,6 +29,16 @@ export const PIECE_BY_ID = Object.fromEntries(DECOR_PIECES.map(p => [p.id, p]));
 
 export const GUARDADO = 'guardado';
 
+// cores de fundo da placa de lata (3ª evolução da placa). ink = cor da letra e do contorno.
+export const SIGN_COLORS = [
+  { id: 'vermelho', name: 'Vermelho', bg: '#b8332a', dark: '#922620', rust: '#7a3a22', ink: '#efe3c6', shadow: '#6e1a14' },
+  { id: 'verde', name: 'Verde-escuro', bg: '#2f5e3a', dark: '#244a2d', rust: '#7a5a2a', ink: '#efe3c6', shadow: '#16301c' },
+  { id: 'preto', name: 'Preto', bg: '#2b2724', dark: '#1d1a18', rust: '#6a4a2a', ink: '#efe3c6', shadow: '#0e0c0b' },
+  { id: 'amarelo', name: 'Amarelo', bg: '#e8b730', dark: '#c99a20', rust: '#9a6a2a', ink: '#2b2422', shadow: '#b8862a' },
+  { id: 'azul', name: 'Azul-escuro', bg: '#24406e', dark: '#1b3156', rust: '#6a5a4a', ink: '#efe3c6', shadow: '#101e36' },
+];
+export const SIGN_COLOR_BY_ID = Object.fromEntries(SIGN_COLORS.map(c => [c.id, c]));
+
 // a peça cabe no espaço? (mesmo tipo de lugar e cabe em comprimento, profundidade e altura)
 export function fits(piece, slot) {
   return !!piece && !!slot && piece.kind === slot.kind && piece.along <= slot.along + 1e-6 && piece.deep <= slot.deep + 1e-6 && piece.h <= slot.h + 1e-6;

@@ -2,7 +2,7 @@
 // 1 pixel da grade = 3 unidades da cena 1280x720 (mesmo tamanho do pixel do personagem).
 // Traço igual ao do personagem: contorno escuro colorido, cores chapadas com 2-3 tons, luz da esquerda.
 import { makeRng } from '../core/rng.js';
-import { placement, SLOT_BY_ID, PIECE_BY_ID } from '../data/decor.js';
+import { placement, SLOT_BY_ID, PIECE_BY_ID, SIGN_COLORS, SIGN_COLOR_BY_ID } from '../data/decor.js';
 
 export const GW = 427, GH = 240, U = 3;
 export const GH2 = GH + 70; // chão a mais embaixo (a tela pode mostrar abaixo da cena sem esticar/borrar)
@@ -302,7 +302,8 @@ function tire(L, cx, cy, rx, ry, th, top = true) {
 }
 
 // placa acima do portão, em 3 níveis
-function drawSign(L, tier) {
+function signLamps(L) { for (const x0 of [190, 236]) { L.line(x0, 46, x0, 49, '#2b2f33'); L.line(x0, 49, x0 + 3, 52, '#2b2f33'); L.rect(x0 + 1, 52, x0 + 6, 53, '#3d4a4f'); L.rect(x0 + 2, 54, x0 + 5, 54, '#ffe2a0'); L.rect(x0 - 1, 45, x0 + 1, 46, '#5a5048'); } } // luminárias de braço
+function drawSign(L, tier, color) {
   const word = (str, x, y, col, font, slope = 0) => { let cx = x; for (let i = 0; i < str.length; i++) { const ch = str[i]; text(L, ch, cx, y + Math.round(i * slope), col, font); cx += textW(ch, font) + (font ? 1 : 1); } };
   const center = (str, font) => 214 - Math.floor((textW(str, font) + str.length - 1) / 2);
   if (tier === 0) { // papelão torto, preso com fita crepe, escrito de pincel atômico
@@ -323,11 +324,27 @@ function drawSign(L, tier) {
     text(L, 'GAMBIARRA', tx, 60, '#5a1c14', F5); text(L, 'GAMBIARRA', tx - 1, 60, '#5a1c14', F5);
     text(L, 'GAMBIARRA', tx - 1, 59, '#f1c43c', F5); text(L, 'GAMBIARRA', tx - 2, 59, '#f1c43c', F5);
     const sw = textW('MOTORS'); text(L, 'MOTORS', 214 - Math.floor(sw / 2), 68, '#f4efe6');
-    for (const x0 of [190, 236]) { L.line(x0, 46, x0, 49, '#2b2f33'); L.line(x0, 49, x0 + 3, 52, '#2b2f33'); L.rect(x0 + 1, 52, x0 + 6, 53, '#3d4a4f'); L.rect(x0 + 2, 54, x0 + 5, 54, '#ffe2a0'); L.rect(x0 - 1, 45, x0 + 1, 46, '#5a5048'); } // luminárias de braço
+    signLamps(L);
     return;
   }
-  // 3ª evolução: a Ary ainda vai escolher (por enquanto fica a 2ª)
-  drawSign(L, 1);
+  // 3ª evolução: placa de lata esmaltada (desgastada) na cor escolhida, contorno, chaves de boca nos lados, mesmas luminárias
+  const K = SIGN_COLOR_BY_ID[color] || SIGN_COLORS[0];
+  L.box(169, 54, 257, 79, K.bg, { dark: 2, bottom: 2 });
+  for (let y = 56; y <= 77; y++) for (let x = 171; x <= 255; x++) { const n = (x * 13 + y * 7) % 29, e = Math.min(x - 171, 255 - x, y - 56, 77 - y);
+    if (e < 2 && n < 4) L.set(x, y, K.rust); else if (n === 0) L.set(x, y, K.dark); else if (n === 7 && (x + y) % 3 === 0) L.set(x, y, '#d8c8a8'); } // ferrugem, desgaste e lascado
+  for (let x = 174; x <= 252; x++) { L.set(x, 58, K.ink); L.set(x, 75, K.ink); } // contorno creme com cantinho arredondado
+  for (let y = 59; y <= 74; y++) { L.set(173, y, K.ink); L.set(253, y, K.ink); }
+  const tx = 213 - Math.floor(textW('GAMBIARRA', F5) / 2);
+  text(L, 'GAMBIARRA', tx + 1, 61, K.shadow, F5); text(L, 'GAMBIARRA', tx, 60, K.ink, F5);
+  const sw = textW('MOTORS'), mx = 213 - Math.floor(sw / 2); text(L, 'MOTORS', mx, 69, K.ink);
+  for (const sx of [mx - 7, mx + sw + 5]) { L.set(sx, 71, K.ink); L.set(sx - 1, 71, K.ink); L.set(sx + 1, 71, K.ink); L.set(sx, 70, K.ink); L.set(sx, 72, K.ink); } // estrelinhas
+  for (const x0 of [180, 246]) { // chave de boca em pé: boca em U aberta em cima e embaixo, cabo fino no meio
+    const c = K.ink, px = (dx, y) => L.set(x0 + dx, y, c);
+    for (const y of [61, 62]) { px(-1, y); px(1, y); } px(0, 63);   // boca de cima (menor)
+    L.rect(x0, 63, x0, 70, c);                                    // cabo
+    px(0, 70); for (const y of [71, 72]) { px(-1, y); px(1, y); } // boca de baixo
+  }
+  signLamps(L);
 }
 
 // ---- decoração que muda de lugar: cada peça é desenhada no espaço que o jogador escolheu (régua da sala) ----
@@ -451,8 +468,8 @@ function props(P, rng, up, place) {
     L.box(155, 82, 159, 172, '#8d6a55', { dark: 2 }); L.box(267, 82, 271, 172, '#8d6a55', { dark: 2 });
   });
 
-  // placa da oficina: papelão escrito à mão (começo) -> madeira pintada com luminárias (placa) -> 3ª evolução a definir
-  obj(P, (L) => drawSign(L, up.letreiro ? (typeof up.letreiro === 'string' ? up.letreiro : 2) : up.placa ? 1 : 0));
+  // placa da oficina: papelão escrito à mão (começo) -> madeira pintada com luminárias (placa) -> placa de lata vermelha esmaltada com luminárias (letreiro)
+  obj(P, (L) => drawSign(L, up.letreiro ? 2 : up.placa ? 1 : 0, place.placaCor));
 
   // painel perfurado com ferramentas
   obj(P, (L) => {
@@ -599,7 +616,7 @@ function lighting(P, up = {}) {
 
 /** Desenha a oficina inteira na grade 427x240 e devolve o canvas pequeno (amplie 3x sem suavizar). */
 export function drawOficinaPixel(up = {}, decor = {}) {
-  const place = placement(up, decor);
+  const place = { ...placement(up, decor), placaCor: decor?.placaCor };
   const rng = makeRng(7);
   const P = new Px(GW, GH2);
   room(P, rng, up);

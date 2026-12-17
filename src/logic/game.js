@@ -5,7 +5,7 @@ import { makeRng } from '../core/rng.js';
 import { FAULTS, FAULT_BY_ID } from '../data/faults.js';
 import { PARTS, PART_BY_ID } from '../data/parts.js';
 import { UPGRADES, UPGRADE_BY_ID } from '../data/upgrades.js';
-import { PIECE_BY_ID, SLOT_BY_ID, GUARDADO, fits } from '../data/decor.js';
+import { PIECE_BY_ID, SLOT_BY_ID, GUARDADO, fits, SIGN_COLOR_BY_ID } from '../data/decor.js';
 import { CARS, CAR_COLORS, RARE_COLORS, MODEL_COLORS, makePlate } from '../data/cars.js';
 import { ARCHETYPES, ARCHETYPE_BY_ID, rollCustomerLook } from '../data/archetypes.js';
 import { DIALOGUES, SHOP_LINES } from '../data/dialogues.js';
@@ -57,6 +57,7 @@ export function migrateState(saved) {
   for (const [k, v] of Object.entries(saved.upgrades || {})) if (v && UPGRADE_BY_ID[k]) s.upgrades[k] = true;
   s.decor = {}; // onde o jogador pôs cada peça de decoração
   for (const [k, v] of Object.entries(saved.decor || {})) if (PIECE_BY_ID[k] && (v === GUARDADO || fits(PIECE_BY_ID[k], SLOT_BY_ID[v]))) s.decor[k] = v;
+  if (SIGN_COLOR_BY_ID[saved.decor?.placaCor]) s.decor.placaCor = saved.decor.placaCor;
   s.inventory = {};
   for (const p of PARTS) s.inventory[p.id] = Math.max(0, Math.floor(num(saved.inventory?.[p.id], saved.inventory ? 0 : base.inventory[p.id] || 0)));
   for (const k of ['jobsToday', 'clientsToday', 'dayIncome', 'dayParts']) s[k] = num(s[k], 0);
@@ -398,6 +399,14 @@ export function createGame(saved, opts = {}) {
       state.decor[pieceId] = slotId;
       changed();
       return { ok: true };
+    },
+
+    // cor do fundo da placa de lata
+    setSignColor(id) {
+      if (!has('letreiro')) return { ok: false, reason: 'Precisa da placa de lata.' };
+      if (!SIGN_COLOR_BY_ID[id]) return { ok: false, reason: 'Essa cor não tem.' };
+      if (state.decor.placaCor) return { ok: false, reason: 'A placa já foi pintada.' }; // escolhe uma vez só
+      state.decor.placaCor = id; changed(); return { ok: true };
     },
 
     buyUpgrade(upgradeId) {

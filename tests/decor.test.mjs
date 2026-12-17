@@ -29,3 +29,13 @@ test('decoração: mudar de lugar, não deixar duas peças no mesmo espaço e gu
   assert.equal(Object.values(placement(g.state.upgrades, g.state.decor)).includes('sofa'), false);
   assert.ok(freeSlotsFor('espada', g.state.upgrades, g.state.decor).some(s => s.id === 'chao_janela'));
 });
+
+test('placa de lata: cor escolhida uma vez só, depois da compra', () => {
+  const g = createGame(null);
+  assert.equal(g.setSignColor('verde').ok, false); // sem a placa
+  g.state.upgrades.placa = true; g.state.upgrades.letreiro = true;
+  assert.equal(g.setSignColor('roxo').ok, false);
+  assert.equal(g.setSignColor('verde').ok, true);
+  assert.equal(g.setSignColor('azul').ok, false); // já pintada
+  assert.equal(g.state.decor.placaCor, 'verde');
+});
