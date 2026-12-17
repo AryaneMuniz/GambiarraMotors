@@ -33,7 +33,7 @@ export const BALANCE = {
 };
 
 const DEFAULT_PLAYER = { name: 'Mecânico', body: 'cara', skin: 2, hair: 'curto', hairColor: '#2a1810', outfit: '#009c3b', hat: null };
-const DEFAULT_SETTINGS = { music: true, volMusic: 0.7, volSfx: 0.8, gfx: null };
+const DEFAULT_SETTINGS = { music: true, volMusic: 0.7, volSfx: 0.8, gfx: null, tutorial: true, textSpeed: 'normal', diffMode: 'normal', shake: true, turnMode: 'ambos', holdLeft: false, bigText: false };
 const DEFAULT_STATS = { customers: 0, served: 0, refused: 0, wrongDiag: 0, repairs: 0, earned: 0, tips: 0, spentParts: 0, spentUpgrades: 0, bestDay: 0 };
 
 export function defaultState() {

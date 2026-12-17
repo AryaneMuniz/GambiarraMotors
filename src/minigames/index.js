@@ -20,14 +20,14 @@ const GAMES = {
 };
 
 export async function runMinigame(faultId, opts = {}) {
-  const { container, car = {}, upgrades = {}, gfx = 'high', emitSfx = () => {}, difficulty = 1 } = opts;
+  const { container, car = {}, upgrades = {}, gfx = 'high', emitSfx = () => {}, difficulty = 1, settings = {} } = opts;
   const load = GAMES[faultId];
   if (!load) { console.warn('[minigame] desconhecido:', faultId); return { quality: 1, cancelled: false }; }
   const def = (await load()).default;
   const ctx = { car: car || {}, upgrades: upgrades || {}, gfx, difficulty };
   let S;
   try {
-    S = createStage({ container, gfx, emitSfx, upgrades: ctx.upgrades, difficulty, title: def.title, steps: def.steps(ctx), par: def.par });
+    S = createStage({ container, gfx, emitSfx, upgrades: ctx.upgrades, difficulty, settings, title: def.title, steps: def.steps(ctx), par: def.par });
   } catch (e) {
     console.warn('[minigame] sem canvas, qualidade média', e);
     return { quality: 0.6, cancelled: false };

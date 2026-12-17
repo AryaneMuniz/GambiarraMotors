@@ -228,7 +228,8 @@ export function createUI(root, { game, bus }) {
         textEl.textContent = full.slice(0, i);
         if (i >= full.length) return finish();
         const ch = full[i - 1];
-        timer = setTimeout(tick, /[.!?…]/.test(ch) ? 160 : /[,;:]/.test(ch) ? 80 : 22);
+        const spd = { devagar: 1.8, normal: 1, rapido: 0.35 }[game.state.settings?.textSpeed] || 1; // velocidade do texto (configurações)
+        timer = setTimeout(tick, (/[.!?…]/.test(ch) ? 160 : /[,;:]/.test(ch) ? 80 : 22) * spd);
       }
       tick();
       el.addEventListener('click', (e) => {
@@ -589,19 +590,51 @@ export function createUI(root, { game, bus }) {
         inp.addEventListener('change', save);
         return h('label', { class: 'gm-set-row' }, h('span', { text: label }), h('span', { class: 'gm-range' }, inp, val));
       }
+      let tab = 'som';
+      const TABS = [['som', 'Som'], ['jogo', 'Jogo'], ['controles', 'Controles'], ['visual', 'Visual'], ['personagem', 'Personagem']];
+      const seg = (label, key, opts, note) => h('div', { class: 'gm-set-row col' }, h('span', { text: label }),
+        h('div', { class: 'gm-seg' }, opts.map(([id, lb]) => h('button', { class: 'gm-seg-btn' + ((s[key] ?? opts[0][0]) === id ? ' on' : ''), 'aria-pressed': String((s[key] ?? opts[0][0]) === id), onclick: () => { s[key] = id; save(); applyLook(); draw(); } }, h('span', { text: lb })))),
+        note ? h('small', { class: 'gm-note', text: note }) : null);
+      const sw = (label, key, note) => h('div', { class: 'gm-set-row' }, h('span', { text: label }),
+        h('button', { class: 'gm-switch' + (s[key] !== false ? ' on' : ''), role: 'switch', 'aria-checked': String(s[key] !== false), 'aria-label': label, onclick: () => { s[key] = s[key] === false; save(); applyLook(); draw(); } }, h('i'), h('span', { text: s[key] !== false ? 'Ligado' : 'Desligado' })),
+        note ? h('small', { class: 'gm-note', text: note }) : null);
+      const applyLook = () => document.body.classList.toggle('gm-bigtext', !!s.bigText);
       function draw() {
-        body.replaceChildren(
+        const tabsEl = h('div', { class: 'gm-set-tabs', role: 'tablist' }, TABS.map(([id, lb]) => h('button', { class: tab === id ? 'on' : '', role: 'tab', 'aria-selected': String(tab === id), onclick: () => { tab = id; draw(); } }, h('span', { text: lb }))));
+        let rows = [];
+        if (tab === 'som') rows = [
           h('div', { class: 'gm-set-row' }, h('span', { text: 'Música' }),
             h('button', { class: 'gm-switch' + (s.music !== false ? ' on' : ''), role: 'switch', 'aria-checked': String(s.music !== false), 'aria-label': 'Música', onclick: () => { s.music = s.music === false; bus.emit('music', { action: s.music ? 'play' : 'pause' }); save(); draw(); } }, h('i'), h('span', { text: s.music !== false ? 'Ligada' : 'Desligada' }))),
           h('div', { class: 'gm-set-row' }, h('span', { text: 'Faixa do rádio' }),
             h('button', { class: 'gm-btn small amarelo', onclick: () => { bus.emit('music', { action: 'next' }); if (s.music === false) { s.music = true; save(); draw(); } toast('Rádio: próxima faixa'); } }, h('span', { class: 'gm-ico', html: ICON.next }), h('span', { text: 'Próxima' }))),
           slider('Volume da música', 'volMusic', (v) => bus.emit('music', { action: 'volume', volume: v })),
           slider('Volume dos efeitos', 'volSfx', () => {}),
+        ];
+        if (tab === 'jogo') rows = [
+          sw('Tutorial (mãozinha e dicas)', 'tutorial'),
+          seg('Velocidade do texto', 'textSpeed', [['devagar', 'Devagar'], ['normal', 'Normal'], ['rapido', 'Rápido']]),
+          seg('Dificuldade dos consertos', 'diffMode', [['tranquilo', 'Tranquilo'], ['normal', 'Normal'], ['raiz', 'Raiz']], 'Raiz: faixa do torque menor, mais ferrugem e menos tempo.'),
+          sw('Tremer a tela', 'shake'),
+        ];
+        if (tab === 'controles') rows = [
+          seg('Girar parafuso', 'turnMode', [['ambos', 'Os dois'], ['rodar', 'Rodar o dedo'], ['segurar', 'Só segurar']]),
+          seg('Botão de segurar', 'holdLeft', [[false, 'Direita'], [true, 'Esquerda (canhoto)']]),
+          h('div', { class: 'gm-set-row col' }, h('span', { text: 'Atalhos do teclado' }),
+            h('div', { class: 'gm-keys' }, [['1 a 9', 'escolher uma opção do diálogo'], ['Enter / Espaço', 'pular o texto / confirmar'], ['Esc', 'fechar a janela'], ['↑ ↓', 'andar na lista da loja']].flatMap(([k, t]) => [h('kbd', { text: k }), h('span', { text: t })]))),
+        ];
+        if (tab === 'visual') rows = [
           h('div', { class: 'gm-set-row col' }, h('span', { text: 'Gráfico' }),
             h('div', { class: 'gm-seg' }, [['high', 'Alto'], ['low', 'Leve']].map(([id, label]) => h('button', { class: 'gm-seg-btn' + ((s.gfx || 'high') === id ? ' on' : ''), 'aria-pressed': String((s.gfx || 'high') === id), onclick: () => { s.gfx = id; save(); draw(); } }, label))),
             h('small', { class: 'gm-note', text: 'Leve = mais rápido em celular e PC sem placa de vídeo. Vale quando recarregar a página.' }),
             s.gfx !== gfx0 ? h('button', { class: 'gm-btn small azul', onclick: () => { save(); location.reload(); } }, h('span', { text: 'Recarregar agora' })) : null),
-        );
+          sw('Texto grande', 'bigText'),
+        ];
+        if (tab === 'personagem') rows = [
+          h('div', { class: 'gm-set-row col' }, h('span', { text: 'Seu personagem' }),
+            h('small', { class: 'gm-note', text: 'Muda cabelo, roupa, pele e nome sem perder o jogo.' }),
+            h('button', { class: 'gm-btn azul', onclick: async () => { off(); closeLayer(el); const look = await showCreator(game.state.player); if (look) { game.setPlayer ? game.setPlayer(look) : (game.state.player = look); save(); } renderHUD(); resolve(); } }, h('span', { text: 'Mudar meu visual' }))),
+        ];
+        body.replaceChildren(tabsEl, ...rows.filter(Boolean));
       }
       // efeitos: um clique de teste ao soltar o controle
       body.addEventListener('change', (e) => { if (e.target.getAttribute?.('aria-label') === 'Volume dos efeitos') bus.emit('sfx', { name: 'clique' }); });

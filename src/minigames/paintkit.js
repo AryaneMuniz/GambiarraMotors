@@ -181,6 +181,7 @@ const CSS = `
 .cz-extra:empty{display:none}
 .cz-hold{--p:0;flex:none;min-width:150px;height:48px;border-radius:999px;border:3px solid #1d1410;box-shadow:0 4px 0 #1d1410;background:linear-gradient(90deg,#009c3b calc(var(--p)*100%),#ffdf00 0);font:800 15px/1 'Baloo 2',system-ui;padding:0 14px;touch-action:none}
 .cz-hold[hidden]{display:none}
+.cz-bot.cz-left{flex-direction:row-reverse}
 .cz-hold.on{transform:translateY(3px);box-shadow:0 1px 0 #1d1410}
 .cz-gauge{flex:none;width:clamp(130px,18vw,220px);font:400 11px/14px 'Bungee',Impact;color:#ffdf00}
 .cz-gauge .bar{position:relative;height:22px;border:3px solid #1d1410;border-radius:8px;overflow:hidden;background:#e9e0cf}
@@ -224,7 +225,7 @@ export function createStage(opts) {
   const root = document.createElement('div'); root.className = 'cz-root';
   root.innerHTML = `<div class="cz-top"><div class="cz-title"></div><div class="cz-steps"></div>${hud === 'steps' ? '<div class="cz-capr">Capricho<div class="cz-bar"><i></i></div></div>' : ''}<button class="cz-quit" type="button">Desistir</button></div>
 <div class="cz-play"><canvas></canvas><div class="cz-load" style="position:absolute;inset:0;display:grid;place-items:center;color:#f4efe6;font:700 clamp(16px,2vw,22px) \'Baloo 2\',system-ui;pointer-events:none">Abrindo o capô…</div></div>
-<div class="cz-bot"><div class="cz-extra"></div><div class="cz-hint" aria-live="polite"></div><button class="cz-hold" type="button" hidden></button></div>`;
+<div class="cz-bot${(opts.settings || {}).holdLeft ? ' cz-left' : ''}"><div class="cz-extra"></div><div class="cz-hint" aria-live="polite"></div><button class="cz-hold" type="button" hidden></button></div>`;
   container.append(root);
   const $ = (s) => root.querySelector(s);
   const cv = $('canvas'), play = $('.cz-play');
@@ -245,7 +246,8 @@ export function createStage(opts) {
   const pxU = bgS * Math.max(PXU, 2.6 / Math.max(view.sc, 0.1)); // pixel nunca menor que ~2.6px na tela
   const ro = new ResizeObserver(fit); ro.observe(play);
 
-  const S = { low, difficulty: Math.max(1, Math.min(5, opts.difficulty || 1)), upgrades: upgrades || {}, q: 1, remarks: [], cancelled: false, finished: false, time: 0, anim: 0, extra: {}, root, W, H, extraEl,
+  const SET = opts.settings || {}; // configurações do jogador (tutorial, tremida, jeito de girar, botão do lado esquerdo)
+  const S = { low, settings: SET, difficulty: Math.max(1, Math.min(5, opts.difficulty || 1)), upgrades: upgrades || {}, q: 1, remarks: [], cancelled: false, finished: false, time: 0, anim: 0, extra: {}, root, W, H, extraEl,
     rng: makeRng(1234 + Math.floor(Math.random() * 99999)), bg: null, cursor: 'hand', pressed: false, btnPressed: false, ptr: null, lastMove: 0, input: null, bgS };
   S.sfx = (n) => { try { emitSfx(n); } catch (e) { /* som é opcional */ } };
   S.sprite = (w, h, fn) => bakePixel(makeSprite(w, h, fn, bgS), pxU);
@@ -270,7 +272,7 @@ export function createStage(opts) {
   S.remove = (ob) => { const i = objs.indexOf(ob); if (i >= 0) objs.splice(i, 1); };
   S.squash = (ob) => { if (ob) ob._sq = 1; };
   S.wobble = (ob) => { if (ob) ob._wb = 1; };
-  S.shake = (v = 0.35) => { shake = Math.max(shake, v); };
+  S.shake = (v = 0.35) => { if (SET.shake === false) return; shake = Math.max(shake, v); };
   S.flash = (v = 0.3, col) => { flash = v; flashCol = col || '200,40,42'; };
   S.rOf = (o) => o.hr || Math.max(o.hw || 0, o.hh || 0) || 30;
   S.center = (o) => ({ x: o.x + o.hx, y: o.y + o.hy });
@@ -518,7 +520,7 @@ export function createStage(opts) {
   // ---- interações ----
   S.pick = (cands, o = {}) => S.task((done) => {
     const list = cands.filter(Boolean);
-    const hintAfter = o.hint === false ? Infinity : o.hint === 'now' ? 0 : (o.hintAfter ?? 6);
+    const hintAfter = o.hint === false || SET.tutorial === false ? Infinity : o.hint === 'now' ? 0 : (o.hintAfter ?? 6); // tutorial desligado: sem mãozinha
     let t = 0;
     const hl = { list, pulse: false, hover: null }; hls.add(hl);
     let slipped = false; // obstáculo: com dificuldade, a peça às vezes escorrega da mão (uma vez por pegada)
@@ -548,6 +550,7 @@ export function createStage(opts) {
     }
     const R = Math.max(58, S.rOf(obj) * 1.7);
     S.showHold(o.label || (comp ? 'Segura (parafusadeira)' : dir < 0 ? 'Segura pra soltar' : 'Segura pra apertar'));
+    if (SET.turnMode === 'rodar') S.hideHold(); // só no gesto de rodar
     const add = (x) => {
       if (prog >= turns) return;
       if (rusty) { // forçando parafuso enferrujado
@@ -563,6 +566,7 @@ export function createStage(opts) {
     const off = setInput({
       down(p) { const c = S.center(obj); prevA = Math.atan2(p.y - c.y, p.x - c.x); },
       move(p) {
+        if (SET.turnMode === 'segurar') return;
         const c = S.center(obj); const dx = p.x - c.x, dy = p.y - c.y;
         if (Math.hypot(dx, dy) < 12) { prevA = null; return; }
         const a = Math.atan2(dy, dx);
@@ -581,7 +585,7 @@ export function createStage(opts) {
     });
     const offT = S.tick((dt) => {
       vib = Math.max(0, vib - dt);
-      if (S.holding()) { if (comp && !air) { air = true; S.sfx('ar'); const c = S.center(obj); S.boom('VRRRR!', c.x + 110, c.y - 80, { size: 26, color: '#8fd3c1', fg: '#1d1410' }); } add(rate * dt); }
+      if (SET.turnMode !== 'rodar' && S.holding()) { if (comp && !air) { air = true; S.sfx('ar'); const c = S.center(obj); S.boom('VRRRR!', c.x + 110, c.y - 80, { size: 26, color: '#8fd3c1', fg: '#1d1410' }); } add(rate * dt); }
       S.holdProgress(Math.min(1, prog / turns));
     });
     const offO = S.overlay((g, t) => {

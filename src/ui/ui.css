@@ -594,3 +594,14 @@
 .gm-root .gm-dlg-choices.lots { grid-template-columns: repeat(4, 1fr); }
 .gm-root .gm-dlg-choices.lots .gm-choice { font-size: 14px; min-height: 30px; padding-top: 2px; padding-bottom: 2px; }
 @media (max-width: 700px) { .gm-root .gm-dlg-choices.lots { grid-template-columns: repeat(3, 1fr); } }
+
+/* configurações: texto grande */
+body.gm-bigtext .gm-dlg-text { font-size: 1.3em; line-height: 1.35; }
+body.gm-bigtext .gm-choice { font-size: 1.15em !important; }
+body.gm-bigtext .gm-toast, body.gm-bigtext .cz-hint, body.gm-bigtext .gm-shop-desc { font-size: 1.15em; }
+/* configurações: abas e atalhos */
+.gm-set-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+.gm-set-tabs button { flex: 1 1 auto; padding: 6px 10px; border-radius: 8px; border: 2px solid #f4efe6; background: rgba(0,0,0,.25); color: #f4efe6; font: inherit; cursor: pointer; }
+.gm-set-tabs button.on { background: #ffd84a; color: #1d1410; border-color: #ffd84a; }
+.gm-keys { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: .92em; }
+.gm-keys kbd { padding: 1px 7px; border: 2px solid currentColor; border-radius: 5px; font: inherit; white-space: nowrap; }

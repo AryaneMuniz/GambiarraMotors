@@ -30,6 +30,7 @@ let game = createGame(load());
 if (!game.state.settings.gfx) game.state.settings.gfx = detectGfx();
 const audio = createAudio(bus);
 const ui = createUI(document.getElementById('ui'), { game, bus });
+document.body.classList.toggle('gm-bigtext', !!game.state.settings?.bigText); // configuração: texto grande
 document.getElementById('boot').remove();
 ui.showLoading(0.15);
 const syncState = () => bus.emit('state:changed', { state: game.state });
@@ -132,7 +133,8 @@ async function playJob(job) {
     await garage.goTo(station(faultId));
     if (station(faultId) === 'capo') await garage.openHood();
     mg.style.display = 'block';
-    const r = await runMinigame(faultId, { container: mg, car: job.car, difficulty: job.difficulty || 1, upgrades: game.state.upgrades, gfx: game.state.settings.gfx, emitSfx: (name) => bus.emit('sfx', { name }) });
+    const st = game.state.settings || {}, dOff = st.diffMode === 'tranquilo' ? -1 : st.diffMode === 'raiz' ? 1 : 0;
+    const r = await runMinigame(faultId, { container: mg, car: job.car, settings: st, difficulty: Math.max(1, Math.min(5, (job.difficulty || 1) + dOff)), upgrades: game.state.upgrades, gfx: game.state.settings.gfx, emitSfx: (name) => bus.emit('sfx', { name }) });
     mg.style.display = 'none'; mg.replaceChildren();
     if (r.cancelled) {
       if (station(faultId) === 'capo') await garage.closeHood();
