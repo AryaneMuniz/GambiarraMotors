@@ -117,10 +117,10 @@ function face(G, look, mood, skin, hc, blink) {
     if (mina) { set(X(16), 17, eye); set(X(16), 16, eye); }
     if (angry) { set(X(17), 17, s2); }
   }
-  // sobrancelhas grossas (2 linhas na ponta de dentro)
-  const by = angry ? [15, 15, 16, 16] : happy ? [15, 14, 14, 15] : think ? [15, 15, 15, 15] : [15, 15, 15, 15];
-  [16, 17, 18, 19].forEach((x, i) => { set(x, by[i], brow); set(mir(x), think && i > 1 ? by[i] - 1 : by[3 - i] === undefined ? by[i] : by[i], brow); });
-  if (!mina) { set(19, by[3] + 1 > 16 ? 16 : by[3] + 1, sh(brow, 0.2)); set(mir(19), 16, sh(brow, 0.2)); }
+  // sobrancelhas: 4 pixels retos e simétricos, o humor só inclina
+  const BR = angry ? [14, 14, 15, 16] : happy ? [15, 14, 14, 15] : [15, 15, 15, 15]; // de fora pra dentro
+  [16, 17, 18, 19].forEach((x, i) => { set(x, BR[i], brow); set(mir(x), think && i < 2 ? BR[i] - 1 : BR[i], brow); });
+  if (!mina) { set(17, BR[1] - 1, sh(brow, 0.15)); set(18, BR[2] - 1, sh(brow, 0.15)); set(mir(17), (think ? BR[1] - 1 : BR[1]) - 1, sh(brow, 0.15)); set(mir(18), BR[2] - 1, sh(brow, 0.15)); }
   // nariz
   set(21, 19, sh(skin, 0.06)); set(21, 20, shd); set(21, 21, s2); set(22, 21, shd); set(20, 21, shd);
   // bochecha / blush
@@ -180,6 +180,7 @@ function body(G, look, skin, civil) {
   const row = (y, l, r, c, dk = 4) => { for (let x = l; x <= r; x++) set(x, y, x === l ? sh(c, 0.12) : x === r ? sh(c, -0.3) : x > r - dk ? sh(c, -0.15) : c); };
   const pose = look._pose || 'idle', EL = 46;
   const posedL = pose === 'bracos' || pose === 'cintura', posedR = posedL || pose === 'celular';
+  const akimbo = pose === 'cintura' && sE < 55, cut = akimbo ? sE + 1 : EL; // mão na cintura: o braço todo dobra (cotovelo pra fora)
 
   if (roupa === 'moletom') { rect(15, 26, 28, 30, sh(top, -0.22)); rect(17, 27, 26, 28, sh(top, -0.35)); }
   // pescoço
@@ -190,8 +191,8 @@ function body(G, look, skin, civil) {
   const armTop = tank ? 30 : sE + 1;
   for (let y = armTop; y <= 60; y++) for (let i = 0; i < aw; i++) {
     const c = i === 0 ? skHi : i === aw - 1 ? skSh : skin;
-    if (!(posedL && y > EL)) set(axAt(y) + i, y, y === 48 && i === aw - 1 ? skDk : c);
-    if (!(posedR && y > EL)) set(mir(axAt(y) + i), y, i === 0 ? skDk : i === aw - 1 ? skin : skSh);
+    if (!(posedL && y > cut)) set(axAt(y) + i, y, y === 48 && i === aw - 1 ? skDk : c);
+    if (!(posedR && y > cut)) set(mir(axAt(y) + i), y, i === 0 ? skDk : i === aw - 1 ? skin : skSh);
   }
 
   // calçado (antes da calça: a barra cai por cima)
@@ -379,15 +380,27 @@ function body(G, look, skin, civil) {
     for (let x = hx + 1; x < hx + hw - 1; x += 1) set(X(x), 65, skDk);
   }
 
-  // poses
+  // poses: antebraço da grossura do braço, com a cor da manga quando é manga comprida
   if (pose !== 'idle') {
-    const fa = sE >= 55 ? top : skin, faSh = sh(fa, -0.2);
-    const thick = (x0, y0, x1, y1, c, c2) => { const st = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1; for (let i = 0; i <= st; i++) { const x = Math.round(x0 + (x1 - x0) * i / st), y = Math.round(y0 + (y1 - y0) * i / st); set(x, y, c); set(x, y + 1, c); set(x, y + 2, c2); } };
-    const hand = (x0, y0, w = 3, h = 3) => { rect(x0, y0, x0 + w - 1, y0 + h - 1, skin); set(x0 + w - 1, y0 + h - 1, skSh); };
-    const eL = ax + (aw >> 1), eR = mir(eL);
-    if (pose === 'bracos') { thick(eL, EL - 1, 29 - n, EL + 2, fa, faSh); hand(29 - n, EL + 1); thick(eR, EL, 14 + n, EL + 3, sh(fa, -0.06), sh(faSh, -0.06)); hand(12 + n, EL + 2); }
-    else if (pose === 'cintura') { thick(eL - 1, EL, teeL(56), 56, fa, faSh); hand(teeL(56) - 1, 56); thick(eR + 1, EL, mir(teeL(56)), 56, fa, faSh); hand(mir(teeL(56)) - 1, 56); }
-    else if (pose === 'celular') { thick(eR, EL, 27, 41, fa, faSh); hand(25, 39); rect(24, 33, 26, 39, '#1d1410'); rect(25, 34, 25, 37, '#8fd3ff'); }
+    const longArm = sE >= 55, fa = longArm ? top : skin, w = aw;
+    const brush = (x, y, k, c, edge) => { const o = k >> 1; for (let a = 0; a < k; a++) for (let b = 0; b < k; b++) set(x + a - o, y + b - o, edge || (b === 0 ? sh(c, 0.1) : b === k - 1 ? sh(c, -0.22) : c)); };
+    const limb = (x0, y0, x1, y1) => { const st = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1;
+      for (const pass of [0, 1]) for (let i = 0; i <= st; i++) { const x = Math.round(x0 + (x1 - x0) * i / st), y = Math.round(y0 + (y1 - y0) * i / st); pass ? brush(x, y, w, fa) : brush(x, y, w + 2, null, sh(fa, -0.5)); } };
+    const hand = (x, y) => { const k = w + 1, o = k >> 1; for (let a = 0; a < k; a++) for (let b = 0; b < k; b++) set(x + a - o, y + b - o, a === k - 1 || b === k - 1 ? skSh : skin);
+      if (longArm) for (let a = 0; a < k; a++) set(x + a - o, y - o - 1, sh(top, -0.28)); };
+    const eL = axAt(EL) + (aw >> 1), eR = mir(eL);
+    if (pose === 'bracos') { // braços cruzados na frente do peito (em cima da barriga no gordinho)
+      const yA = EL + (B.fat ? -2 : 0);
+      limb(eL, yA, mir(teeL(yA)) - 1, yA + 1); hand(mir(teeL(yA)) - 1, yA);
+      limb(eR, yA + w - 1, teeL(yA) + 1, yA + w); hand(teeL(yA) + 1, yA + w);
+    } else if (pose === 'cintura') { // mão na cintura, cotovelo pra fora
+      for (const side of [0, 1]) { const X = (x) => (side ? mir(x) : x), mid = axAt(EL) + (aw >> 1), ex = akimbo ? mid - 3 : mid - 1;
+        if (akimbo) limb(X(mid), sE + 1, X(ex), EL);
+        limb(X(ex), EL, X(teeL(57) + 1), 57); hand(X(teeL(57) + 1), 57); }
+    } else if (pose === 'celular') { // segura o celular na frente do peito
+      limb(eR, EL, 26, 42); hand(26, 41);
+      rect(24, 34, 27, 40, '#1d1410'); rect(25, 35, 26, 38, '#8fd3ff'); set(25, 35, '#d4f0ff');
+    }
   }
   return { roupa, sleeveEnd: sE, n, ax: axAt(58), aw, teeL, pose, fat: !!B.fat };
 }

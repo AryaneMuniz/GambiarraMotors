@@ -8,6 +8,7 @@ import { UPGRADES, UPGRADE_BY_ID, PHASES } from '../data/upgrades.js';
 import { SPECIALS, SPECIAL_BY_ID } from '../data/specials.js';
 import { fameTitle } from '../data/fame.js';
 import { PIECE_BY_ID, SLOT_BY_ID, GUARDADO, fits, SIGN_COLOR_BY_ID, GRAFITE_WORDS, GRAFITE_CORES } from '../data/decor.js';
+import { BRECHO_BY_KEY, brechoKey, brechoItem, brechoWorn } from '../data/brecho.js';
 import { CARS, CAR_COLORS, RARE_COLORS, MODEL_COLORS, makePlate } from '../data/cars.js';
 import { ARCHETYPES, ARCHETYPE_BY_ID, rollCustomerLook } from '../data/archetypes.js';
 import { DIALOGUES, SHOP_LINES } from '../data/dialogues.js';
@@ -39,7 +40,7 @@ const DEFAULT_STATS = { customers: 0, served: 0, refused: 0, wrongDiag: 0, repai
 export function defaultState() {
   return {
     version: 1, day: 0, money: BALANCE.startMoney, reputation: BALANCE.startRep,
-    player: { ...DEFAULT_PLAYER }, upgrades: {}, decor: { cores: {} }, inventory: { ...BALANCE.startInventory },
+    player: { ...DEFAULT_PLAYER }, upgrades: {}, wardrobe: {}, decor: { cores: {} }, inventory: { ...BALANCE.startInventory },
     specials: {}, jobsToday: 0, clientsToday: 0, dayIncome: 0, dayParts: 0,
     stats: { ...DEFAULT_STATS }, settings: { ...DEFAULT_SETTINGS },
   };
@@ -60,6 +61,9 @@ export function migrateState(saved) {
   s.upgrades = {};
   for (const [k, v] of Object.entries(saved.upgrades || {})) if (v && UPGRADE_BY_ID[k]) s.upgrades[k] = true;
   if (saved.upgrades?.plantas) for (const k of ['comigo', 'espada', 'samambaia']) s.upgrades[k] = true; // save antigo: "Plantinhas" virou 3 itens
+  s.wardrobe = {}; // roupas compradas no Brechó da Esquina
+  for (const [k, v] of Object.entries(saved.wardrobe || {})) if (v && BRECHO_BY_KEY[k]) s.wardrobe[k] = true;
+  for (const k of brechoWorn(s.player)) s.wardrobe[k] = true; // o que já veste continua seu
   s.specials = { ...(saved.specials || {}) }; // clientes especiais que já vieram
   s.decor = {}; // onde o jogador pôs cada peça de decoração
   if (saved.decor?.filtro_barro && !saved.decor.filtro) saved.decor.filtro = saved.decor.filtro_barro; // peça renomeada
@@ -480,6 +484,20 @@ export function createGame(saved, opts = {}) {
       state.upgrades[upgradeId] = true;
       state.stats.spentUpgrades += u.price;
       bus.emit('upgrade:bought', { id: upgradeId, upgrades: state.upgrades });
+      changed();
+      return { ok: true };
+    },
+
+    ownsClothing(key, id) { return !brechoItem(key, id) || !!state.wardrobe?.[brechoKey(key, id)]; },
+    buyClothing(key, id) {
+      const c = brechoItem(key, id);
+      if (!c) return { ok: true };
+      state.wardrobe = state.wardrobe || {};
+      if (state.wardrobe[brechoKey(key, id)]) return { ok: false, reason: 'Essa já é sua!' };
+      if (c.phase > phaseNow()) { const ph = PHASES[c.phase - 1]; return { ok: false, reason: `Ainda não chegou no brechó: chega no dia ${ph.day} com ${ph.rep.toLocaleString('pt-BR')} estrelas.` }; }
+      if (state.money < c.price) return { ok: false, reason: `Falta grana: custa ${money(c.price)}.` };
+      state.money -= c.price;
+      state.wardrobe[brechoKey(key, id)] = true;
       changed();
       return { ok: true };
     },

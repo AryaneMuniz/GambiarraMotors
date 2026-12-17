@@ -7,6 +7,8 @@ import {
   BUILDS, BUILD_NAMES, ROUPAS, ROUPA_NAMES, ESTAMPAS, ESTAMPA_NAMES, CALCAS, CALCA_NAMES, TENIS, TENIS_NAMES, BARBAS, BARBA_NAMES, ACESSORIOS, ACESSORIO_NAMES, SHIRT_COLORS, PANTS_COLORS,
 } from './portrait.js';
 import { FAULTS } from '../data/faults.js';
+import { brechoItem } from '../data/brecho.js';
+import { PHASES } from '../data/upgrades.js';
 import { animate } from './loading.js';
 import { drawBeachPixel } from './loading-pixel.js';
 import { createSavingDrawer } from './saving.js';
@@ -291,10 +293,27 @@ export function createUI(root, { game, bus }) {
 
   // ================= CRIADOR =================
   function showCreator(look) {
-    ui.hideHUD(); closeDialogue(null);
+    if (!look) { ui.hideHUD(); closeDialogue(null); } // trocando o visual no meio do jogo: o painel e a conversa continuam
     return new Promise((resolve) => {
       const cur = { name: '', body: 'cara', build: 'medio', skin: 2, hair: 'curto', hairColor: '#17100c', outfit: '#009c3b', hat: null, roupa: 'macacao', shirt: '#f4efe6', estampa: 'lisa', calca: 'larga', pants: '#232838', tenis: 'bota', barba: null, acess: [], ...(look || {}) };
       let tab = 'corpo';
+      // Brechó da Esquina: peça trancada mostra cadeado + preço; com a oficina aberta, toca pra comprar
+      const shopOn = !!look && typeof game?.buyClothing === 'function';
+      const locked = (key, id) => !!brechoItem(key, id) && !(game?.ownsClothing?.(key, id));
+      const FREE = { roupa: 'camiseta', calca: 'larga', tenis: 'tenis_branco', hat: null, estampa: 'lisa' };
+      const sanitize = () => { for (const k of Object.keys(FREE)) if (locked(k, cur[k])) cur[k] = FREE[k]; cur.acess = (cur.acess || []).filter((a) => !locked('acess', a)); };
+      const wallet = h('b', { class: 'gm-cr2-wallet' });
+      const showWallet = () => { wallet.textContent = shopOn ? 'Na carteira: ' + money(game.state.money) : ''; };
+      const msgBar = h('div', { class: 'gm-cr2-msg', role: 'status', 'aria-live': 'polite' });
+      const say = (...kids) => { msgBar.replaceChildren(...kids); msgBar.classList.toggle('on', kids.length > 0); };
+      function tryBuy(key, id, label, apply) {
+        const c = brechoItem(key, id);
+        if (!shopOn) return say(h('span', { text: `${label} é do Brechó da Esquina: dá pra comprar depois, com a oficina aberta.` }));
+        if (c.phase > (game.phaseNow?.() || 1)) { const ph = PHASES[c.phase - 1]; return say(h('span', { text: `${label} chega no brechó no dia ${ph.day} (com ${ph.rep.toLocaleString('pt-BR')} estrelas).` })); }
+        say(h('span', { text: `${label} por ${money(c.price)}?` }),
+          h('button', { class: 'gm-btn verde', onclick: () => { const r = game.buyClothing(key, id); if (!r.ok) return say(h('span', { text: r.reason })); apply(); showWallet(); try { game.save?.(); } catch {} say(h('span', { text: `Comprou ${label}! Já tá no seu guarda-roupa.` })); drawAll(); } }, h('span', { text: 'Comprar' })),
+          h('button', { class: 'gm-btn', onclick: () => say() }, h('span', { text: 'Agora não' })));
+      }
       if (!cur.hatColor) cur.hatColor = '#ffdf00';
       let mood = 'feliz';
       const MOODS = ['feliz', 'neutro', 'pensando', 'bravo'];
@@ -316,13 +335,14 @@ export function createUI(root, { game, bus }) {
       const cats = h('nav', { class: 'gm-cr2-cats', role: 'tablist' });
       const el = layer('gm-creator', { role: 'dialog', 'aria-label': 'Criar personagem' },
         h('div', { class: 'gm-card gm-cr-card gm-cr2' },
-          h('div', { class: 'gm-cr2-head' }, h('h2', { class: 'gm-title', text: 'Quem toca essa oficina?' }), h('label', { class: 'gm-cr2-name' }, h('span', { text: 'Nome' }), nameIn)),
+          h('div', { class: 'gm-cr2-head' }, h('div', {}, h('h2', { class: 'gm-title', text: 'Quem toca essa oficina?' }), shopOn ? h('small', { class: 'gm-cr2-shop' }, 'Brechó da Esquina · ', wallet) : null), h('label', { class: 'gm-cr2-name' }, h('span', { text: 'Nome' }), nameIn)),
           h('div', { class: 'gm-cr2-body' },
             cats,
             h('div', { class: 'gm-cr2-center' }, stage, h('div', { class: 'gm-cr2-under' }, poseLbl, h('small', { text: 'Toca no boneco pra mudar a cara' }))),
             opts),
+          msgBar,
           h('div', { class: 'gm-cr-actions gm-cr2-actions' },
-            h('button', { class: 'gm-btn rosa', onclick: () => { const r = randomLook(Math.random, { player: true }); Object.assign(cur, r, { name: cur.name }); drawAll(); } }, h('span', { class: 'gm-ico', html: ICON.dice }), h('span', { text: 'Sortear' })),
+            h('button', { class: 'gm-btn rosa', onclick: () => { const r = randomLook(Math.random, { player: true }); Object.assign(cur, r, { name: cur.name }); sanitize(); say(); drawAll(); } }, h('span', { class: 'gm-ico', html: ICON.dice }), h('span', { text: 'Sortear' })),
             finishBtn)));
       function drawPreview(pose) { const fb = renderFullBody(cur, { height: 360, mood, animated: true, pose: POSES[poseI][0] }); prevBox.replaceChildren(fb); if (pose) poseFullBody(fb); }
       function section(title, content) { return h('section', { class: 'gm-cr-sec' }, h('h3', { text: title }), content); }
@@ -333,16 +353,16 @@ export function createUI(root, { game, bus }) {
         })));
       }
       function thumbs(list, key, names, mk, crop = 'rosto') {
-        return h('div', { class: 'gm-thumbs gm-cr2-grid', role: 'radiogroup' }, list.map((id) => h('button', {
-          class: 'gm-thumb' + (cur[key] === id ? ' on' : ''), role: 'radio', 'aria-checked': String(cur[key] === id), title: names[id], 'aria-label': names[id],
-          onclick: () => { cur[key] = id; drawAll(); },
-        }, renderPortrait(mk(id), { size: 64, mood: 'neutro', crop }), h('span', { text: names[id] }))));
+        return h('div', { class: 'gm-thumbs gm-cr2-grid', role: 'radiogroup' }, list.map((id) => { const lk = locked(key, id), c = lk && brechoItem(key, id); return h('button', {
+          class: 'gm-thumb' + (cur[key] === id ? ' on' : '') + (lk ? ' locked' : ''), role: 'radio', 'aria-checked': String(cur[key] === id), title: names[id], 'aria-label': names[id] + (lk ? ` (trancado, ${money(c.price)})` : ''),
+          onclick: () => { if (lk) return tryBuy(key, id, names[id], () => { cur[key] = id; }); say(); cur[key] = id; drawAll(); },
+        }, renderPortrait(mk(id), { size: 64, mood: 'neutro', crop }), h('span', { text: names[id] }), lk ? h('i', { class: 'gm-cr2-lock', text: money(c.price) }) : null); }));
       }
       function toggles(list, names, crop) { // acessórios: liga/desliga vários
-        return h('div', { class: 'gm-thumbs gm-cr2-grid' }, list.map((id) => { const on = cur.acess.includes(id); return h('button', {
-          class: 'gm-thumb' + (on ? ' on' : ''), 'aria-pressed': String(on), title: names[id], 'aria-label': names[id],
-          onclick: () => { cur.acess = on ? cur.acess.filter((a) => a !== id) : [...cur.acess, id]; drawAll(); },
-        }, renderPortrait({ ...cur, acess: [id] }, { size: 64, mood: 'neutro', crop: crop(id) }), h('span', { text: names[id] })); }));
+        return h('div', { class: 'gm-thumbs gm-cr2-grid' }, list.map((id) => { const on = cur.acess.includes(id), lk = locked('acess', id), c = lk && brechoItem('acess', id); return h('button', {
+          class: 'gm-thumb' + (on ? ' on' : '') + (lk ? ' locked' : ''), 'aria-pressed': String(on), title: names[id], 'aria-label': names[id] + (lk ? ` (trancado, ${money(c.price)})` : ''),
+          onclick: () => { if (lk) return tryBuy('acess', id, names[id], () => { cur.acess = [...cur.acess, id]; }); say(); cur.acess = on ? cur.acess.filter((a) => a !== id) : [...cur.acess, id]; drawAll(); },
+        }, renderPortrait({ ...cur, acess: [id] }, { size: 64, mood: 'neutro', crop: crop(id) }), h('span', { text: names[id] }), lk ? h('i', { class: 'gm-cr2-lock', text: money(c.price) }) : null); }));
       }
       const CATS = [['corpo', 'Corpo'], ['cabelo', 'Cabelo'], ['rosto', 'Rosto'], ['cima', 'Roupa de cima'], ['baixo', 'Calça'], ['pes', 'Pés'], ['cabeca', 'Cabeça'], ['acess', 'Acessórios']];
       if (!CATS.some(([id]) => id === tab)) tab = 'corpo';
@@ -381,12 +401,12 @@ export function createUI(root, { game, bus }) {
       }
       function finish() {
         const name = (cur.name || '').trim() || (cur.body === 'mina' ? 'Mecânica' : 'Mecânico');
-        off(); closeLayer(el);
+        sanitize(); off(); closeLayer(el);
         resolve({ ...cur, name, hat: cur.hat || null, acess: [...cur.acess] });
       }
       nameIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); nameIn.blur(); } });
       const off = pushKeys(() => {});
-      drawAll(false);
+      showWallet(); drawAll(false);
     });
   }
 
