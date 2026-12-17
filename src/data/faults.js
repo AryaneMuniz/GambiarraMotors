@@ -29,6 +29,22 @@ export const FAULTS = [
     part: 'junta', parts: ['junta'], tool: 'torquímetro e jogo de soquetes', needs: 'torquimetro', minigame: 'head',
     basePrice: 200, carState: { smoke: 'white', shaking: true },
     hint: 'Scanner: P0217 — superaquecimento. E a água do radiador tá com óleo misturado.' },
+  { id: 'lamp', name: 'Lâmpada do farol queimada', symptoms: 'farol apagado de um lado, multa à vista, carro caolho',
+    part: 'lampada', parts: ['lampada'], tool: 'mão e paciência', needs: null, minigame: 'lamp',
+    basePrice: 18, carState: { smoke: null, shaking: false },
+    hint: 'Liga o farol aí: só um olho acendeu.' },
+  { id: 'airfilter', name: 'Filtro de ar entupido', symptoms: 'carro fraco na subida, bebendo muito, fumacinha preta',
+    part: 'filtro_ar', parts: ['filtro_ar'], tool: 'chave de fenda', needs: null, minigame: 'airfilter',
+    basePrice: 22, carState: { smoke: 'black', shaking: false },
+    hint: 'Abri a caixa do filtro e saiu poeira que parecia estrada de terra.' },
+  { id: 'brake', name: 'Pastilha de freio gasta', symptoms: 'chiado de metal ao frear, pedal mole, demora pra parar',
+    part: 'pastilha', parts: ['pastilha'], tool: 'chave de roda e jogo de chaves', needs: null, minigame: 'brake',
+    basePrice: 55, carState: { smoke: null, shaking: false },
+    hint: 'Ouviu esse chiado de ferro quando ela freou? Pastilha no talo.' },
+  { id: 'radiator', name: 'Mangueira do radiador vazando', symptoms: 'poça verde embaixo, motor esquentando, cheiro docinho',
+    part: 'mangueira', parts: ['mangueira', 'aditivo'], tool: 'chave de fenda e alicate', needs: null, minigame: 'radiator',
+    basePrice: 45, carState: { smoke: 'white', shaking: false },
+    hint: 'Tem uma poça esverdeada embaixo dela e o ponteiro da temperatura tá lá em cima.' },
 ];
 
 export const FAULT_BY_ID = Object.fromEntries(FAULTS.map(f => [f.id, f]));

@@ -8,6 +8,11 @@ export const PARTS = [
   { id: 'pneu',    name: 'Pneu aro 14',           price: 140, desc: 'Pneu novo, de borracharia boa. Pra quando não tem remendo que dê jeito.' },
   { id: 'correia', name: 'Correia do alternador', price: 38,  desc: 'Correia nova acaba com aquele chiado de passarinho.' },
   { id: 'junta',   name: 'Junta do cabeçote',     price: 75,  desc: 'Kit junta com parafusos. Serviço de gente grande.' },
+  { id: 'lampada', name: 'Lâmpada de farol H4',    price: 9,   desc: 'Lâmpada halógena. Pega pela base, nunca pelo vidro!' },
+  { id: 'filtro_ar', name: 'Filtro de ar',         price: 19,  desc: 'Motor respira melhor, bebe menos. Simples assim.' },
+  { id: 'pastilha', name: 'Jogo de pastilhas',     price: 48,  desc: 'Pastilha de freio dianteira. Freio não é lugar de economia.' },
+  { id: 'mangueira', name: 'Mangueira do radiador', price: 22, desc: 'Mangueira de borracha reforçada, com abraçadeiras.' },
+  { id: 'aditivo', name: 'Aditivo de radiador',    price: 14,  desc: 'Água com aditivo: não ferve, não congela, não enferruja.' },
 ];
 
 export const PART_BY_ID = Object.fromEntries(PARTS.map(p => [p.id, p]));

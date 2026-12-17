@@ -149,6 +149,10 @@ async function playJob(job) {
 
 async function playDay() {
   game.startDay(); game.save();
+  if (game.state.newFaults?.length) {
+    ui.toast?.(`A fama tá crescendo! Agora chega: ${game.state.newFaults.join(', ')}.`, 'ok');
+    game.state.newFaults = [];
+  }
   garage.setUpgrades(game.state.upgrades);
   ui.showHUD(game.state);
   bus.emit('sfx', { name: 'porta' });

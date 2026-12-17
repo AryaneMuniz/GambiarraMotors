@@ -15,7 +15,7 @@ export const SAVE_KEY = 'gambiarra-motors-v1';
 export const BALANCE = {
   startMoney: 150,
   startRep: 1,
-  startInventory: { oleo: 2, filtro: 1, vela: 4, remendo: 2 },
+  startInventory: { oleo: 2, filtro: 1, vela: 4, remendo: 2, lampada: 2, filtro_ar: 1 },
   tiers: { barato: 0.8, justo: 1.0, caro: 1.35 },
   partMarkup: 1.2,              // peça é cobrada com 20% de margem
   diffStep: 0.3,                // cada nível de dificuldade acima de 1 = +30% na mão de obra
@@ -118,14 +118,32 @@ export function createGame(saved, opts = {}) {
   }
 
   // ---------- geração de clientes ----------
+  // ---------- progressão: o que já chega na oficina, pela reputação (e um pouquinho pelos dias) ----------
+  function faultWeights() {
+    const r = state.reputation, d = state.day;
+    return {
+      oil: 3, tire: 3, lamp: 2.4, spark: 2.4,
+      airfilter: r >= 0.6 || d >= 2 ? 2 : 0,
+      brake: r >= 1.2 || d >= 4 ? 2 : 0,
+      belt: r >= 1.4 || d >= 5 ? 1.8 : 0,
+      radiator: r >= 1.8 || d >= 6 ? 1.6 : 0,
+      battery: has('multimetro') ? 2 : d <= 2 ? 0 : r >= 1.6 ? 0.7 : 0.3,
+      head: has('torquimetro') ? 1.3 : d > 2 && r >= 2.2 ? 0.4 : 0,
+    };
+  }
+  function unlockedFaults() { const w = faultWeights(); return FAULTS.filter((f) => (w[f.id] || 0) > 0).map((f) => f.id); }
   function rollFaults() {
-    const r = state.reputation;
-    const w = { oil: 3, spark: 3, tire: 3, belt: 2, battery: has('multimetro') ? 2 : state.day <= 2 ? 0 : 0.7, head: has('torquimetro') ? 1.3 : state.day > 2 && r >= 1.5 ? 0.4 : 0 };
+    const r = state.reputation, w = faultWeights();
     const first = wpick(FAULTS, (f) => w[f.id] || 0).id;
     const out = [first];
-    if (r >= 3 && rng() < 0.25) {
-      const second = wpick(FAULTS.filter((f) => f.id !== first), (f) => w[f.id] || 0).id;
-      out.push(second);
+    // quanto maior a reputação, mais chance de vir carro com 2 ou 3 defeitos de uma vez
+    const p2 = state.day <= 1 ? 0 : r < 1 ? 0.1 : r < 2 ? 0.22 : r < 3 ? 0.35 : 0.45;
+    const p3 = r >= 2.5 ? Math.min(0.3, (r - 2.5) * 0.15) : 0;
+    const extra = rng() < p2 ? (rng() < p3 ? 2 : 1) : 0;
+    for (let i = 0; i < extra; i++) {
+      const pool = FAULTS.filter((f) => !out.includes(f.id) && (w[f.id] || 0) > 0);
+      if (!pool.length) break;
+      out.push(wpick(pool, (f) => w[f.id] || 0).id);
     }
     return out;
   }
@@ -201,6 +219,10 @@ export function createGame(saved, opts = {}) {
       state.day++;
       state.jobsToday = 0; state.dayIncome = 0; state.dayParts = 0;
       state.clientsToday = clientsForToday();
+      // progressão: avisa os serviços novos que começam a chegar hoje
+      const now = unlockedFaults(), seen = state.seenFaults || (state.day <= 1 ? now : []);
+      state.newFaults = state.day <= 1 ? [] : now.filter((id) => !seen.includes(id)).map((id) => FAULT_BY_ID[id].name);
+      state.seenFaults = now;
       bus.emit('day:start', { day: state.day });
       changed();
     },

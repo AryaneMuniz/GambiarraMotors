@@ -14,6 +14,26 @@ export const DIALOGUES = {
       'Bom dia! Vim de guincho de vizinho, mas vim!',
     ],
     complaint: {
+      lamp: [
+        'Um farol apagou. Ela tá andando de tapa-olho que nem pirata.',
+        'O guarda já me parou duas vezes por causa do farol. Me salva, {chefe}!',
+        'De noite só um lado acende. Parece que tá piscando pra todo mundo.',
+      ],
+      airfilter: [
+        'Na subida ela perde a força toda. Parece que tá sem fôlego, coitada.',
+        'Tá bebendo gasolina que nem time de várzea bebe refri depois do jogo.',
+        'Sai uma fumacinha preta quando eu acelero. É normal, né? …Né?',
+      ],
+      brake: [
+        'Quando eu freio faz um IIIIIIH de ferro que arrepia até a alma.',
+        'O pedal do freio tá mole, afunda que nem pé na areia.',
+        'Pra parar eu tô tendo que planejar com dois quarteirões de antecedência.',
+      ],
+      radiator: [
+        'Tá saindo uma aguinha verde embaixo dela. Será que ela tá chorando?',
+        'O ponteiro da temperatura vai lá no vermelho e eu vou junto de nervoso.',
+        'Tem um cheirinho doce saindo do motor. Parece bala, mas eu acho que não é bom.',
+      ],
       oil: [
         'Acendeu uma luzinha amarela que parece uma lâmpada mágica de gênio. É grave?',
         'O motor tá fazendo um tec-tec-tec seco, tipo máquina de costura nervosa.',
@@ -79,6 +99,10 @@ export const DIALOGUES = {
       'Fala, {filho}! Ô calor, hein? Parece a churrasqueira lá de casa.',
     ],
     complaint: {
+      lamp: ['Um farol queimou. Ela tá dando aquela piscadinha pro guarda que não é bem-vinda.', 'Só um olho acende, que nem eu depois do almoço de domingo.'],
+      airfilter: ['Na subida da ladeira ela perde o gás que nem eu no churrasco às três da tarde.', 'Tá soltando uma fumacinha preta. Igual minha churrasqueira, mas sem a linguiça.'],
+      brake: ['Quando eu freio sai um grito que parece minha sogra vendo a conta de luz.', 'O freio tá mole, mole. Pra parar eu rezo e jogo o pé com fé.'],
+      radiator: ['Tá pingando uma água verde embaixo dela. Será que ela tá com vontade?', 'O ponteiro da temperatura sobe mais que o preço da cerveja no verão.'],
       oil: ['Ela tá fazendo um tec-tec-tec que parece o tamborim da escola de samba. Mas desafinado.', 'Acendeu uma luz no painel que parece um bule. Bule! Vai fazer café, {apelido}?'],
       spark: ['Ela tá engasgando igual eu quando como farofa sem refri.', 'Tremendo no sinal que nem pudim. Pudim é bom, carro tremendo não.'],
       battery: ['Fui buscar a carne e ela não pegou. A carne quase estragou, campeão!', 'Só faz tec-tec-tec e morre. Parece eu depois da feijoada.'],
@@ -109,6 +133,10 @@ export const DIALOGUES = {
       'Licença! O GPS me trouxe aqui, então deve ser destino.',
     ],
     complaint: {
+      lamp: ['Passageiro reclamou que o farol tá apagado. Perdi uma estrela, chefe!', 'Rodo a noite toda com um farol só. Não dá, a avaliação despenca.'],
+      airfilter: ['Tá gastando muito, o lucro da corrida tá indo tudo pro tanque.', 'Na subida pro aeroporto ela engasga e o passageiro olha feio pra mim.'],
+      brake: ['Freio chiando alto. Passageiro achou que era o rádio e pediu pra mudar de estação.', 'O pedal afunda. Já quase beijei a traseira de um ônibus hoje.'],
+      radiator: ['A temperatura subiu no meio de uma corrida de 40 minutos. Suei mais que o motor.', 'Tá deixando poça verde em todo ponto de embarque. Tão achando que é slime.'],
       oil: ['Rodo 300 km por dia e acho que esqueci do óleo uns… seis meses.', 'Acendeu a luz do óleo bem na corrida de aeroporto. Que vergonha.'],
       spark: ['Ela dá umas engasgadas e o passageiro acha que eu tô dirigindo mal.', 'Tá falhando na subida. Passageiro desceu e foi a pé.'],
       battery: ['Desliguei pra almoçar e ela não quis mais ligar. Perdi a corrida dinâmica!', 'Faz tec-tec-tec e nada. Meu celular carrega mais que ela.'],
@@ -139,6 +167,10 @@ export const DIALOGUES = {
       'Licença, {filho}… Aqui é a oficina ou a farmácia? A vista não ajuda.',
     ],
     complaint: {
+      lamp: ['Meu neto falou que o farol tá queimado. Eu nem dirijo de noite, mas vai que precisa.', 'Um farolzinho apagou. Ela tá parecendo meu gato caolho, o Bartolomeu.'],
+      airfilter: ['Ela tá fraquinha na subida da igreja. Parece eu depois da procissão.', 'Tá saindo uma fumaça escura. Será que ela tá fumando escondido, {querido}?'],
+      brake: ['Faz um barulho de unha no quadro quando eu freio. Me arrepia toda.', 'O freio tá esquisito, {filho}. Eu piso e ela demora pra obedecer, que nem meu neto.'],
+      radiator: ['Tem uma aguinha verde embaixo dela. Achei que era o regador vazando.', 'Ela esquenta que nem panela de pressão. Já tô com medo de apitar.'],
       oil: ['Meu falecido marido trocava o óleo. Depois que ele foi, ninguém trocou mais. Faz uns cinco anos.', 'Acendeu uma luzinha vermelha que parece um regador. Vou regar as plantas?'],
       spark: ['Ela tá tremendo que nem eu no inverno, {filho}.', 'Tá tossindo, coitadinha. Será que é friagem?'],
       battery: ['Fui pra missa e ela não quis ligar na volta. Fiquei rezando dentro do carro.', 'Ela faz um tec-tec-tec e não liga. Igual meu marca-passo, só que ao contrário.'],
@@ -169,6 +201,10 @@ export const DIALOGUES = {
       'Oiê! Vim aqui porque a concessionária demora um século.',
     ],
     complaint: {
+      lamp: ['Um farol apagou e ficou TOTALMENTE assimétrico. Isso não é estético.', 'Tá com um farol só, parece que piscou pra foto. Odeio.'],
+      airfilter: ['Ela tá sem força na subida do shopping. Que vergonha na frente do valet.', 'Saiu uma fumacinha preta que estragou meu look branco.'],
+      brake: ['O freio faz um barulho tipo unha na lousa, sabe? Insuportável.', 'Pisei no freio e ela demorou. Quase encostei no carro do ex. Imagina.'],
+      radiator: ['Tem uma poça verde embaixo. Combina com nada da minha garagem.', 'O ponteirinho vai no vermelho e eu fico nervosa. Vermelho só no batom.'],
       oil: ['Apareceu uma luz no painel que combina zero com o interior. Tira, por favor?', 'O motor tá fazendo um tec-tec-tec tipo salto alto em piso de mármore.'],
       spark: ['Ela tá tremendo, gente. Tipo, vibrando. E não é a massagem do banco.', 'Tá engasgando na saída do condomínio. Os vizinhos viram. Que mico.'],
       battery: ['Ela não liga. Liguei pro meu pai, mas ele também não atendeu.', 'O painel apagou todo, tipo blackout. E o meu carregador por indução?'],
@@ -199,6 +235,10 @@ export const DIALOGUES = {
       'Salve, {chefe}! Uma vez eu vi um disco voador na estrada. Juro. Mas isso é outro causo.',
     ],
     complaint: {
+      lamp: ['Farol queimado. Em 30 anos de praça nunca rodei caolho, não vai ser agora.', 'No meu primeiro táxi, farol durava dez anos. Esse aqui não aguenta um.'],
+      airfilter: ['Ela tá fraca na subida e bebendo que nem eu no tempo do Carnaval de 88.', 'Na minha época era só soprar o filtro. Hoje acho que nem soprando.'],
+      brake: ['Freio chiando. Já ouvi isso em 1994, foi pastilha. Aposto que é pastilha.', 'O pedal tá baixo. Passageiro segurou no puxador com força hoje.'],
+      radiator: ['Esquentou no trânsito da Avenida. Fiquei parado que nem estátua de praça.', 'Tá pingando água verde. No meu Opala isso era sinal de mangueira.'],
       oil: ['Na época do meu primeiro táxi, a gente trocava óleo de 3 em 3 mil. Hoje eu esqueço de 30 em 30.', 'Tá batendo seco que nem a porta do meu primeiro carro, um Fusca 72 que eu…, enfim, tá batendo.'],
       spark: ['Ela tá engasgando que nem passageiro que esquece a carteira.', 'Falha na subida, falha na descida. Parece o cunhado do meu compadre, que nunca acerta nada.'],
       battery: ['Ontem ela não pegou no ponto. Os colegas tudo rindo de mim.', 'Faz tec-tec-tec e morre. Tive que pedir pros colegas empurrar.'],
@@ -229,6 +269,10 @@ export const DIALOGUES = {
       'Bom dia! Tem como fazer enquanto eu espero aqui do lado? Do lado mesmo.',
     ],
     complaint: {
+      lamp: ['Farol apagado e eu entrego de noite. Tô no escuro, literalmente.', 'O guarda me parou por causa do farol e o açaí derreteu.'],
+      airfilter: ['Ela tá fraca na subida e eu tenho 12 entregas atrasadas.', 'Bebendo gasolina demais, o frete não tá pagando nem o combustível.'],
+      brake: ['O freio tá gritando mais que cliente esperando pizza.', 'Pedal mole. Quase atropelei uma bicicleta de outro entregador. Foi mal, colega.'],
+      radiator: ['Esquentou no meio da rota. Fiquei parado e o lanche esfriou.', 'Tá deixando poça verde em todo condomínio. Já fui xingado no grupo do prédio.'],
       oil: ['A luz do óleo acendeu faz uma semana, mas não dava tempo de parar.', 'Ela tá batendo tec-tec-tec e o lanche do cliente tá esfriando.'],
       spark: ['Ela tá engasgando em todo semáforo. Perdi três entregas!', 'Treme toda parada, parece que ela também tá com pressa.'],
       battery: ['Ela não pegou depois da entrega. Tive que empurrar com a marmita no banco.', 'O painel apaga e o GPS some. Como é que eu acho as casas?'],
@@ -259,6 +303,10 @@ export const DIALOGUES = {
       'Ô de casa! Ô da oficina! Bom dia, sô.',
     ],
     complaint: {
+      lamp: ['Um farol queimou. Na estrada de terra de noite fico mais perdido que boi na neblina.', 'Ela tá com um olho só, que nem a vaca Mimosa depois da briga com o touro.'],
+      airfilter: ['Rodei muito na estrada de terra. O filtro deve tá parecendo cupinzeiro, sô.', 'Na subida da serra ela empaca que nem mula teimosa.'],
+      brake: ['O freio chia que nem porteira velha, sô.', 'Pedal tá mole igual doce de leite no sol.'],
+      radiator: ['Tá pingando uma água verde que nem garapa estragada.', 'Esquentou mais que chapa de fogão a lenha.'],
       oil: ['O óleo tá mais preto que café de coador de pano, sô.', 'Ela tá batendo tec-tec-tec que nem pica-pau no mourão.'],
       spark: ['Ela tá tremendo que nem bezerro recém-nascido.', 'Tá engasgando na subida da serra. E na roça é tudo subida.'],
       battery: ['De manhã cedinho ela não pega. Tive que puxar com o trator.', 'Faz tec-tec-tec e morre. Igual o rádio velho da cozinha.'],
@@ -289,6 +337,10 @@ export const DIALOGUES = {
       'Oiê! Usa o meu cupom? Brincadeira. Mas posso te marcar?',
     ],
     complaint: {
+      lamp: ['Farol queimado! Isso estraga TODA a estética noturna dos meus reels.', 'Tô com um farol só. Meus seguidores acharam que era filtro novo.'],
+      airfilter: ['Saiu uma fumaça preta no meio de uma live. Engajamento foi lá em cima, mas né.', 'Ela tá fraquinha na subida. Perdi o pôr do sol pro conteúdo.'],
+      brake: ['O freio faz um barulho que estragou o áudio do meu vlog.', 'Pisei no freio e ela não respondeu, tipo meu ex no direct.'],
+      radiator: ['Tem uma poça verde embaixo dela. Postei e perguntaram se era slime.', 'O motor esquentou tanto que dava pra fritar ovo. Pensei em fazer um vídeo, mas fiquei com medo.'],
       oil: ['Apareceu uma luz que parece uma lâmpada de gênio. Fiz até enquete nos stories.', 'O motor tá fazendo um ASMR horrível: tec-tec-tec.'],
       spark: ['Ela tá tremendo! Não é filtro de vídeo, é real!', 'Engasga toda vez que eu vou gravar uma cena de direção. Flopou.'],
       battery: ['Ela morreu no meio de uma live. Mil pessoas viram.', 'Faz tec-tec-tec e não liga. Os seguidores votaram que é bateria. Eles acertam?'],
@@ -319,6 +371,10 @@ export const DIALOGUES = {
       'Paz, paz! Abençoado dia de trabalho pra você.',
     ],
     complaint: {
+      lamp: ['Um farol apagou. Mas a luz que importa é a de dentro, não é, irmão? Mesmo assim, troca.', 'Tô andando com um farol só. Foi um teste de humildade.'],
+      airfilter: ['Ela tá sem forças na subida, que nem a congregação depois da vigília.', 'Saiu uma fumaça preta. Repreendi, mas não adiantou.'],
+      brake: ['O freio tá gemendo. Já orei, mas acho que precisa de pastilha.', 'O pedal afunda. Glória a Deus que eu sempre dirijo devagar.'],
+      radiator: ['Tá saindo água verde embaixo. Será sinal? Acho que é mangueira mesmo.', 'Esquentou no caminho do culto. Tive que esperar com paciência de Jó.'],
       oil: ['Acendeu a luzinha do óleo bem na hora do culto. Foi um teste de fé.', 'O motor tá fazendo tec-tec-tec. Parece o pandeiro do grupo de louvor, mas fora do ritmo.'],
       spark: ['Ela tá tremendo mais que irmão novo na hora de dar testemunho.', 'Tá engasgando. E eu oro, mas ela continua engasgando.'],
       battery: ['Ela não pegou depois do culto. Os irmãos empurraram com muita fé.', 'Faz tec-tec-tec e morre. Até a palavra de ânimo não resolveu.'],
@@ -349,6 +405,10 @@ export const DIALOGUES = {
       'Bom dia! Ela tá mais devagar que o lateral do meu time.',
     ],
     complaint: {
+      lamp: ['Um farol queimou. Ela tá jogando com um a menos, chefe!', 'Só um farol acende. Parece o goleiro do meu time: apagado.'],
+      airfilter: ['Na subida ela perde o fôlego que nem meu time no segundo tempo.', 'Soltando fumaça preta igual sinalizador de torcida. Mas não tô comemorando.'],
+      brake: ['O freio tá apitando mais que juiz ruim.', 'Pedal mole! Freio tá pior que a zaga do meu time.'],
+      radiator: ['Esquentou que nem clássico no estádio lotado.', 'Tá pingando água verde. Até que combina com a camisa, mas não pode, né?'],
       oil: ['Ela tá fazendo tec-tec-tec que nem a torcida batendo palma fora do ritmo.', 'Acendeu uma luz no painel. Amarela! Cartão amarelo pra ela!'],
       spark: ['Ela tá tremendo mais que goleiro em pênalti de final.', 'Engasga que nem o atacante do meu time na cara do gol.'],
       battery: ['Ela não pegou depois do jogo. Fiquei no estacionamento até meia-noite.', 'Faz tec-tec-tec e morre. Igual meu time no segundo tempo.'],

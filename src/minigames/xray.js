@@ -4,8 +4,8 @@
 import { createStage, Cancelled, W, H, TAU, shade, rr, hgrad, vgrad, ink, backdrop, grime, warmLight, label, brushIn, fillShaded, rect, contact, clamp, lerp, eBack } from './paintkit.js';
 import { KIND_BY_MODEL, chromeBar, roundLamp } from '../scene/ambiente.js';
 
-const IDS = ['oil', 'spark', 'battery', 'tire', 'belt', 'head'];
-const NAMES = { oil: 'óleo', spark: 'vela', battery: 'bateria', tire: 'pneu', belt: 'correia', head: 'junta do cabeçote' };
+const IDS = ['oil', 'spark', 'battery', 'tire', 'belt', 'head', 'lamp', 'airfilter', 'brake', 'radiator'];
+const NAMES = { oil: 'óleo', spark: 'vela', battery: 'bateria', tire: 'pneu', belt: 'correia', head: 'junta do cabeçote', lamp: 'lâmpada do farol', airfilter: 'filtro de ar', brake: 'pastilha de freio', radiator: 'mangueira do radiador' };
 const GROUND = 645, WY = 577, WR = 68, U = 1.25;
 // perfis laterais (frente pra direita): carroceria, vidros, rodas
 const KINDS = {
@@ -152,6 +152,26 @@ function paintXray(g, K, faults, pick) {
   const low = faults.has('battery');
   g.strokeStyle = low ? '#ff5a3c' : '#7dffb0'; g.lineWidth = 2; g.strokeRect(B.x - 15, B.y - 7, 26, 14); g.fillStyle = g.strokeStyle; g.fillRect(B.x + 11, B.y - 3, 3, 6);
   if (low) g.fillRect(B.x - 13, B.y - 5, 5, 10); else for (let k = 0; k < 4; k++) g.fillRect(B.x - 13 + k * 6, B.y - 5, 4, 10);
+  // ---- peças novas: freio (roda da frente), radiador (bico), lâmpada (farol), filtro de ar (do lado do motor)
+  const fx = K.body[K.body.length - 2][0], FT = L.tires[1], RED = '#ff5a3c';
+  L.brake = { x: FT.x + 22, y: FT.y - 26 };
+  part(() => { g.beginPath(); g.arc(FT.x, FT.y, 30, 0, TAU); }, 'rgba(170,225,255,.12)', 1.5); // disco
+  part(() => rr(g, L.brake.x - 9, L.brake.y - 16, 18, 32, 4));                                   // pinça
+  if (faults.has('brake')) { g.strokeStyle = RED; g.lineWidth = 2.5; g.beginPath(); g.moveTo(L.brake.x - 4, L.brake.y - 12); g.lineTo(L.brake.x - 4, L.brake.y + 12); g.stroke(); g.fillStyle = RED; for (let k = 0; k < 4; k++) g.fillRect(L.brake.x + 10 + k * 4, L.brake.y - 8 + k * 5, 3, 2); }
+  else { g.fillStyle = 'rgba(215,242,255,.8)'; g.fillRect(L.brake.x - 6, L.brake.y - 12, 4, 24); }
+  L.rad = { x: fx - 78, y: 470 };
+  part(() => rr(g, L.rad.x - 10, L.rad.y - 36, 20, 72, 3));
+  for (let k = -30; k <= 30; k += 6) { g.strokeStyle = 'rgba(215,242,255,.45)'; g.lineWidth = 1; g.beginPath(); g.moveTo(L.rad.x - 8, L.rad.y + k); g.lineTo(L.rad.x + 8, L.rad.y + k); g.stroke(); }
+  g.strokeStyle = faults.has('radiator') ? RED : line; g.lineWidth = 4; g.beginPath(); g.moveTo(L.rad.x - 10, L.rad.y - 24); g.bezierCurveTo(L.rad.x - 40, L.rad.y - 40, E.x + 40, E.y - 40, E.x + 50, E.y - 20); g.stroke();
+  if (faults.has('radiator')) { g.fillStyle = '#7dffb0'; for (let k = 0; k < 5; k++) { g.beginPath(); g.ellipse(L.rad.x - 24 + k * 3, L.rad.y - 14 + k * 14, 3, 5, 0, 0, TAU); g.fill(); } }
+  L.lamp = { x: fx - 26, y: 440 };
+  g.beginPath(); g.arc(L.lamp.x, L.lamp.y, 18, 0, TAU); g.strokeStyle = line; g.lineWidth = 1.5; g.stroke();
+  g.beginPath(); g.ellipse(L.lamp.x, L.lamp.y, 6, 9, 0, 0, TAU); g.fillStyle = faults.has('lamp') ? 'rgba(20,12,6,.8)' : 'rgba(255,250,200,.9)'; g.fill(); g.stroke();
+  if (faults.has('lamp')) { g.strokeStyle = RED; g.lineWidth = 2; g.beginPath(); g.moveTo(L.lamp.x - 4, L.lamp.y - 2); g.lineTo(L.lamp.x - 1, L.lamp.y + 2); g.moveTo(L.lamp.x + 1, L.lamp.y - 3); g.lineTo(L.lamp.x + 4, L.lamp.y + 1); g.stroke(); }
+  else { g.strokeStyle = '#ffe08a'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(L.lamp.x - 3, L.lamp.y); g.lineTo(L.lamp.x + 3, L.lamp.y); g.stroke(); }
+  L.air = { x: E.x - s * 88 * u, y: E.y - 22 * u };
+  part(() => { g.beginPath(); g.arc(L.air.x, L.air.y, 16 * u, 0, TAU); }, faults.has('airfilter') ? 'rgba(40,24,12,.9)' : fill, 2);
+  for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; g.strokeStyle = faults.has('airfilter') ? 'rgba(120,80,40,.9)' : 'rgba(215,242,255,.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(L.air.x, L.air.y); g.lineTo(L.air.x + Math.cos(a) * 14 * u, L.air.y + Math.sin(a) * 14 * u); g.stroke(); }
   // marquinhas de "raio-x"
   label(g, 'RX-3000', 1180, 690, { size: 12, color: 'rgba(190,235,255,.5)', stroke: null });
   return L;
@@ -192,6 +212,10 @@ export async function runXray(opts = {}) {
     { id: 'oil', x: E.x, y: E.y + 23 * u, hw: 56 * u, hh: 12 * u },
     { id: 'belt', x: L.pul.x, y: (L.pul.cam + L.pul.crank) / 2, hw: 20 * u, hh: 38 * u },
     { id: 'battery', x: L.bat.x, y: L.bat.y, hw: 26 * u, hh: 20 * u },
+    { id: 'brake', x: L.brake.x, y: L.brake.y, hw: 12, hh: 18 },
+    { id: 'radiator', x: L.rad.x, y: L.rad.y, hw: 13, hh: 38 },
+    { id: 'lamp', x: L.lamp.x, y: L.lamp.y, hw: 18, hh: 18 },
+    { id: 'airfilter', x: L.air.x, y: L.air.y, hw: 17 * u, hh: 17 * u },
     ...L.tires.slice(0, 2).map((t, i) => ({ id: 'tire', x: t.x, y: t.y, r: WR, far: false, i })),
   ];
   const near = L.tires.slice(0, 2);

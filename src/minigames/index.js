@@ -10,6 +10,10 @@ const GAMES = {
   tire: () => import('./tire.js'),
   belt: () => import('./belt.js'),
   head: () => import('./head.js'),
+  lamp: () => import('./lamp.js'),
+  airfilter: () => import('./airfilter.js'),
+  brake: () => import('./brake.js'),
+  radiator: () => import('./radiator.js'),
 };
 
 export async function runMinigame(faultId, opts = {}) {
