@@ -239,6 +239,7 @@ async function playDay() {
   }
   garage.setUpgrades(game.state.upgrades, game.state.decor);
   ui.showHUD(game.state);
+  if (game.state.newPhase) { ui.toast?.(`Novidade na loja! A oficina virou "${game.state.newPhase}": tem melhoria nova pra comprar.`, 'ok'); game.state.newPhase = null; }
   if (game.state.upgrades.calendario) { const sp = SPECIALS.find((x) => x.calendar && x.day === game.state.day && !game.state.specials?.[x.id]); if (sp) ui.toast?.(`Hoje tem ${sp.calendar.title} marcado no calendário!`, 'ok'); }
   bus.emit('sfx', { name: 'porta' });
   let job;

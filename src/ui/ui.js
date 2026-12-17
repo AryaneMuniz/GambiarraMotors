@@ -451,6 +451,7 @@ export function createUI(root, { game, bus }) {
   // ================= LOJA =================
   async function showShop(kind = 'pecas') {
     const { PARTS, UPGRADES } = await loadCatalog();
+    const PHASES_UI = (await import('../data/upgrades.js').catch(() => ({}))).PHASES || [];
     return new Promise((resolve) => {
       const isParts = kind !== 'melhorias';
       const tabs = isParts ? [{ id: 'pecas', label: 'Peças', items: PARTS }]
@@ -498,10 +499,10 @@ export function createUI(root, { game, bus }) {
         sub.replaceChildren(h('span', { text: `${tabs[tab].label} ${items.length ? sel + 1 : 0}/${items.length}` }), h('span', {}, 'Caixa: ', h('b', { text: money(game.state.money) })));
         listEl.replaceChildren(...items.map((it, k) => {
           const have = isParts ? (game.state.inventory?.[it.id] || 0) : 0;
-          const isOwned = !isParts && owned(it);
+          const isOwned = !isParts && owned(it), locked = !isParts && !isOwned && (it.phase || 1) > (game.phaseNow?.() || 9);
           const right = isOwned ? h('span', { class: 'gm-own', html: ICON.check + '<span>Instalado</span>' })
             : h('span', { class: 'gm-price' + (it.price > game.state.money ? ' poor' : ''), text: money(it.price) });
-          return h('li', { role: 'option', 'aria-selected': String(k === sel) }, h('button', { class: 'gm-shop-item' + (k === sel ? ' on' : '') + (isOwned ? ' owned' : ''), onclick: () => { sel = k; render(); }, ondblclick: () => !isOwned && buy(it) },
+          return h('li', { role: 'option', 'aria-selected': String(k === sel) }, h('button', { class: 'gm-shop-item' + (k === sel ? ' on' : '') + (isOwned ? ' owned' : '') + (locked ? ' locked' : ''), onclick: () => { sel = k; render(); }, ondblclick: () => !isOwned && !locked && buy(it) },
             h('span', { class: 'gm-shop-name', text: it.name }), isParts && have ? h('span', { class: 'gm-qty', text: '×' + have }) : null, right));
         }));
         const it = items[sel];
@@ -510,17 +511,19 @@ export function createUI(root, { game, bus }) {
         preview(it);
         const usedBy = isParts ? FAULTS.filter((f) => f.part === it.id).map((f) => f.name) : [];
         const reqMissing = !isParts && it.requires && !game.state.upgrades?.[it.requires];
+        const ph = !isParts && !isOwned && (it.phase || 1) > (game.phaseNow?.() || 9) ? PHASES_UI[(it.phase || 1) - 1] : null;
+        const lockTxt = ph ? `🔒 Libera no dia ${ph.day} com ${ph.rep} estrelas (fase "${ph.name}"). Hoje: dia ${game.state.day || 0}, ${Number(game.state.reputation || 0).toFixed(1)} estrelas.` : '';
         detail.replaceChildren(...[
           h('p', { class: 'gm-shop-desc', text: it.desc || '' }),
           isParts ? h('p', { class: 'gm-shop-meta' }, 'No estoque: ', h('b', { text: String(game.state.inventory?.[it.id] || 0) }), usedBy.length ? ` · serve pra: ${usedBy.join(', ')}` : '') : null,
           statBars(it.stats),
           !isParts && !isOwned ? h('p', { class: 'gm-shop-prev', text: '👀 Prévia: olha na oficina como fica. Só vale depois de comprar.' }) : null,
           reqMissing ? h('p', { class: 'gm-shop-req', text: 'Precisa antes: ' + nameOf(it.requires) }) : null,
-          !isParts && !isOwned && it.minDay && (game.state.day || 0) < it.minDay ? h('p', { class: 'gm-shop-req', text: `Libera no dia ${it.minDay} (hoje é dia ${game.state.day || 0})` }) : null,
+          lockTxt ? h('p', { class: 'gm-shop-req', text: lockTxt }) : null,
           h('div', { class: 'gm-shop-buy' },
             h('span', { class: 'gm-tag' + (it.price > game.state.money && !isOwned ? ' poor' : ''), text: money(it.price) }),
             isOwned ? h('span', { class: 'gm-stamp inline ok', text: 'JÁ TEM' })
-              : h('button', { class: 'gm-btn verde', onclick: () => buy(it) }, h('span', { text: isParts ? 'Comprar 1' : 'Comprar' }))),
+              : ph ? h('span', { class: 'gm-stamp inline', text: 'TRANCADO' }) : h('button', { class: 'gm-btn verde', onclick: () => buy(it) }, h('span', { text: isParts ? 'Comprar 1' : 'Comprar' }))),
         ].filter(Boolean)); // partes vazias não viram o texto "null"
         const onBtn = listEl.querySelector('.gm-shop-item.on');
         onBtn?.scrollIntoView({ block: 'nearest' });

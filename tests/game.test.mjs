@@ -100,8 +100,8 @@ test('lojas: dinheiro, limite de estoque, requisito', () => {
   g.state.money = 5000;
   assert.match(g.buyUpgrade('mural').reason, /Pintura/);
   let ev; const off = bus.on('upgrade:bought', (e) => { ev = e; });
-  assert.equal(g.buyUpgrade('pintura').ok, true); assert.equal(ev.id, 'pintura'); off();
-  g.state.day = 25; assert.equal(g.buyUpgrade('mural').ok, true); // grafite só a partir do dia 25
+  g.state.day = 25; g.state.reputation = 3; assert.equal(g.buyUpgrade('pintura').ok, true); assert.equal(ev.id, 'pintura'); off();
+  assert.equal(g.buyUpgrade('mural').ok, true); // grafite: fase 3 (dia 25, 3 estrelas)
   assert.equal(g.buyUpgrade('estoque').ok, true);
   assert.equal(g.buyPart('vela', 9).ok, true);
 });

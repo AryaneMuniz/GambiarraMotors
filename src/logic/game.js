@@ -4,7 +4,7 @@ import { bus } from '../core/bus.js';
 import { makeRng } from '../core/rng.js';
 import { FAULTS, FAULT_BY_ID } from '../data/faults.js';
 import { PARTS, PART_BY_ID } from '../data/parts.js';
-import { UPGRADES, UPGRADE_BY_ID } from '../data/upgrades.js';
+import { UPGRADES, UPGRADE_BY_ID, PHASES } from '../data/upgrades.js';
 import { SPECIALS, SPECIAL_BY_ID } from '../data/specials.js';
 import { PIECE_BY_ID, SLOT_BY_ID, GUARDADO, fits, SIGN_COLOR_BY_ID, GRAFITE_WORDS, GRAFITE_CORES } from '../data/decor.js';
 import { CARS, CAR_COLORS, RARE_COLORS, MODEL_COLORS, makePlate } from '../data/cars.js';
@@ -99,6 +99,8 @@ export function createGame(saved, opts = {}) {
 
   // ---------- efeitos de melhorias ----------
   const sumEffect = (key) => Object.keys(state.upgrades).reduce((s, id) => s + (UPGRADE_BY_ID[id]?.effect?.[key] || 0), 0);
+  // fase da loja em que a oficina está (dia E reputação)
+  const phaseNow = () => PHASES.reduce((m, p) => (state.day >= p.day && state.reputation >= p.rep ? Math.max(m, p.n) : m), 1);
   const comfort = () => sumEffect('comfort');
   const acceptBonus = () => Math.min(0.12, sumEffect('accept') + comfort() * 0.008);
   const stockLimit = () => (has('estoque') ? BALANCE.stockLimitBig : BALANCE.stockLimit);
@@ -236,7 +238,7 @@ export function createGame(saved, opts = {}) {
     state,
     rng,
     // helpers úteis para a UI
-    clientsForToday, stockLimit, comfort, priceFor, acceptChance,
+    clientsForToday, stockLimit, comfort, priceFor, acceptChance, phaseNow,
 
     save() {
       try { if (typeof localStorage !== 'undefined') localStorage.setItem(SAVE_KEY, JSON.stringify(state)); return true; } catch { return false; }
@@ -253,6 +255,7 @@ export function createGame(saved, opts = {}) {
       const now = unlockedFaults(), seen = state.seenFaults || (state.day <= 1 ? now : []);
       state.newFaults = state.day <= 1 ? [] : now.filter((id) => !seen.includes(id)).map((id) => FAULT_BY_ID[id].name);
       state.seenFaults = now;
+      const ph = phaseNow(); state.newPhase = ph > (state.phase || 1) ? PHASES[ph - 1].name : null; state.phase = Math.max(state.phase || 1, ph); // fase nova da loja
       bus.emit('day:start', { day: state.day });
       changed();
     },
@@ -460,7 +463,7 @@ export function createGame(saved, opts = {}) {
       if (!u) return { ok: false, reason: 'Essa melhoria não existe.' };
       if (has(upgradeId)) return { ok: false, reason: 'Você já tem isso!' };
       if (u.requires && !has(u.requires)) return { ok: false, reason: `Precisa de ${UPGRADE_BY_ID[u.requires].name} antes.` };
-      if (u.minDay && state.day < u.minDay) return { ok: false, reason: `Só a partir do dia ${u.minDay}. O grafiteiro tá com a agenda cheia!` };
+      if ((u.phase || 1) > phaseNow()) { const ph = PHASES[(u.phase || 1) - 1]; return { ok: false, reason: `Ainda não chegou na loja: libera no dia ${ph.day} com ${ph.rep} estrelas.` }; }
       if (state.money < u.price) return { ok: false, reason: `Falta grana: custa ${money(u.price)}.` };
       state.money -= u.price;
       state.upgrades[upgradeId] = true;
