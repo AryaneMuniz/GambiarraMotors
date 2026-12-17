@@ -80,6 +80,7 @@ async function playJob(job) {
   await say(job, job.complaint, null, 'pensando');
   if (job.talk?.chegada) await say(job, job.talk.chegada, null, job.customer.persona === 'desconfiado' || job.customer.persona === 'apressado' ? 'pensando' : 'feliz');
   if (job.egg) await say(job, job.egg, null, 'pensando'); // fala suspeita (easter egg)
+  if (job.tell) await say(job, job.tell, null, 'feliz'); // a frase que entrega o trambiqueiro (às vezes um honesto fala também)
   await garage.goTo('carro');
 
   // diagnóstico: inspeção com lanterna (ou escolha na lista, se não houver)
@@ -121,6 +122,11 @@ async function playJob(job) {
   const q = game.quote(job, tier);
   await say(job, q.line, null, q.accepts ? 'feliz' : 'bravo');
   if (!q.accepts) return leave();
+  // cliente suspeito (falou demais ou o faro desconfiou): dá pra cobrar adiantado
+  if (job.tell || game.faro(job).trambique) {
+    const c = await me(game.faro(job).trambique ? 'Hmm… tô sentindo cheiro de trambique.' : 'Hmm… esse papo de pagar depois…', [{ id: 'adiantado', label: 'Cobrar adiantado' }, { id: 'confiar', label: 'Confiar e fazer o serviço' }], 'pensando');
+    if (c === 'adiantado') { const u = game.chargeUpfront(job); if (u.ok) bus.emit('sfx', { name: 'caixa' }); await say(job, u.line, null, u.ok ? 'pensando' : 'bravo'); if (!u.ok) return leave(); }
+  }
 
   // consertos
   for (const faultId of job.faults) {
@@ -152,7 +158,8 @@ async function playJob(job) {
   bus.emit('sfx', { name: 'motor_bom' });
   const res = game.finishJob(job);
   bus.emit('sfx', { name: 'caixa' });
-  await say(job, res.line, null, res.repDelta >= 0 ? 'feliz' : 'bravo');
+  await say(job, res.line, null, res.calote ? 'feliz' : res.repDelta >= 0 ? 'feliz' : 'bravo');
+  if (res.calote) ui.toast?.(`Levou um calote de R$ ${res.calote}! Da próxima, cobra adiantado.`, 'erro');
   if (res.newTitle) ui.toast?.(res.newTitle.up ? `A fama subiu! Agora a oficina é "${res.newTitle.name}".` : `Ih, a fama caiu… o povo agora te chama de "${res.newTitle.name}".`, res.newTitle.up ? 'ok' : 'erro');
   if (res.gift) { // presente de cliente especial: aparece na oficina na hora
     garage.setUpgrades(game.state.upgrades, game.state.decor);

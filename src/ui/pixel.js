@@ -416,6 +416,7 @@ function body(G, look, skin, civil) {
     for (let x = hx + 1; x < hx + hw - 1; x += 1) set(X(x), 65, skDk);
   }
 
+  const armAt = {}; const along = (x0, y0, x1, y1, t) => ({ x: Math.round(x0 + (x1 - x0) * t), y: Math.round(y0 + (y1 - y0) * t) });
   // poses: antebraço da grossura do braço, com a cor da manga quando é manga comprida
   if (pose !== 'idle') {
     const longArm = sE >= 55, fa = longArm ? top : skin, w = aw;
@@ -430,16 +431,18 @@ function body(G, look, skin, civil) {
       const yA = EL + (B.fat ? -1 : 1), top = yA - 4 - (B.fat ? 1 : 0);
       limb(eR, yA, eL + w + 1, top); hand(eL + w, top);          // o de baixo (vai pra esquerda)
       limb(eL, yA, eR - w - 1, top + 1); hand(eR - w, top + 1);  // o de cima (vai pra direita)
+      armAt.wrist = along(eL, yA, eR - w - 1, top + 1, .8); armAt.tat = along(eR, yA, eL + w + 1, top, .25);
     } else if (pose === 'cintura') { // mão na cintura, cotovelo pra fora
       for (const side of [0, 1]) { const X = (x) => (side ? mir(x) : x), mid = axAt(EL) + (aw >> 1), ex = akimbo ? mid - 3 : mid - 1;
         if (akimbo) limb(X(mid), sE + 1, X(ex), EL);
-        limb(X(ex), EL, X(teeL(57) + 1), 57); hand(X(teeL(57) + 1), 57); }
+        limb(X(ex), EL, X(teeL(57) + 1), 57); hand(X(teeL(57) + 1), 57);
+        if (side) armAt.tat = along(X(ex), EL, X(teeL(57) + 1), 57, .35); else armAt.wrist = along(X(ex), EL, X(teeL(57) + 1), 57, .8); }
     } else if (pose === 'celular') { // segura o celular na frente do peito
-      limb(eR, EL, 26, 42); hand(26, 41);
+      limb(eR, EL, 26, 42); hand(26, 41); armAt.tat = along(eR, EL, 26, 42, .3);
       rect(24, 34, 27, 40, '#1d1410'); rect(25, 35, 26, 38, '#8fd3ff'); set(25, 35, '#d4f0ff');
     }
   }
-  return { roupa, sleeveEnd: sE, n, ax: axAt(58), aw, teeL, pose, fat: !!B.fat };
+  return { armAt, roupa, sleeveEnd: sE, n, ax: axAt(58), aw, teeL, pose, fat: !!B.fat };
 }
 
 // ---------- barba e acessórios ----------
@@ -479,8 +482,11 @@ function acessorios(G, look, info, skin) {
   const gold = '#e3c15a', goldD = '#a88a2e', f = info.fat ? 1 : 0;
   if (acc.includes('perolas')) for (const [x, y] of [[18, 30], [19, 31], [20, 32], [21, 33], [22, 33], [23, 32], [24, 31], [25, 30]]) set(x, y, (x + y) % 2 ? '#f4efe6' : '#d8d0c0');
   if (acc.includes('corrente')) { for (const [x, y] of [[18, 30], [19, 31], [20, 32], [23, 32], [24, 31], [25, 30]]) set(x, y, gold); set(21, 33, gold); set(22, 33, goldD); set(21, 34, goldD); }
-  if (acc.includes('relogio') && (info.pose || 'idle') === 'idle') { for (let x = info.ax; x < info.ax + info.aw; x++) { set(x, 58, '#2a2a2e'); set(x, 59, '#2a2a2e'); } set(info.ax + (info.aw >> 1), 58, gold); }
-  if (acc.includes('tatuagem') && info.sleeveEnd < 48 && (info.pose || 'idle') === 'idle') { const ink = '#2d4a63', x0 = mir(info.ax + info.aw - 1); for (const [dx, y] of [[0, 50], [1, 51], [0, 52], [1, 53], [0, 54]]) set(x0 + Math.min(dx, info.aw - 1), y, ink); }
+  const p = info.pose || 'idle', leftPosed = p === 'bracos' || p === 'cintura';
+  if (acc.includes('relogio') && leftPosed && info.armAt?.wrist && info.sleeveEnd < 55) { const { x, y } = info.armAt.wrist; set(x, y - 1, '#2a2a2e'); set(x, y, '#2a2a2e'); set(x + 1, y - 1, '#2a2a2e'); set(x + 1, y, gold); set(x, y + 1, '#2a2a2e'); }
+  if (acc.includes('relogio') && !leftPosed) { for (let x = info.ax; x < info.ax + info.aw; x++) { set(x, 58, '#2a2a2e'); set(x, 59, '#2a2a2e'); } set(info.ax + (info.aw >> 1), 58, gold); }
+  if (acc.includes('tatuagem') && info.sleeveEnd < 48 && p !== 'idle' && info.armAt?.tat) { const { x, y } = info.armAt.tat, ink = '#2d4a63'; for (const [dx, dy] of [[0, -1], [1, 0], [0, 0], [-1, 0], [0, 1]]) set(x + dx, y + dy, ink); }
+  if (acc.includes('tatuagem') && info.sleeveEnd < 48 && p === 'idle') { const ink = '#2d4a63', x0 = mir(info.ax + info.aw - 1); for (const [dx, y] of [[0, 50], [1, 51], [0, 52], [1, 53], [0, 54]]) set(x0 + Math.min(dx, info.aw - 1), y, ink); }
   if (acc.includes('pano')) { const x0 = mir(info.teeL(31)) - 3; for (let y = 28; y <= 38; y++) for (let x = x0; x <= x0 + 4; x++) if (y < 31 || x > x0 + 1 + (y > 34 ? 1 : 0)) set(x, y, (x + y) % 2 ? '#c7453b' : '#a83a31'); }
   if (acc.includes('curativo')) { set(24, 20, '#e9c9a0'); set(25, 20, '#e9c9a0'); set(26, 20, '#d9b588'); set(25, 19, '#d9b588'); }
   if (acc.includes('brinco')) { set(14 - f, 21, gold); set(29 + f, 21, goldD); }

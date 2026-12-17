@@ -8,6 +8,7 @@ const ART = {
   baixo: ['............', '..kkkkkkkk..', '..knnnnnnk..', '..knnnnnnk..', '..knnkknnk..', '..knnkknnk..', '.knnnkknnnk.', '.knnnkknnnk.', '.knnnkknnnk.', 'knnnnkknnnnk', 'kkkkkkkkkkkk', '............'],
   pes: ['............', '............', '............', '..kkkk......', '.kwwwwk.....', '.kwwrwwkk...', '.kwwwrwwwkk.', '.kwwwwwwwwwk', 'kkkkkkkkkkkk', 'kwwwwwwwwwwk', 'kkkkkkkkkkkk', '............'],
   cabeca: ['............', '............', '...kkkkkk...', '..kbbbwbbk..', '.kbbbbwbbbk.', '.kbbbbbbbbk.', '.kkkkkkkkkkk', '....kbbbbbbk', '.....kkkkkk.', '............', '............', '............'],
+  trajes: ['.....kk.....', '....k..k....', '.......k....', '......k.....', '.....kk.....', '...kkyykk...', '..kyyyyyyk..', '.kyyyyyyyyk.', 'kyyyyyyyyyyk', 'kkkkkkkkkkkk', '............', '............'],
   acess: ['............', '............', '............', 'kkkkkkkkkkkk', 'kbbbbkkbbbbk', 'kbwbbkkbwbbk', 'kbbbbkkbbbbk', '.kkkk..kkkk.', '............', '............', '............', '............'],
 };
 const cache = {};

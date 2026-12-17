@@ -445,8 +445,8 @@ const PX_CSS = `
 .gm-px image{image-rendering:pixelated;image-rendering:crisp-edges}
 .gm-px .px-blink{opacity:0}
 .gm-px.anim .px-blink{animation:gmpxBlink 4.2s steps(1) infinite}
-.gm-px.anim .px-bob{animation:gmpxBob 1.3s steps(1) infinite}
-.gm-px.pose .px-all{animation:gmpxHop .5s steps(5) 1}
+.gm-px.anim .px-bob{animation:none}
+.gm-px.pose .px-all{animation:none}
 @keyframes gmpxBlink{0%,93%{opacity:0}94%,97%{opacity:1}98%{opacity:0}}
 @keyframes gmpxBob{0%,50%{transform:translateY(0)}51%,100%{transform:translateY(1px)}}
 @keyframes gmpxHop{0%{transform:translateY(0)}40%{transform:translateY(-6px)}100%{transform:translateY(0)}}

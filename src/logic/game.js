@@ -10,6 +10,7 @@ import { fameTitle } from '../data/fame.js';
 import { PIECE_BY_ID, SLOT_BY_ID, GUARDADO, fits, SIGN_COLOR_BY_ID, GRAFITE_WORDS, GRAFITE_CORES } from '../data/decor.js';
 import { BRECHO_BY_KEY, brechoKey, brechoItem, brechoWorn } from '../data/brecho.js';
 import { PERSONAS, PERSONA_BY_ID, EASTER_EGGS } from '../data/personas.js';
+import { BOLSOS, BOLSO_ODDS, CARROS_CAROS, TRAMBIQUE_ODDS, TRAMBIQUE_TELL, CALOTE, ADIANTADO } from '../data/bolso.js';
 import { CARS, CAR_COLORS, RARE_COLORS, MODEL_COLORS, makePlate } from '../data/cars.js';
 import { ARCHETYPES, ARCHETYPE_BY_ID, rollCustomerLook } from '../data/archetypes.js';
 import { DIALOGUES, SHOP_LINES } from '../data/dialogues.js';
@@ -217,6 +218,11 @@ export function createGame(saved, opts = {}) {
       job.customer.persona = p.id;
       job.talk = { chegada: fill(pk(p.chegada), job), espera: fill(pk(p.espera), job), papo: fill(pk(p.papo), job) };
       job.egg = R() < 1 / 12 ? fill(pk(EASTER_EGGS), job) : null;
+      // bolso (pelo tipo de cliente e pelo carro) e trambique (pelo jeito); a frase que entrega aparece em 70% dos trambiqueiros
+      const od = BOLSO_ODDS[arch.id] || [0.35, 0.45, 0.2], rich = CARROS_CAROS.includes(car.model) ? 0.2 : 0;
+      const rb = R(); job.customer.bolso = rb < od[0] - rich / 2 ? 'duro' : rb < od[0] + od[1] - rich ? 'normal' : 'cheio';
+      job.customer.trambique = R() < (TRAMBIQUE_ODDS[p.id] || 0.05);
+      job.tell = (job.customer.trambique ? R() < 0.7 : R() < 0.04) ? fill(pk(TRAMBIQUE_TELL), job) : null;
     }
     job.complaint = faults.map((f, i) => (i ? 'E tem mais: ' : '') + say(arch.id, `complaint.${f}`, job)).join(' ');
     for (const f of faults) {
@@ -252,7 +258,8 @@ export function createGame(saved, opts = {}) {
     const arch = ARCHETYPE_BY_ID[job.customer.archetype];
     const repAdj = (state.reputation - 1) * (tier === 'caro' ? 0.06 : tier === 'justo' ? 0.02 : 0.01);
     const pe = PERSONA_BY_ID[job.customer.persona];
-    return clamp(arch.accept[tier] + repAdj + acceptBonus() + (pe ? pe.accept * (tier === 'barato' ? 0.3 : 1) : 0), 0.03, 0.99);
+    const bo = BOLSOS[job.customer.bolso]?.accept?.[tier] || 0, tr = job.customer.trambique ? 0.2 : 0; // trambiqueiro topa qualquer preço (não vai pagar mesmo)
+    return clamp(arch.accept[tier] + repAdj + acceptBonus() + (pe ? pe.accept * (tier === 'barato' ? 0.3 : 1) : 0) + bo + tr, 0.03, 0.99);
   }
 
   // ---------- peças ----------
@@ -347,6 +354,22 @@ export function createGame(saved, opts = {}) {
       return { price, accepts, line, haggled };
     },
 
+    /** Faro do mecânico (melhora com a fama): o que dá pra ler do bolso do cliente. */
+    faro(job) {
+      const r = state.reputation, c = job.customer || {};
+      if (job.special || !c.bolso) return { nivel: 0 };
+      const teto = c.bolso === 'cheio' ? 'Topa até o preço chique' : c.bolso === 'duro' ? 'Só topa preço camarada' : 'Topa até o preço justo';
+      return { nivel: r >= 3.5 ? 3 : r >= 2.5 ? 2 : r >= 1.5 ? 1 : 0, bolso: r >= 1.5 ? BOLSOS[c.bolso].name : null, teto: r >= 2.5 ? teto : null, trambique: r >= 3.5 ? !!c.trambique : null };
+    },
+    /** Cobrar adiantado: o honesto paga, o trambiqueiro às vezes paga e às vezes vai embora. */
+    chargeUpfront(job) {
+      const arch = ARCHETYPE_BY_ID[job.customer.archetype];
+      if (job.customer.trambique && rng() < 0.4) { job.price = 0; job.stage = 'done'; job.refused = true; state.stats.refused++; changed(); return { ok: false, line: fill(pick(ADIANTADO.fogeTrambique), job) }; }
+      const line = fill(pick(job.customer.trambique ? ADIANTADO.pagaTrambique : ADIANTADO.honesto), job);
+      job.paidUpfront = true; state.money += job.price; state.dayIncome += job.price; state.stats.earned += job.price; changed();
+      return { ok: true, line, arch: arch?.id };
+    },
+
     canRepair(job, faultId) {
       const f = FAULT_BY_ID[faultId];
       if (!f) return { ok: false, reason: 'Que defeito é esse? Nunca nem vi.' };
@@ -384,7 +407,8 @@ export function createGame(saved, opts = {}) {
       const arch = ARCHETYPE_BY_ID[job.customer.archetype];
       const q = job.faults.reduce((s, f) => s + (job.repairs[f] ?? 0), 0) / job.faults.length;
       const price = job.price || 0;
-      const paid = Math.round(price * (0.6 + 0.4 * q));
+      let paid = job.paidUpfront ? 0 : Math.round(price * (0.6 + 0.4 * q)), calote = 0;
+      if (job.customer.trambique && !job.paidUpfront && paid > 0) { calote = paid - Math.round(paid * 0.5); paid -= calote; }
       let kind, repDelta;
       if (q >= 0.85) { kind = 'otimo'; repDelta = BALANCE.rep.otimo * (arch.strict > 1 ? arch.strict : 1); }
       else if (q >= 0.7) { kind = 'ok'; repDelta = BALANCE.rep.bom; }
@@ -405,6 +429,7 @@ export function createGame(saved, opts = {}) {
       state.stats.served++; state.stats.earned += paid + tip; state.stats.tips += tip;
       const sp = job.special && SPECIAL_BY_ID[job.special];
       let line = sp ? sp.service[q >= 0.85 ? 'otimo' : kind] : say(arch.id, `service.${kind}`, job);
+      if (calote) { tip = 0; line = fill(pick(CALOTE), job); state.stats.calotes = (state.stats.calotes || 0) + calote; }
       if (tip && !sp) line += ' ' + say(arch.id, 'tip', job);
       let gift = null;
       if (sp) { // vem uma vez só; o presente só vem se ele GOSTAR (serviço ótimo)
@@ -412,7 +437,7 @@ export function createGame(saved, opts = {}) {
         if (sp.gift && q >= 0.85 && !state.upgrades[sp.gift]) { state.upgrades[sp.gift] = true; gift = { id: sp.gift, line: sp.giftLine }; bus.emit('upgrade:bought', { id: sp.gift, upgrades: state.upgrades }); }
       }
       job.stage = 'done';
-      const result = { paid, tip, repDelta, line, quality: q, kind, gift, newTitle };
+      const result = { paid: paid + (job.paidUpfront ? job.price : 0), calote, tip, repDelta, line, quality: q, kind, gift, newTitle };
       job.result = result;
       bus.emit('job:done', { job, result });
       changed();

@@ -297,7 +297,7 @@ export function createUI(root, { game, bus }) {
     if (!look) { ui.hideHUD(); closeDialogue(null); } // trocando o visual no meio do jogo: o painel e a conversa continuam
     return new Promise((resolve) => {
       const cur = { name: '', body: 'cara', build: 'medio', skin: 2, hair: 'curto', hairColor: '#17100c', outfit: '#009c3b', hat: null, roupa: 'macacao', shirt: '#f4efe6', estampa: 'lisa', calca: 'larga', pants: '#232838', tenis: 'bota', barba: null, acess: [], ...(look || {}) };
-      let tab = 'corpo';
+      let tab = 'corpo', sub = 'tipo'; // categoria grande (em cima) e subcategoria (fileira de baixo), estilo The Sims
       // Brechó da Esquina: peça trancada mostra cadeado + preço; com a oficina aberta, toca pra comprar
       const shopOn = !!look && typeof game?.buyClothing === 'function';
       const locked = (key, id) => !!brechoItem(key, id) && !(game?.ownsClothing?.(key, id));
@@ -334,13 +334,14 @@ export function createUI(root, { game, bus }) {
         prevBox,
         h('button', { class: 'gm-cr2-arrow', 'aria-label': 'Próxima pose', onclick: () => turnPose(1), text: '▶' }));
       const cats = h('nav', { class: 'gm-prov-tabs', role: 'tablist', 'aria-label': 'O que trocar' });
+      const subs = h('nav', { class: 'gm-prov-subs', role: 'tablist', 'aria-label': 'Subcategoria' });
       // Provador do Brechó: cena com cortinas e espelho (boneco grande) | arara com as peças nos cabides
       const el = layer('gm-creator', { role: 'dialog', 'aria-label': 'Provador do personagem' },
         h('div', { class: 'gm-prov' },
           h('header', { class: 'gm-prov-top' },
             h('div', { class: 'gm-prov-title' }, h('h2', { class: 'gm-title', text: look ? 'Provador do Brechó' : 'Quem toca essa oficina?' }), shopOn ? h('small', { class: 'gm-cr2-shop' }, 'Brechó da Esquina · ', wallet) : h('small', { class: 'gm-cr2-shop', text: 'Escolhe o visual e põe o nome no crachá' })),
             h('label', { class: 'gm-prov-badge' }, h('span', { text: 'CRACHÁ' }), nameIn)),
-          cats,
+          cats, subs,
           h('div', { class: 'gm-prov-main' },
             h('div', { class: 'gm-prov-room' },
               h('i', { class: 'gm-prov-curtain l', 'aria-hidden': 'true' }), h('i', { class: 'gm-prov-curtain r', 'aria-hidden': 'true' }),
@@ -390,24 +391,31 @@ export function createUI(root, { game, bus }) {
                 h('button', { class: 'gm-btn', onclick: () => say() }, h('span', { text: 'Agora não' })));
             } }, h('span', { text: 'Guardar' })))))));
       }
-      const CATS = [['corpo', 'Corpo'], ['cabelo', 'Cabelo'], ['rosto', 'Rosto'], ['cima', 'Blusa'], ['baixo', 'Calça'], ['pes', 'Pés'], ['cabeca', 'Cabeça'], ['acess', 'Acessórios']];
-      if (!CATS.some(([id]) => id === tab)) tab = 'corpo';
+      const CATS = [['corpo', 'Corpo', 'corpo', [['tipo', 'Tipo'], ['pele', 'Pele']]], ['cabeca', 'Cabeça', 'cabelo', [['cabelo', 'Cabelo'], ['rosto', 'Barba'], ['chapeu', 'Chapéu']]],
+        ['roupa', 'Roupa', 'cima', [['cima', 'Blusa'], ['baixo', 'Calça'], ['pes', 'Pés']]], ['acess', 'Acessórios', 'acess', [['acess', 'Acessórios']]],
+        ...(shopOn ? [['trajes', 'Trajes', 'trajes', [['trajes', 'Meus trajes']]]] : [])];
       function drawAll(pose = true) {
         drawPreview(pose);
         const scroll = opts.scrollTop;
         const bodyHairs = cur.body === 'mina' ? HAIRS_MINA : HAIRS_CARA;
         const hairs = [...bodyHairs, ...HAIRS.filter((x) => !bodyHairs.includes(x))];
         const mac = cur.roupa === 'macacao', macC = cur.roupa === 'macacao_cintura';
-        cats.replaceChildren(...CATS.map(([id, label]) => h('button', { class: 'gm-prov-tab' + (tab === id ? ' on' : ''), role: 'tab', 'aria-selected': String(tab === id), title: label, onclick: () => { tab = id; opts.scrollTop = 0; drawAll(false); } }, h('img', { src: provIcon(id), alt: '' }), h('span', { text: label }))));
+        const main = CATS.find((c) => c[0] === tab) || CATS[0];
+        if (!main[3].some(([id]) => id === sub)) sub = main[3][0][0];
+        cats.replaceChildren(...CATS.map(([id, label, icon, ss]) => h('button', { class: 'gm-prov-tab' + (tab === id ? ' on' : ''), role: 'tab', 'aria-selected': String(tab === id), title: label, onclick: () => { tab = id; sub = ss[0][0]; opts.scrollTop = 0; drawAll(false); } }, h('img', { src: provIcon(icon), alt: '' }), h('span', { text: label }))));
+        subs.replaceChildren(...(main[3].length > 1 ? main[3].map(([id, label]) => h('button', { class: 'gm-prov-sub' + (sub === id ? ' on' : ''), role: 'tab', 'aria-selected': String(sub === id), onclick: () => { sub = id; opts.scrollTop = 0; drawAll(false); } }, label)) : []));
+        subs.classList.toggle('vazio', main[3].length < 2);
         const pages = {
-          corpo: () => [
+          tipo: () => [
             section('Corpo', h('div', { class: 'gm-seg' }, ['cara', 'mina'].map((b) => h('button', { class: 'gm-seg-btn' + (cur.body === b ? ' on' : ''), 'aria-pressed': String(cur.body === b), onclick: () => {
               if (cur.body === b) return; cur.body = b;
               const list = b === 'mina' ? HAIRS_MINA : HAIRS_CARA; if (!list.includes(cur.hair)) cur.hair = list[0] === 'careca' ? 'curto' : list[0];
               drawAll();
             } }, b === 'cara' ? 'Cara' : 'Mina')))),
             section('Tipo de corpo', thumbs(BUILDS, 'build', BUILD_NAMES, (id) => ({ ...cur, build: id }), 'corpo')),
-            section('Pele', h('div', { class: 'gm-prov-paints', role: 'radiogroup', 'aria-label': 'Tom de pele' }, SKINS.map((c, k) => h('button', { class: 'gm-prov-paint big' + (cur.skin === k ? ' on' : ''), style: { background: c }, role: 'radio', 'aria-checked': String(cur.skin === k), 'aria-label': 'Tom de pele ' + (k + 1), onclick: () => { cur.skin = k; drawAll(); } })))),
+          ],
+          pele: () => [
+            section('Tom de pele', h('div', { class: 'gm-prov-paints', role: 'radiogroup', 'aria-label': 'Tom de pele' }, SKINS.map((c, k) => h('button', { class: 'gm-prov-paint big' + (cur.skin === k ? ' on' : ''), style: { background: c }, role: 'radio', 'aria-checked': String(cur.skin === k), 'aria-label': 'Tom de pele ' + (k + 1), onclick: () => { cur.skin = k; drawAll(); } })))),
           ],
           cabelo: () => [section('Cabelo', thumbs(hairs, 'hair', HAIR_NAMES, (id) => ({ ...cur, hair: id, hat: null }))), section('Cor do cabelo', swatches(HAIR_COLORS, 'hairColor', 'Cor do cabelo'))],
           rosto: () => [section('Barba e bigode', thumbs(BARBAS, 'barba', BARBA_NAMES, (id) => ({ ...cur, barba: id, hat: null })))],
@@ -419,10 +427,11 @@ export function createUI(root, { game, bus }) {
           ],
           baixo: () => [section('Calça', thumbs(CALCAS, 'calca', CALCA_NAMES, (id) => ({ ...cur, calca: id }), 'pernas')), !(mac || macC) ? section('Cor da calça', swatches(PANTS_COLORS, 'pants', 'Cor da calça')) : null],
           pes: () => [section('Nos pés', thumbs(TENIS, 'tenis', TENIS_NAMES, (id) => ({ ...cur, tenis: id }), 'pes'))],
-          cabeca: () => [section('Na cabeça', thumbs(HATS, 'hat', HAT_NAMES, (id) => ({ ...cur, hat: id }))), cur.hat ? section('Cor do chapéu', swatches(HAT_COLORS, 'hatColor', 'Cor do chapéu')) : null],
+          trajes: () => [trajes()],
+          chapeu: () => [section('Na cabeça', thumbs(HATS, 'hat', HAT_NAMES, (id) => ({ ...cur, hat: id }))), cur.hat ? section('Cor do chapéu', swatches(HAT_COLORS, 'hatColor', 'Cor do chapéu')) : null],
           acess: () => [section('Acessórios (pode marcar vários)', toggles(ACESSORIOS, ACESSORIO_NAMES, (id) => (['corrente', 'pano', 'tatuagem', 'relogio'].includes(id) ? 'tronco' : 'rosto')))],
         };
-        opts.replaceChildren(...[trajes(), ...pages[tab]()].filter(Boolean));
+        opts.replaceChildren(...(pages[sub] ? pages[sub]() : []).filter(Boolean));
         opts.scrollTop = scroll;
       }
       function finish() {
@@ -454,6 +463,9 @@ export function createUI(root, { game, bus }) {
         h('div', {}, h('i', { class: 'gm-dot', style: { background: car.color || '#888' } }), h('b', { text: car.nickname ? `“${car.nickname}”` : 'Carro' }), h('small', { text: MODEL_NAMES[car.model] || pretty(car.model) })),
         plateEl(car.plate)),
       j.complaint ? h('p', { class: 'gm-job-complaint', text: j.complaint }) : null,
+      (() => { const fa = game.faro?.(j); if (!fa || j.special) return null; // faro: lê o bolso do cliente (melhora com a fama)
+        if (!fa.nivel) return h('div', { class: 'gm-job-faro' }, h('b', { text: 'Bolso: ???' }), h('small', { text: 'seu faro melhora com a fama' }));
+        return h('div', { class: 'gm-job-faro' + (fa.trambique ? ' alerta' : '') }, h('b', { text: 'Bolso: ' + fa.bolso }), fa.teto ? h('small', { text: fa.teto }) : null, fa.trambique ? h('small', { class: 'tramb', text: 'Cheiro de trambique! Cobra adiantado.' }) : null); })(),
       h('ol', { class: 'gm-job-steps' }, STEPS.map((s, k) => h('li', { class: k < stepNow || j.stage === 'done' ? 'done' : k === stepNow ? 'now' : '' }, h('i', { html: k < stepNow || j.stage === 'done' ? ICON.check : String(k + 1) }), h('span', { text: s })))),
       j.price ? h('div', { class: 'gm-job-price' }, 'Orçamento: ', h('b', { text: money(j.price) })) : null,
     );

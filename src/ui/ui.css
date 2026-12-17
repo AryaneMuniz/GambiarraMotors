@@ -751,3 +751,23 @@ body.gm-bigtext .gm-toast, body.gm-bigtext .cz-hint, body.gm-bigtext .gm-shop-de
 .gm-prov-slot > span { font: 800 12px var(--f-text); }
 .gm-prov-slot-btns { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; }
 .gm-root .gm-prov .gm-btn.mini { min-height: 28px; padding: 2px 10px; font-size: 13px; box-shadow: 0 2px 0 var(--ink); }
+
+/* faro do mecânico na ordem de serviço */
+.gm-job-faro { display: flex; flex-direction: column; gap: 1px; margin: 6px 0; padding: 4px 8px; border: 2px dashed rgba(244,239,230,.45); border-radius: 6px; font: 600 12px var(--f-text); }
+.gm-job-faro b { color: var(--amarelo); font-weight: 800; }
+.gm-job-faro small { opacity: .85; }
+.gm-job-faro.alerta { border-color: #ff7a5a; } .gm-job-faro .tramb { color: #ff9a7a; opacity: 1; font-weight: 800; }
+
+/* categorias (em cima, grandes) + subcategorias (fileira de baixo), estilo The Sims */
+.gm-prov-tabs { justify-content: center; }
+.gm-prov-tab { flex: 0 1 120px; border-radius: 14px; }
+.gm-prov-tab img { width: 34px; height: 34px; }
+.gm-prov-tab span { font-size: 13px; }
+.gm-prov-subs { display: flex; justify-content: center; gap: 6px; padding: 6px 12px; background: #2f1e12; border-bottom: 3px solid var(--ink); }
+.gm-prov-subs.vazio { display: none; }
+.gm-prov-sub { padding: 4px 16px; border: 3px solid var(--ink); border-radius: 999px; background: #5b3a22; color: var(--cal); font: 800 13px var(--f-text); box-shadow: 0 2px 0 var(--ink); cursor: pointer; }
+.gm-root .gm-prov .gm-prov-sub { color: var(--cal); }
+.gm-root .gm-prov .gm-prov-sub.on { background: var(--amarelo); color: var(--ink); transform: translateY(-2px); box-shadow: 0 4px 0 var(--ink); }
+@media (max-height: 640px) { .gm-prov-subs { padding: 4px 10px; } .gm-prov-sub { padding: 2px 12px; font-size: 12px; } .gm-prov-tab img { width: 24px; height: 24px; } }
+.gm-root .gm-prov .gm-prov-sub { display: inline-flex; align-items: center; justify-content: center; min-height: 32px; min-width: 92px; padding: 4px 16px; line-height: 1; font: 800 14px var(--f-text); white-space: nowrap; }
+@media (max-height: 640px) { .gm-root .gm-prov .gm-prov-sub { min-height: 26px; font-size: 13px; } }
