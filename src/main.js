@@ -2,6 +2,7 @@
 import { bus } from './core/bus.js';
 import { createGame } from './logic/game.js';
 import { FAULTS } from './data/faults.js';
+import { DECOR_PIECES, PIECE_BY_ID, GUARDADO, owns, placement, freeSlotsFor } from './data/decor.js';
 import { createGarage } from './scene/ambiente.js';
 import * as MG from './minigames/index.js';
 const { runMinigame } = MG;
@@ -32,7 +33,7 @@ ui.showLoading(0.15);
 const syncState = () => bus.emit('state:changed', { state: game.state });
 bus.on('settings:changed', syncState);
 // loja de melhorias: prévia do item selecionado na oficina (só vale de verdade depois de comprar)
-bus.on('shop:preview', (up) => garage.setUpgrades(up || game.state.upgrades));
+bus.on('shop:preview', (up) => garage.setUpgrades(up || game.state.upgrades, game.state.decor));
 syncState();
 const loadStart = performance.now();
 const garage = await createGarage(canvas, { gfx: game.state.settings.gfx });
@@ -104,7 +105,7 @@ async function playJob(job) {
       const c = await me(can.reason, [{ id: 'loja', label: 'Comprar a ferramenta' }, { id: 'dispensar', label: 'Indicar outra oficina' }], 'pensando');
       if (c === 'dispensar') { await say(job, 'Tranquilo, valeu pela sinceridade!', null, 'feliz'); return leave(); }
       await ui.showShop('melhorias');
-      garage.setUpgrades(game.state.upgrades);
+      garage.setUpgrades(game.state.upgrades, game.state.decor);
     }
   }
 
@@ -124,7 +125,7 @@ async function playJob(job) {
       const c = await me(can.reason || 'Falta coisa aqui…', [{ id: 'loja', label: tool ? 'Comprar a ferramenta' : 'Comprar na autopeças' }, { id: 'desistir', label: 'Desistir do serviço' }], 'pensando');
       if (c === 'desistir') { await say(job, 'Poxa… vou procurar outra oficina então.', null, 'bravo'); return leave(); }
       await ui.showShop(tool ? 'melhorias' : 'pecas');
-      garage.setUpgrades(game.state.upgrades);
+      garage.setUpgrades(game.state.upgrades, game.state.decor);
     }
     await garage.goTo(station(faultId));
     if (station(faultId) === 'capo') await garage.openHood();
@@ -150,13 +151,40 @@ async function playJob(job) {
   game.save();
 }
 
+// modo Decorar: escolhe uma peça e toca num espaço livre onde ela cabe (piscando na oficina), ou escolhe pela lista
+async function decorate() {
+  await garage.goTo('porta');
+  for (;;) {
+    const up = game.state.upgrades, dec = game.state.decor || {};
+    const mine = DECOR_PIECES.filter(p => owns(up, p));
+    const pid = await me('O que você quer mudar de lugar?', [...mine.map(p => ({ id: p.id, label: p.name + (dec[p.id] === GUARDADO ? ' (guardado)' : '') })), { id: 'pronto', label: 'Pronto, ficou bonito' }]);
+    if (!pid || pid === 'pronto') break;
+    const piece = PIECE_BY_ID[pid];
+    const cur = Object.entries(placement(up, dec)).find(([, p]) => p === pid)?.[0] || null;
+    const slots = freeSlotsFor(pid, up, dec);
+    garage.showSlots(slots.map(s => s.id), cur);
+    const others = slots.filter(s => s.id !== cur);
+    const choices = [...others.map(s => ({ id: s.id, label: s.label })), ...(cur ? [{ id: GUARDADO, label: 'Guardar no depósito' }] : []), { id: 'voltar', label: 'Voltar' }];
+    const text = others.length ? `Onde vai ${piece.art} ${piece.name.toLowerCase()}? Toca num espaço piscando.` : 'Não tem outro espaço livre onde isso caiba. Tira alguma coisa do lugar primeiro.';
+    let off = () => {};
+    const tapped = new Promise((r) => { off = garage.onSlotPick((id) => (id === cur ? null : r(id))); });
+    const pick = await Promise.race([me(text, choices), tapped]);
+    off(); garage.showSlots(null);
+    if (pick && pick !== 'voltar' && pick !== cur) {
+      const res = game.placeDecor(pid, pick);
+      if (res.ok) { garage.setUpgrades(up, game.state.decor); bus.emit('sfx', { name: 'clique' }); }
+    }
+  }
+  game.save();
+}
+
 async function playDay() {
   game.startDay(); game.save();
   if (game.state.newFaults?.length) {
     ui.toast?.(`A fama tá crescendo! Agora chega: ${game.state.newFaults.join(', ')}.`, 'ok');
     game.state.newFaults = [];
   }
-  garage.setUpgrades(game.state.upgrades);
+  garage.setUpgrades(game.state.upgrades, game.state.decor);
   ui.showHUD(game.state);
   bus.emit('sfx', { name: 'porta' });
   let job;
@@ -166,10 +194,11 @@ async function playDay() {
   await ui.showDaySummary(sum);
   game.save(); await ui.showSaving();
   for (;;) {
-    const c = await me('Fim do expediente. E agora?', [{ id: 'pecas', label: 'Comprar peças' }, { id: 'melhorias', label: 'Melhorar a oficina' }, { id: 'dormir', label: 'Fechar a porta e ir pra casa' }]);
+    const c = await me('Fim do expediente. E agora?', [{ id: 'pecas', label: 'Comprar peças' }, { id: 'melhorias', label: 'Melhorar a oficina' }, ...(DECOR_PIECES.some(p => p.upgrade && owns(game.state.upgrades, p)) ? [{ id: 'decorar', label: 'Arrumar a decoração' }] : []), { id: 'dormir', label: 'Fechar a porta e ir pra casa' }]);
     if (c === 'dormir' || c == null) break;
+    if (c === 'decorar') { await decorate(); continue; }
     await ui.showShop(c);
-    garage.setUpgrades(game.state.upgrades);
+    garage.setUpgrades(game.state.upgrades, game.state.decor);
   }
   game.save(); await ui.showSaving();
 }

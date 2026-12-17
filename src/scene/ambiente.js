@@ -6,7 +6,7 @@ import { pixelSprite } from '../ui/pixel.js';
 import { carSprite, carShadow, engineBaySprite } from './carros-pixel.js';
 import { engineTop } from './carros34.js';
 import { carSpriteSDF, carShadowSDF, SW as CSW, SH as CSH, PARK } from './carros-sdf.js';
-import { drawOficinaPixel, lampSprite, glowSprite, GW, GH, GH2 } from './oficina-pixel.js';
+import { drawOficinaPixel, lampSprite, glowSprite, slotRect, GW, GH, GH2 } from './oficina-pixel.js';
 
 const W = 1280, H = 720;
 const VP = { x: 640, y: 330 };
@@ -658,6 +658,7 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
     let hood = 0, hoodTarget = 0, hoodResolve = null;
   let customer = null; // { cv, blink, look, x }
   let carRightFrac = 0.8, carFrames = [], carFramesToken = null, carBox = [0.25, 0.3, 0.8, 0.85]; // limites do carro dentro do desenho (frações)
+  let decor = {}, slotMarks = null, slotCb = null; // modo Decorar: espaços piscando e clique neles
   let pickCb = null; let view = { k: 1, ox: 0, oy: 0 }; let safeFn = null;
   const motes = Array.from({ length: gfx === 'low' ? 25 : 70 }, (_, i) => ({ x: Math.random(), y: Math.random(), s: Math.random() }));
 
@@ -665,7 +666,7 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
     const rng = makeRng(7);
     const b = bg.getContext('2d');
     b.clearRect(0, 0, W, H);
-    if (pixelOn) { const pc = drawOficinaPixel(upgrades); if (bg.height !== GH2 * 3) bg.height = GH2 * 3; b.imageSmoothingEnabled = false; b.drawImage(pc, 0, 0, GW * 3, GH2 * 3); b.imageSmoothingEnabled = true; return; }
+    if (pixelOn) { const pc = drawOficinaPixel(upgrades, decor); if (bg.height !== GH2 * 3) bg.height = GH2 * 3; b.imageSmoothingEnabled = false; b.drawImage(pc, 0, 0, GW * 3, GH2 * 3); b.imageSmoothingEnabled = true; return; }
     drawRoom(b, rng, upgrades);
     drawOutside(b, rng);
     drawProps(b, rng, upgrades);
@@ -821,6 +822,13 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
       ctx.drawImage(eyes, x, y - bob, sw, shh);
       ctx.imageSmoothingEnabled = true;
     }
+    if (slotMarks) { // modo Decorar: espaços livres onde a peça cabe piscam em amarelo (o atual fica verde)
+      ctx.setTransform(view.k, 0, 0, view.k, view.ox, view.oy);
+      const a = 0.55 + 0.45 * Math.sin(time * 6);
+      for (const m of slotMarks) { const [x0, y0, x1, y1] = m.r, c = m.cur ? '120,220,120' : '255,214,64';
+        ctx.fillStyle = `rgba(${c},${0.18 * a})`; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+        ctx.setLineDash([9, 6]); ctx.lineDashOffset = -time * 20; ctx.lineWidth = 3; ctx.strokeStyle = `rgba(${c},${0.5 + 0.5 * a})`; ctx.strokeRect(x0, y0, x1 - x0, y1 - y0); ctx.setLineDash([]); }
+    }
   }
   function custTarget() { return car && car.rightX ? Math.max(780, Math.min(1040, car.rightX + 70)) : CUST_X; }
   let pixelOn = true;
@@ -886,9 +894,14 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
     if ((hoodTarget === 1 && hood >= 1) || (hoodTarget === 0 && hood <= 0)) { hood = hoodTarget; const r = hoodResolve; hoodResolve = null; r && r(); }
   }
   canvas.addEventListener('pointerdown', (ev) => {
-    if (!pickCb) return;
+    if (!pickCb && !(slotCb && slotMarks)) return;
     const r = canvas.getBoundingClientRect(), px = (ev.clientX - r.left) * canvas.width / r.width, py = (ev.clientY - r.top) * canvas.height / r.height;
     const x = (px - view.ox) / view.k, y = (py - view.oy) / view.k;
+    if (slotCb && slotMarks) { // menor retângulo que contém o toque (os ganchos e a bancada ficam dentro de áreas maiores)
+      const hit = slotMarks.filter(m => x >= m.r[0] - 6 && x <= m.r[2] + 6 && y >= m.r[1] - 6 && y <= m.r[3] + 6).sort((a, b) => (a.r[2] - a.r[0]) * (a.r[3] - a.r[1]) - (b.r[2] - b.r[0]) * (b.r[3] - b.r[1]))[0];
+      if (hit) { slotCb(hit.id); return; }
+    }
+    if (!pickCb) return;
     let name = null;
     if (car?.box && x > car.box[0] && x < car.box[2] && y > car.box[1] && y < car.box[3]) name = y < car.box[1] + (car.box[3] - car.box[1]) * 0.6 ? 'capo' : 'roda';
     else for (const [n, x0, y0, x1, y1] of HOTSPOTS) if (x > x0 && x < x1 && y > y0 && y < y1) { name = n; break; }
@@ -901,7 +914,11 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
     update(dt) { time += dt; dtLast = dt; tickHood(dt); },
     render,
     resize(w, h) { const r = gfx === 'low' ? 0.6 : Math.min(devicePixelRatio || 1, 1.5); canvas.width = Math.round(w * r); canvas.height = Math.round(h * r); },
-    setUpgrades(u) { upgrades = { ...(u || {}) }; buildBg(); },
+    setUpgrades(u, d) { upgrades = { ...(u || {}) }; if (d) decor = { ...d }; buildBg(); },
+    setDecor(d) { decor = { ...(d || {}) }; buildBg(); },
+    // modo Decorar: ids = espaços que piscam (null apaga); cur = onde a peça está agora
+    showSlots(ids, cur) { slotMarks = ids ? ids.map(id => ({ id, cur: id === cur, r: slotRect(id) })).filter(m => m.r) : null; },
+    onSlotPick(cb) { slotCb = cb; return () => { if (slotCb === cb) slotCb = null; }; },
     carArrive(c) { hood = hoodTarget = 0; buildCar(c); return new Promise((resolve) => { car = { t: 0, dur: 2.6, state: 'in', resolve, smoke: c.smoke || null, shaking: false, color: c.color || '#5aa0c8' }; }); },
     carLeave() { if (!car) return Promise.resolve(); hood = hoodTarget = 0; return new Promise((resolve) => { car.state = 'out'; car.t = 0; car.dur = 2.2; car.resolve = resolve; }); },
     setCarState(st) { if (car) { car.smoke = st?.smoke || null; car.shaking = !!st?.shaking; } },

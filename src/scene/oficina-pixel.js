@@ -2,6 +2,7 @@
 // 1 pixel da grade = 3 unidades da cena 1280x720 (mesmo tamanho do pixel do personagem).
 // Traço igual ao do personagem: contorno escuro colorido, cores chapadas com 2-3 tons, luz da esquerda.
 import { makeRng } from '../core/rng.js';
+import { placement, SLOT_BY_ID, PIECE_BY_ID } from '../data/decor.js';
 
 export const GW = 427, GH = 240, U = 3;
 export const GH2 = GH + 70; // chão a mais embaixo (a tela pode mostrar abaixo da cena sem esticar/borrar)
@@ -300,9 +301,94 @@ function tire(L, cx, cy, rx, ry, th, top = true) {
   });
 }
 
-function props(P, rng, up) {
+// ---- decoração que muda de lugar: cada peça é desenhada no espaço que o jogador escolheu (régua da sala) ----
+// (X, Z) = centro da peça no chão/tampo; s = o espaço (data/decor.js)
+const DECOR_DRAW = {
+  radio(L, X, Z, s, up) {
+    const rc = up.radio ? '#d9622b' : '#8c5a3c';
+    const f = box3d(L, X - 0.19, X + 0.19, 0.95, 1.17, Z - 0.1, Z + 0.1, rc);
+    const cy = (f.y0 + f.y1) / 2; L.ellipse(f.x0 + 4, cy, 2.6, 2.6, (x, y) => ((x + y) % 2 ? '#2b1f19' : '#5a4a42'));
+    L.rect(f.x1 - 7, f.y0 + 2, f.x1 - 2, f.y0 + 4, '#f1d9a8'); L.set(f.x1 - 5, f.y0 + 3, '#c7453b');
+    L.line(f.x0 + 1, f.y0, f.x0 + 3, f.y0 - 3, '#3a2418'); L.line(f.x0 + 3, f.y0 - 3, f.x1 - 3, f.y0 - 3, '#3a2418'); L.line(f.x1 - 3, f.y0 - 3, f.x1 - 1, f.y0, '#3a2418');
+    L.line(f.x1 - 1, f.y0 - 1, f.x1 + 5, f.y0 - 16, '#c3c9cb');
+  },
+  comigo(L, X, Z) {
+      const c = cyl3d(L, X, Z, 0.07, 0.95, 1.06, '#d9622b', { label: '#f1c43c', topCol: '#5a3a24' });
+      for (const [a, len] of [[-2.4, 1.6], [-1.9, 2.1], [-1.4, 2.0], [-0.9, 1.7], [-2.9, 1.3], [-0.5, 1.2]]) {
+        const tx = c.cx + Math.cos(a) * c.rx * len, ty = c.ct + Math.sin(a) * c.rx * len * 1.4; L.line(c.cx, c.ct, tx, ty, '#2f6b3a');
+        L.ellipse(tx, ty, 2.2, 1.6, (x, y) => ((x * 7 + y * 3) % 5 === 0 ? '#e8f4d8' : (x + y) % 2 ? '#5fae5a' : '#3f8f45')); }
+  },
+  espada(L, X, Z) {
+      const c = cyl3d(L, X, Z, 0.16, 0, 0.3, '#b5603a', { topCol: '#4a3426' });
+      const k = ROOM.PPM * sOf(Z);
+      //            dx    alt(m) incl  larg  fundo
+      const leaves = [[-0.5, 0.62, -0.10, 5, 1], [0.45, 0.66, 0.09, 5, 1], [0.1, 0.8, 0.02, 6, 0], [-0.22, 0.72, -0.05, 6, 0], [0.32, 0.58, 0.12, 5, 0], [-0.55, 0.5, -0.17, 5, 0], [0.0, 0.55, -0.01, 6, 0]];
+      leaves.forEach(([dx, h, lean, W, back], s) => {
+        const bx = c.cx + dx * c.rx, by = c.ct + 1, hp = Math.round(h * k);
+        for (let t = 0; t <= hp; t++) { const f = t / hp, prof = f < 0.12 ? 0.65 + 3 * f : f < 0.62 ? 1 : Math.max(0, (1 - f) / 0.38);
+          const w = Math.max(1, Math.round(W * prof)), xc = bx + lean * t + Math.sin(f * 2.4 + s) * 0.6, x0 = Math.round(xc - w / 2), y = Math.round(by - t);
+          for (let q = 0; q < w; q++) { const edge = w >= 3 && (q === 0 || q === w - 1);
+            const band = Math.sin(t * 0.85 + q * 0.9 + s * 1.7) + Math.sin(t * 0.37 + s) * 0.5;
+            let col = edge ? '#d6c24a' : band > 0.75 ? '#9dbb82' : band > -0.2 ? '#3f7a42' : '#2c5a33';
+            if (back) col = sh(col, -0.18); L.set(x0 + q, y, col); }
+          if (f > 0.97) L.set(Math.round(xc), y - 1, '#6b5a2a'); } // pontinha seca
+      });
+  },
+  samambaia(L, X, Z) {
+      const [hx, hy] = proj(X, 3.37, Z), c = cyl3d(L, X, Z, 0.17, 2.1, 2.32, '#5a3c28', { topCol: '#3d2a1c' });
+      for (let y = Math.round(c.ct) + 1; y < c.cb; y++) for (let x = Math.round(c.cx - c.rx) + 1; x < c.cx + c.rx; x++) if ((x * 5 + y * 3) % 7 === 0) L.set(x, y, '#7a5638'); // fibra do xaxim
+      L.line(hx, hy, c.cx - c.rx + 1, c.ct, '#3a2418'); L.line(hx, hy, c.cx + c.rx - 1, c.ct, '#3a2418'); L.line(hx, hy, c.cx, c.ct - 1, '#3a2418');
+      const rnd = (n) => { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); };
+      const greens = ['#2f6f38', '#3f8a42', '#56a74b', '#6cbf55'];
+      const frond = (i, ang, up, len) => { // ráquis curvando pra baixo, com folhinhas dos dois lados que encurtam até a ponta
+        let px = c.cx + Math.cos(ang) * c.rx * 0.7, py = c.ct - 1, vx = Math.cos(ang) * 0.9, vy = -up;
+        for (let t = 0; t < len; t++) { const f = t / len; vy += 0.09; const m = Math.hypot(vx, vy); px += vx / m; py += vy / m;
+          const nx = -vy / m, ny = vx / m, pl = Math.round((1 - f) * 3.2 + 0.6), g = greens[Math.min(3, (i + (f > 0.5 ? 1 : 0) + (rnd(i * 7 + t) > 0.7 ? 1 : 0)) % 4)];
+          L.set(Math.round(px), Math.round(py), '#2a5a2f');
+          if (t % 2 === 0) for (let q = 1; q <= pl; q++) { L.set(Math.round(px + nx * q), Math.round(py + ny * q + q * 0.3), g); L.set(Math.round(px - nx * q), Math.round(py - ny * q + q * 0.3), g); } }
+      };
+      for (let i = 0; i < 8; i++) frond(i, Math.PI * (0.25 + 0.5 * rnd(i + 1)), 0.8 + rnd(i + 9) * 0.4, 8 + Math.round(rnd(i + 3) * 5)); // tufo de cima
+      for (let i = 0; i < 22; i++) { const side = i % 2 ? 1 : -1, a = side > 0 ? Math.PI * (0.02 + 0.3 * rnd(i + 20)) : Math.PI * (0.68 + 0.3 * rnd(i + 20));
+        frond(i + 8, a, 0.4 + rnd(i + 40) * 0.6, 20 + Math.round(rnd(i + 60) * 16)); } // folhas compridas caindo pros lados
+      for (let i = 0; i < 6; i++) frond(i + 30, Math.PI * (0.4 + 0.2 * rnd(i + 80)), 0.2, 16 + Math.round(rnd(i + 90) * 10)); // caindo na frente do vaso
+  },
+  sofa(L, X, Z, s) {
+    const sc = '#3f9b5a', X1 = s.X, X0 = X1 - 0.86, Z0 = s.Z - 1, Z1 = s.Z + 1;
+    box3d(L, X1 - 0.2, X1, 0.42, 0.78, Z0, Z1, sh(sc, -0.12), { side: sh(sc, -0.05) });                 // encosto
+    box3d(L, X0, X1 - 0.08, 0.4, 0.62, Z1 - 0.17, Z1, sh(sc, -0.06));                                      // braço do fundo
+    box3d(L, X0, X1, 0, 0.42, Z0, Z1, sc, { side: sh(sc, -0.08), top: sh(sc, 0.14) });                // assento
+    const [mx0, my] = proj(X0 + 0.15, 0.42, (Z0 + Z1) / 2), [mx1] = proj(X1 - 0.2, 0.42, (Z0 + Z1) / 2); L.line(mx0, my, mx1, my, sh(sc, -0.2)); // divisão das almofadas
+    box3d(L, X1 - 0.43, X1 - 0.23, 0.42, 0.66, Z0 + 0.75, Z0 + 1.05, '#f1c43c');                                             // almofadinha
+    box3d(L, X0, X1 - 0.08, 0.4, 0.62, Z0, Z0 + 0.17, sh(sc, -0.06));                                      // braço da frente
+  },
+};
+// centro da peça dentro do espaço: no chão ela encosta na parede do espaço
+function pieceCenter(slot, piece) {
+  if (slot.kind === 'chao') return [slot.wall === 'dir' ? slot.X - piece.deep / 2 - 0.02 : slot.X + piece.deep / 2 + 0.02, slot.Z];
+  return [slot.X, slot.Z];
+}
+function drawSlot(P, place, sid, up) {
+  const pid = place[sid], slot = SLOT_BY_ID[sid], piece = PIECE_BY_ID[pid];
+  if (!pid || !slot || !piece || !DECOR_DRAW[pid]) return;
+  const [X, Z] = pieceCenter(slot, piece);
+  obj(P, (L) => DECOR_DRAW[pid](L, X, Z, slot, up));
+}
+/** Retângulo (na cena 1280x720) de um espaço de decoração, pra piscar no modo Decorar. */
+export function slotRect(sid) {
+  const s = SLOT_BY_ID[sid]; if (!s) return null;
+  let X0, X1, Y0, Y1;
+  if (s.kind === 'chao') { X0 = s.wall === 'dir' ? s.X - s.deep : s.X; X1 = s.wall === 'dir' ? s.X : s.X + s.deep; Y0 = 0; Y1 = Math.min(s.h, 1.0); }
+  else if (s.kind === 'bancada') { X0 = s.X - s.along / 2; X1 = s.X + s.along / 2; Y0 = 0.95; Y1 = 0.95 + 0.3; }
+  else { X0 = s.X - s.along / 2; X1 = s.X + s.along / 2; Y0 = 2.0; Y1 = 2.5; }
+  const Zs = s.kind === 'chao' ? [s.Z - s.along / 2, s.Z + s.along / 2] : [s.Z - s.deep / 2, s.Z + s.deep / 2];
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const X of [X0, X1]) for (const Y of [Y0, Y1]) for (const Z of Zs) { const [x, y] = proj(X, Y, Z); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  return [x0 * 3, y0 * 3, x1 * 3, y1 * 3];
+}
+
+function props(P, rng, up, place) {
   // correntes penduradas do teto
-  for (const [x, len] of [[100, 87], [333, 67], [337, 50]]) for (let y = 0; y < len; y++) { const k = y % 4; if (k === 3) continue; P.set(x, y, k === 0 ? '#5a6266' : '#8a9296'); if (k === 1) { P.set(x - 1, y, '#3a4144'); P.set(x + 1, y, '#3a4144'); } }
+  for (const [x, len] of [[100, 87], [333, 67], [337, 50]]) if (!(x === 100 && place.teto_canto)) for (let y = 0; y < len; y++) { const k = y % 4; if (k === 3) continue; P.set(x, y, k === 0 ? '#5a6266' : '#8a9296'); if (k === 1) { P.set(x - 1, y, '#3a4144'); P.set(x + 1, y, '#3a4144'); } }
 
   // mural pintado (melhoria) na parede esquerda
   if (up.mural) obj(P, (L) => {
@@ -370,15 +456,8 @@ function props(P, rng, up) {
     for (let k = 0; k < n; k++) { const y = Math.round(f.y0 + 2 + k * h); L.rect(f.x0 + 1, y, f.x1 - 1, y, sh(C.red, 0.14)); L.rect(f.x0 + 1, Math.round(y + h - 1), f.x1 - 1, Math.round(y + h - 1), sh(C.red, -0.35)); const mx = (f.x0 + f.x1) >> 1; L.rect(mx - 5, Math.round(y + h / 2) - 1, mx + 5, Math.round(y + h / 2), '#d9dcdc'); }
     box3d(L, -3.0, -1.65, 0.88, 0.95, 5.35, 6, '#7a4a2e', { side: '#5f3a24', top: '#8f5a38' }); // tampo de madeira
   });
-  // rádio de pilha em cima da bancada
-  obj(P, (L) => {
-    const rc = up.radio ? '#d9622b' : '#8c5a3c';
-    const f = box3d(L, -2.8, -2.42, 0.95, 1.17, 5.55, 5.75, rc);
-    const cy = (f.y0 + f.y1) / 2; L.ellipse(f.x0 + 4, cy, 2.6, 2.6, (x, y) => ((x + y) % 2 ? '#2b1f19' : '#5a4a42'));
-    L.rect(f.x1 - 7, f.y0 + 2, f.x1 - 2, f.y0 + 4, '#f1d9a8'); L.set(f.x1 - 5, f.y0 + 3, '#c7453b');
-    L.line(f.x0 + 1, f.y0, f.x0 + 3, f.y0 - 3, '#3a2418'); L.line(f.x0 + 3, f.y0 - 3, f.x1 - 3, f.y0 - 3, '#3a2418'); L.line(f.x1 - 3, f.y0 - 3, f.x1 - 1, f.y0, '#3a2418');
-    L.line(f.x1 - 1, f.y0 - 1, f.x1 + 5, f.y0 - 16, '#c3c9cb');
-  });
+  // em cima da bancada: rádio e vasinho, cada um no espaço escolhido
+  drawSlot(P, place, 'bancada_1', up); drawSlot(P, place, 'bancada_2', up);
   // garrafa térmica e copinho
   obj(P, (L) => { cyl3d(L, -2.18, 5.7, 0.07, 0.95, 1.27, '#c7453b', { label: '#f4efe6', topCol: '#f4efe6' }); cyl3d(L, -2.33, 5.62, 0.045, 0.95, 1.04, '#f4efe6', { topCol: '#6b3c1e' }); });
 
@@ -424,34 +503,6 @@ function props(P, rng, up) {
     cyl3d(L, 2.92, 1.6, 0.04, 0.85, 1.0, '#3f9b5a'); cyl3d(L, 2.92, 2.6, 0.05, 0.85, 1.05, '#c7453b', { label: '#f4efe6' });
   });
 
-  // plantas (melhoria)
-  if (up.plantas) { // plantas brasileiras: comigo-ninguém-pode na bancada, espada-de-são-jorge na lata de tinta, samambaia pendurada
-    obj(P, (L) => { // comigo-ninguém-pode (vasinho na bancada)
-      const c = cyl3d(L, -1.83, 5.72, 0.07, 0.95, 1.06, '#d9622b', { label: '#f1c43c', topCol: '#5a3a24' });
-      for (const [a, len] of [[-2.4, 1.6], [-1.9, 2.1], [-1.4, 2.0], [-0.9, 1.7], [-2.9, 1.3], [-0.5, 1.2]]) {
-        const tx = c.cx + Math.cos(a) * c.rx * len, ty = c.ct + Math.sin(a) * c.rx * len * 1.4; L.line(c.cx, c.ct, tx, ty, '#2f6b3a');
-        L.ellipse(tx, ty, 2.2, 1.6, (x, y) => ((x * 7 + y * 3) % 5 === 0 ? '#e8f4d8' : (x + y) % 2 ? '#5fae5a' : '#3f8f45')); }
-    });
-    obj(P, (L) => { // samambaia cheia num vaso de xaxim pendurado no teto, mais pro meio (por cima da vaga, acima da altura do carro)
-      const X = -1.15, Z = 1.9, [hx, hy] = proj(X, 3.37, Z), c = cyl3d(L, X, Z, 0.17, 2.1, 2.32, '#5a3c28', { topCol: '#3d2a1c' });
-      for (let y = Math.round(c.ct) + 1; y < c.cb; y++) for (let x = Math.round(c.cx - c.rx) + 1; x < c.cx + c.rx; x++) if ((x * 5 + y * 3) % 7 === 0) L.set(x, y, '#7a5638'); // fibra do xaxim
-      L.line(hx, hy, c.cx - c.rx + 1, c.ct, '#3a2418'); L.line(hx, hy, c.cx + c.rx - 1, c.ct, '#3a2418'); L.line(hx, hy, c.cx, c.ct - 1, '#3a2418');
-      const rnd = (n) => { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); };
-      const greens = ['#2f6f38', '#3f8a42', '#56a74b', '#6cbf55'];
-      const frond = (i, ang, up, len) => { // ráquis curvando pra baixo, com folhinhas dos dois lados que encurtam até a ponta
-        let px = c.cx + Math.cos(ang) * c.rx * 0.7, py = c.ct - 1, vx = Math.cos(ang) * 0.9, vy = -up;
-        for (let t = 0; t < len; t++) { const f = t / len; vy += 0.09; const m = Math.hypot(vx, vy); px += vx / m; py += vy / m;
-          const nx = -vy / m, ny = vx / m, pl = Math.round((1 - f) * 3.2 + 0.6), g = greens[Math.min(3, (i + (f > 0.5 ? 1 : 0) + (rnd(i * 7 + t) > 0.7 ? 1 : 0)) % 4)];
-          L.set(Math.round(px), Math.round(py), '#2a5a2f');
-          if (t % 2 === 0) for (let q = 1; q <= pl; q++) { L.set(Math.round(px + nx * q), Math.round(py + ny * q + q * 0.3), g); L.set(Math.round(px - nx * q), Math.round(py - ny * q + q * 0.3), g); } }
-      };
-      for (let i = 0; i < 8; i++) frond(i, Math.PI * (0.25 + 0.5 * rnd(i + 1)), 0.8 + rnd(i + 9) * 0.4, 8 + Math.round(rnd(i + 3) * 5)); // tufo de cima
-      for (let i = 0; i < 22; i++) { const side = i % 2 ? 1 : -1, a = side > 0 ? Math.PI * (0.02 + 0.3 * rnd(i + 20)) : Math.PI * (0.68 + 0.3 * rnd(i + 20));
-        frond(i + 8, a, 0.4 + rnd(i + 40) * 0.6, 20 + Math.round(rnd(i + 60) * 16)); } // folhas compridas caindo pros lados
-      for (let i = 0; i < 6; i++) frond(i + 30, Math.PI * (0.4 + 0.2 * rnd(i + 80)), 0.2, 16 + Math.round(rnd(i + 90) * 10)); // caindo na frente do vaso
-    });
-  }
-
   // ---- melhorias que ainda não tinham desenho ----
   if (up.elevador) obj(P, (L) => { // elevador de plataforma no chão da vaga (2 x 3 m)
     const Q = [proj(-1.0, 0, 4.0), proj(1.0, 0, 4.0), proj(1.0, 0, 1.0), proj(-1.0, 0, 1.0)];
@@ -480,14 +531,15 @@ function props(P, rng, up) {
   }
   // pilha de pneus no canto
   // banquinho (some quando tem sofá no lugar)
-  if (!up.sofa) obj(P, (L) => { // banquinho de bar (65 cm), canto da frente à direita
+  if (!place.chao_janela) obj(P, (L) => { // banquinho de bar (65 cm), canto da frente à direita
     const X = 2.25, Z = 1.5, r = 0.2, h = 0.65;
     for (const [dx, dz] of [[-0.15, -0.12], [0.15, -0.12], [-0.12, 0.13], [0.12, 0.13]]) { const [ax, ay] = proj(X + dx * 0.7, h, Z + dz * 0.7), [bx, by] = proj(X + dx, 0, Z + dz); L.line(ax, ay, bx, by, '#3b2f2a', 2); }
     const [rx0, ry] = proj(X - 0.16, 0.3, Z), [rx1] = proj(X + 0.16, 0.3, Z); L.line(rx0, ry, rx1, ry, '#4b3f3a');
     cyl3d(L, X, Z, r, h - 0.06, h, '#4a3a33', { topCol: '#6c5a52' });
   });
   // balde azul e galão vermelho
-  obj(P, (L) => { const c = cyl3d(L, -2.74, 4.05, 0.15, 0, 0.3, '#4f8fa6', { topCol: '#2e5a6a' }); L.line(c.cx - c.rx, c.ct, c.cx - c.rx + 2, c.ct - 6, '#3a2418'); L.line(c.cx - c.rx + 2, c.ct - 6, c.cx + c.rx - 2, c.ct - 6, '#3a2418'); L.line(c.cx + c.rx - 2, c.ct - 6, c.cx + c.rx, c.ct, '#3a2418'); }); // balde 30 cm
+  obj(P, (L) => { const c = cyl3d(L, -2.74, 4.95, 0.15, 0, 0.3, '#4f8fa6', { topCol: '#2e5a6a' }); L.line(c.cx - c.rx, c.ct, c.cx - c.rx + 2, c.ct - 6, '#3a2418'); L.line(c.cx - c.rx + 2, c.ct - 6, c.cx + c.rx - 2, c.ct - 6, '#3a2418'); L.line(c.cx + c.rx - 2, c.ct - 6, c.cx + c.rx, c.ct, '#3a2418'); }); // balde 30 cm
+  drawSlot(P, place, 'chao_esq', up); // parede da esquerda, entre o balde (fundo) e o galão (frente)
   obj(P, (L) => { const f = box3d(L, -2.95, -2.65, 0, 0.4, 3.0, 3.17, '#c7453b'); L.rect(f.x0 + 2, f.y0 + 3, f.x1 - 2, f.y0 + 4, sh('#c7453b', -0.25)); L.rect(f.x1 - 5, f.y0 - 3, f.x1 - 2, f.y0 - 1, '#f1c43c'); L.rect(f.x0 + 1, f.y0 - 2, f.x0 + 3, f.y0 - 1, '#3a2418'); }); // galão 40 cm
   // pilha de pneus: base inteira no chão, na frente da linha da parede (desenhada depois do galão, que fica mais pro fundo)
   obj(P, (L) => { // pilha de pneus (65 cm de diâmetro, 22 cm cada) no canto da frente à esquerda
@@ -495,33 +547,10 @@ function props(P, rng, up) {
     for (let i = 0; i < n; i++) { const yb = i * t, yt = yb + t; const [cx, cy] = proj(X, yt, Z), rx = r * ROOM.PPM * sOf(Z), ry = Math.max(2, (proj(X, yt, Z - r)[1] - proj(X, yt, Z + r)[1]) / 2), th = proj(X, yb, Z)[1] - cy; tire(L, cx, cy, rx, ry, th, i === n - 1); }
   });
 
-  // sofá (melhoria)
-  if (up.sofa) obj(P, (L) => { // sofá de 2 m encostado na parede da direita, embaixo da janela, virado pra vaga
-    const sc = '#3f9b5a', X0 = 2.12, X1 = 2.98, Z0 = 1.45, Z1 = 3.45;
-    box3d(L, 2.78, X1, 0.42, 0.78, Z0, Z1, sh(sc, -0.12), { side: sh(sc, -0.05) });                 // encosto
-    box3d(L, X0, 2.9, 0.4, 0.62, Z1 - 0.17, Z1, sh(sc, -0.06));                                      // braço do fundo
-    box3d(L, X0, X1, 0, 0.42, Z0, Z1, sc, { side: sh(sc, -0.08), top: sh(sc, 0.14) });                // assento
-    const [mx0, my] = proj(X0 + 0.15, 0.42, (Z0 + Z1) / 2), [mx1] = proj(2.78, 0.42, (Z0 + Z1) / 2); L.line(mx0, my, mx1, my, sh(sc, -0.2)); // divisão das almofadas
-    box3d(L, 2.55, 2.75, 0.42, 0.66, 2.2, 2.5, '#f1c43c');                                             // almofadinha
-    box3d(L, X0, 2.9, 0.4, 0.62, Z0, Z0 + 0.17, sh(sc, -0.06));                                      // braço da frente
-  });;
-  // espada-de-são-jorge (melhoria plantas): fica na frente do sofá, então vem depois dele
-  if (up.plantas) obj(P, (L) => { // espada-de-são-jorge num vaso de barro, canto da frente à direita: folhas largas em lança, listras atravessadas, borda amarela
-      const c = cyl3d(L, 2.72, 0.55, 0.16, 0, 0.3, '#b5603a', { topCol: '#4a3426' });
-      const k = ROOM.PPM * sOf(0.55);
-      //            dx    alt(m) incl  larg  fundo
-      const leaves = [[-0.5, 0.62, -0.10, 5, 1], [0.45, 0.66, 0.09, 5, 1], [0.1, 0.8, 0.02, 6, 0], [-0.22, 0.72, -0.05, 6, 0], [0.32, 0.58, 0.12, 5, 0], [-0.55, 0.5, -0.17, 5, 0], [0.0, 0.55, -0.01, 6, 0]];
-      leaves.forEach(([dx, h, lean, W, back], s) => {
-        const bx = c.cx + dx * c.rx, by = c.ct + 1, hp = Math.round(h * k);
-        for (let t = 0; t <= hp; t++) { const f = t / hp, prof = f < 0.12 ? 0.65 + 3 * f : f < 0.62 ? 1 : Math.max(0, (1 - f) / 0.38);
-          const w = Math.max(1, Math.round(W * prof)), xc = bx + lean * t + Math.sin(f * 2.4 + s) * 0.6, x0 = Math.round(xc - w / 2), y = Math.round(by - t);
-          for (let q = 0; q < w; q++) { const edge = w >= 3 && (q === 0 || q === w - 1);
-            const band = Math.sin(t * 0.85 + q * 0.9 + s * 1.7) + Math.sin(t * 0.37 + s) * 0.5;
-            let col = edge ? '#d6c24a' : band > 0.75 ? '#9dbb82' : band > -0.2 ? '#3f7a42' : '#2c5a33';
-            if (back) col = sh(col, -0.18); L.set(x0 + q, y, col); }
-          if (f > 0.97) L.set(Math.round(xc), y - 1, '#6b5a2a'); } // pontinha seca
-      });
-    });
+  // chão embaixo da janela (sofá por padrão), depois o canto da frente (fica na frente do sofá) e o que pende do teto por último
+  drawSlot(P, place, 'chao_janela', up);
+  drawSlot(P, place, 'chao_canto_dir', up);
+  drawSlot(P, place, 'teto_esq', up); drawSlot(P, place, 'teto_canto', up);
 }
 
 // sombras de contato no chão (pixel, sem borrão: só escurece em anéis)
@@ -548,14 +577,15 @@ function lighting(P, up = {}) {
 }
 
 /** Desenha a oficina inteira na grade 427x240 e devolve o canvas pequeno (amplie 3x sem suavizar). */
-export function drawOficinaPixel(up = {}) {
+export function drawOficinaPixel(up = {}, decor = {}) {
+  const place = placement(up, decor);
   const rng = makeRng(7);
   const P = new Px(GW, GH2);
   room(P, rng, up);
   outside(P, makeRng(21));
   // sombras no chão antes dos objetos
-  { const [x, y] = proj(-2.32, 0, 5.4); contactShadow(P, x, y + 1, 24, 2.5); } if (!up.sofa) { const [x, y] = proj(2.25, 0, 1.5); contactShadow(P, x, y, 16, 3); } { const [x, y] = proj(-2.74, 0, 4.05); contactShadow(P, x, y + 1, 8, 2, 0.5); } { const [x, y] = proj(-2.8, 0, 3.0); contactShadow(P, x, y + 1, 7, 2, 0.5); }
-  props(P, rng, up);
+  { const [x, y] = proj(-2.32, 0, 5.4); contactShadow(P, x, y + 1, 24, 2.5); } if (!place.chao_janela) { const [x, y] = proj(2.25, 0, 1.5); contactShadow(P, x, y, 16, 3); } { const [x, y] = proj(-2.74, 0, 4.95); contactShadow(P, x, y + 1, 8, 2, 0.5); } { const [x, y] = proj(-2.8, 0, 3.0); contactShadow(P, x, y + 1, 7, 2, 0.5); }
+  props(P, rng, up, place);
   lighting(P, up);
   return P.toCanvas();
 }

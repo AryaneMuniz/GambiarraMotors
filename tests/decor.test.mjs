@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { DECOR_SLOTS, DECOR_PIECES, SLOT_BY_ID, PIECE_BY_ID, fits, placement, freeSlotsFor, GUARDADO } from '../src/data/decor.js';
+import { createGame } from '../src/logic/game.js';
+
+test('decoração: todo lugar padrão existe e a peça cabe nele', () => {
+  for (const p of DECOR_PIECES) assert.ok(fits(p, SLOT_BY_ID[p.def]), p.id);
+});
+
+test('decoração: sofá de 2 m só cabe embaixo da janela', () => {
+  assert.deepEqual(DECOR_SLOTS.filter(s => fits(PIECE_BY_ID.sofa, s)).map(s => s.id), ['chao_janela']);
+});
+
+test('decoração: sem a melhoria, a peça não aparece; com ela, vai pro lugar padrão', () => {
+  assert.equal(Object.values(placement({}, {})).includes('espada'), false);
+  assert.equal(placement({ plantas: true }, {}).chao_canto_dir, 'espada');
+});
+
+test('decoração: mudar de lugar, não deixar duas peças no mesmo espaço e guardar', () => {
+  const g = createGame(null);
+  g.state.upgrades.plantas = true; g.state.upgrades.sofa = true;
+  assert.equal(g.placeDecor('espada', 'chao_esq').ok, true);
+  assert.equal(placement(g.state.upgrades, g.state.decor).chao_esq, 'espada');
+  assert.equal(g.placeDecor('espada', 'teto_esq').ok, false); // planta de chão não vai no gancho
+  assert.equal(g.placeDecor('radio', 'bancada_2').ok, true);   // rádio vai pra ponta, vasinho acha outro lugar
+  const pl = placement(g.state.upgrades, g.state.decor);
+  assert.equal(pl.bancada_2, 'radio'); assert.equal(pl.bancada_1, 'comigo');
+  assert.equal(g.placeDecor('sofa', GUARDADO).ok, true);
+  assert.equal(Object.values(placement(g.state.upgrades, g.state.decor)).includes('sofa'), false);
+  assert.ok(freeSlotsFor('espada', g.state.upgrades, g.state.decor).some(s => s.id === 'chao_janela'));
+});
