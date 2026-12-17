@@ -425,7 +425,32 @@ function props(P, rng, up) {
   });
 
   // plantas (melhoria)
-  if (up.plantas) obj(P, (L) => { const c = cyl3d(L, -1.83, 5.72, 0.07, 0.95, 1.07, '#d9622b', { label: '#f1c43c', topCol: '#5a3a24' }); for (let i = 0; i < 9; i++) { const a = -2.7 + i * 0.3; L.line(c.cx, c.ct, c.cx + Math.cos(a) * c.rx * 1.5, c.ct + Math.sin(a) * c.rx * 2.6, i % 2 ? '#2f7d45' : '#4fae62'); } }); // vaso no chão, perto da parede
+  if (up.plantas) { // plantas brasileiras: comigo-ninguém-pode na bancada, espada-de-são-jorge na lata de tinta, samambaia pendurada
+    obj(P, (L) => { // comigo-ninguém-pode (vasinho na bancada)
+      const c = cyl3d(L, -1.83, 5.72, 0.07, 0.95, 1.06, '#d9622b', { label: '#f1c43c', topCol: '#5a3a24' });
+      for (const [a, len] of [[-2.4, 1.6], [-1.9, 2.1], [-1.4, 2.0], [-0.9, 1.7], [-2.9, 1.3], [-0.5, 1.2]]) {
+        const tx = c.cx + Math.cos(a) * c.rx * len, ty = c.ct + Math.sin(a) * c.rx * len * 1.4; L.line(c.cx, c.ct, tx, ty, '#2f6b3a');
+        L.ellipse(tx, ty, 2.2, 1.6, (x, y) => ((x * 7 + y * 3) % 5 === 0 ? '#e8f4d8' : (x + y) % 2 ? '#5fae5a' : '#3f8f45')); }
+    });
+    obj(P, (L) => { // samambaia cheia num vaso de xaxim pendurado no teto, mais pro meio (por cima da vaga, acima da altura do carro)
+      const X = -1.15, Z = 1.9, [hx, hy] = proj(X, 3.37, Z), c = cyl3d(L, X, Z, 0.17, 2.1, 2.32, '#5a3c28', { topCol: '#3d2a1c' });
+      for (let y = Math.round(c.ct) + 1; y < c.cb; y++) for (let x = Math.round(c.cx - c.rx) + 1; x < c.cx + c.rx; x++) if ((x * 5 + y * 3) % 7 === 0) L.set(x, y, '#7a5638'); // fibra do xaxim
+      L.line(hx, hy, c.cx - c.rx + 1, c.ct, '#3a2418'); L.line(hx, hy, c.cx + c.rx - 1, c.ct, '#3a2418'); L.line(hx, hy, c.cx, c.ct - 1, '#3a2418');
+      const rnd = (n) => { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); };
+      const greens = ['#2f6f38', '#3f8a42', '#56a74b', '#6cbf55'];
+      const frond = (i, ang, up, len) => { // ráquis curvando pra baixo, com folhinhas dos dois lados que encurtam até a ponta
+        let px = c.cx + Math.cos(ang) * c.rx * 0.7, py = c.ct - 1, vx = Math.cos(ang) * 0.9, vy = -up;
+        for (let t = 0; t < len; t++) { const f = t / len; vy += 0.09; const m = Math.hypot(vx, vy); px += vx / m; py += vy / m;
+          const nx = -vy / m, ny = vx / m, pl = Math.round((1 - f) * 3.2 + 0.6), g = greens[Math.min(3, (i + (f > 0.5 ? 1 : 0) + (rnd(i * 7 + t) > 0.7 ? 1 : 0)) % 4)];
+          L.set(Math.round(px), Math.round(py), '#2a5a2f');
+          if (t % 2 === 0) for (let q = 1; q <= pl; q++) { L.set(Math.round(px + nx * q), Math.round(py + ny * q + q * 0.3), g); L.set(Math.round(px - nx * q), Math.round(py - ny * q + q * 0.3), g); } }
+      };
+      for (let i = 0; i < 8; i++) frond(i, Math.PI * (0.25 + 0.5 * rnd(i + 1)), 0.8 + rnd(i + 9) * 0.4, 8 + Math.round(rnd(i + 3) * 5)); // tufo de cima
+      for (let i = 0; i < 22; i++) { const side = i % 2 ? 1 : -1, a = side > 0 ? Math.PI * (0.02 + 0.3 * rnd(i + 20)) : Math.PI * (0.68 + 0.3 * rnd(i + 20));
+        frond(i + 8, a, 0.4 + rnd(i + 40) * 0.6, 20 + Math.round(rnd(i + 60) * 16)); } // folhas compridas caindo pros lados
+      for (let i = 0; i < 6; i++) frond(i + 30, Math.PI * (0.4 + 0.2 * rnd(i + 80)), 0.2, 16 + Math.round(rnd(i + 90) * 10)); // caindo na frente do vaso
+    });
+  }
 
   // ---- melhorias que ainda não tinham desenho ----
   if (up.elevador) obj(P, (L) => { // elevador de plataforma no chão da vaga (2 x 3 m)
@@ -480,6 +505,23 @@ function props(P, rng, up) {
     box3d(L, 2.55, 2.75, 0.42, 0.66, 2.2, 2.5, '#f1c43c');                                             // almofadinha
     box3d(L, X0, 2.9, 0.4, 0.62, Z0, Z0 + 0.17, sh(sc, -0.06));                                      // braço da frente
   });;
+  // espada-de-são-jorge (melhoria plantas): fica na frente do sofá, então vem depois dele
+  if (up.plantas) obj(P, (L) => { // espada-de-são-jorge num vaso de barro, canto da frente à direita: folhas largas em lança, listras atravessadas, borda amarela
+      const c = cyl3d(L, 2.72, 0.55, 0.16, 0, 0.3, '#b5603a', { topCol: '#4a3426' });
+      const k = ROOM.PPM * sOf(0.55);
+      //            dx    alt(m) incl  larg  fundo
+      const leaves = [[-0.5, 0.62, -0.10, 5, 1], [0.45, 0.66, 0.09, 5, 1], [0.1, 0.8, 0.02, 6, 0], [-0.22, 0.72, -0.05, 6, 0], [0.32, 0.58, 0.12, 5, 0], [-0.55, 0.5, -0.17, 5, 0], [0.0, 0.55, -0.01, 6, 0]];
+      leaves.forEach(([dx, h, lean, W, back], s) => {
+        const bx = c.cx + dx * c.rx, by = c.ct + 1, hp = Math.round(h * k);
+        for (let t = 0; t <= hp; t++) { const f = t / hp, prof = f < 0.12 ? 0.65 + 3 * f : f < 0.62 ? 1 : Math.max(0, (1 - f) / 0.38);
+          const w = Math.max(1, Math.round(W * prof)), xc = bx + lean * t + Math.sin(f * 2.4 + s) * 0.6, x0 = Math.round(xc - w / 2), y = Math.round(by - t);
+          for (let q = 0; q < w; q++) { const edge = w >= 3 && (q === 0 || q === w - 1);
+            const band = Math.sin(t * 0.85 + q * 0.9 + s * 1.7) + Math.sin(t * 0.37 + s) * 0.5;
+            let col = edge ? '#d6c24a' : band > 0.75 ? '#9dbb82' : band > -0.2 ? '#3f7a42' : '#2c5a33';
+            if (back) col = sh(col, -0.18); L.set(x0 + q, y, col); }
+          if (f > 0.97) L.set(Math.round(xc), y - 1, '#6b5a2a'); } // pontinha seca
+      });
+    });
 }
 
 // sombras de contato no chão (pixel, sem borrão: só escurece em anéis)
