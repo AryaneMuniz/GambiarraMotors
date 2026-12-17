@@ -177,12 +177,14 @@ function body(G, look, skin, civil) {
 
   // braços (pele) abaixo da manga, e mãos
   const off = (y) => -Math.min(3, Math.max(0, Math.floor((y - Math.max(sleeveEnd, 34)) / 6))); // braço abrindo um pouco pra fora
+  const pose = look._pose || 'idle', EL = 45; // cotovelo
+  const posedL = pose === 'bracos' || pose === 'cintura', posedR = posedL || pose === 'celular';
   for (let y = sleeveEnd + 1; y <= 61; y++) { const o = off(y);
-    set(8 + n + o, y, sh(skin, 0.06)); set(9 + n + o, y, skin); set(10 + n + o, y, skSh);
-    set(mir(8 + n + o), y, skSh); set(mir(9 + n + o), y, skin); set(mir(10 + n + o), y, skin);
-    if (y === 47 || y === 48) { set(10 + n + o, y, skDk); set(mir(10 + n + o), y, skDk); } } // dobra do cotovelo
+    if (!(posedL && y > EL)) { set(8 + n + o, y, sh(skin, 0.06)); set(9 + n + o, y, skin); set(10 + n + o, y, skSh); }
+    if (!(posedR && y > EL)) { set(mir(8 + n + o), y, skSh); set(mir(9 + n + o), y, skin); set(mir(10 + n + o), y, skin); }
+    if (y === 47 || y === 48) { if (!posedL) set(10 + n + o, y, skDk); if (!posedR) set(mir(10 + n + o), y, skDk); } } // dobra do cotovelo
   const oh = off(62);
-  for (const sd of [0, 1]) { const X = (x) => (sd ? mir(x) : x), sx = 7 + n + oh;
+  for (const sd of [0, 1]) { if ((sd === 0 && posedL) || (sd === 1 && posedR)) continue; const X = (x) => (sd ? mir(x) : x), sx = 7 + n + oh;
     for (let y = 62; y <= 66; y++) for (let x = sx; x <= sx + 3; x++) { if (y === 66 && x === sx) continue; set(X(x), y, x === sx + 3 ? skSh : y === 66 ? skSh : skin); }
     set(X(sx + 3), 62, skin); set(X(sx + 3), 63, skin); set(X(sx + 4), 63, skSh); // polegar
     set(X(sx + 1), 64, skDk); set(X(sx + 2), 65, skDk); } // dedos
@@ -276,7 +278,24 @@ function body(G, look, skin, civil) {
     if (t === 'tenis_branco') { const ac = look.hatColor && look.hatColor !== '#f4efe6' ? look.hatColor : '#002776'; for (const x of [15, 16, 17]) set(x, 94, ac); for (const x of [28, 29, 30]) set(x, 94, ac); }
     if (t === 'bota') { for (let x = 10; x <= 20; x++) set(x, 91, sh(shoe, -0.2)); for (let x = 23; x <= 33; x++) set(x, 91, sh(shoe, -0.2)); }
   }
-  return { roupa, sleeveEnd, n, off };
+  // poses (o cliente parado vai trocando): braços cruzados, mão na cintura, mexendo no celular
+  if (pose !== 'idle') {
+    const fa = sleeveEnd >= 55 ? top : skin, faSh = sh(fa, -0.2);
+    const thick = (x0, y0, x1, y1, c, c2) => { const st = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1; for (let i = 0; i <= st; i++) { const x = Math.round(x0 + (x1 - x0) * i / st), y = Math.round(y0 + (y1 - y0) * i / st); set(x, y, c); set(x, y + 1, c); set(x, y + 2, c2); } };
+    const hand = (x0, y0, w = 3, h = 3) => { rect(x0, y0, x0 + w - 1, y0 + h - 1, skin); set(x0 + w - 1, y0 + h - 1, skSh); };
+    const eL = 9 + n + off(EL), eR = mir(9 + n + off(EL));
+    if (pose === 'bracos') {
+      thick(eL, EL - 1, 29 - n, EL + 2, fa, faSh); hand(29 - n, EL + 1);
+      thick(eR, EL, 14 + n, EL + 3, sh(fa, -0.06), sh(faSh, -0.06)); hand(12 + n, EL + 2);
+    } else if (pose === 'cintura') {
+      thick(eL, EL, 12 + n, 56, fa, faSh); hand(11 + n, 56, 3, 3);
+      thick(eR, EL, mir(12 + n), 56, fa, faSh); hand(mir(12 + n) - 2, 56, 3, 3);
+    } else if (pose === 'celular') {
+      thick(eR, EL, 27, 41, fa, faSh); hand(25, 39, 3, 3);
+      rect(24, 33, 26, 39, '#1d1410'); rect(25, 34, 25, 37, '#8fd3ff'); // celular
+    }
+  }
+  return { roupa, sleeveEnd, n, off, pose };
 }
 
 // ---------- barba e acessórios ----------
@@ -293,8 +312,8 @@ function acessorios(G, look, info, skin) {
   const { set, mir } = G, acc = look.acess || [], n = info.n;
   const gold = '#e3c15a', goldD = '#a88a2e';
   if (acc.includes('corrente')) { for (const [x, y] of [[18, 30], [19, 31], [20, 32], [23, 32], [24, 31], [25, 30]]) set(x, y, gold); set(21, 33, gold); set(22, 33, goldD); set(21, 34, goldD); }
-  if (acc.includes('relogio')) { const o = info.off(58); for (let x = 8 + n + o; x <= 10 + n + o; x++) { set(x, 58, '#2a2a2e'); set(x, 59, '#2a2a2e'); } set(9 + n + o, 58, gold); }
-  if (acc.includes('tatuagem') && info.sleeveEnd < 48) { const ink = '#2d4a63'; for (const [x, y] of [[9, 50], [10, 51], [9, 52], [10, 53], [9, 54], [8, 52]]) set(mir(x + n + info.off(y)), y, ink); }
+  if (acc.includes('relogio') && (info.pose || 'idle') === 'idle') { const o = info.off(58); for (let x = 8 + n + o; x <= 10 + n + o; x++) { set(x, 58, '#2a2a2e'); set(x, 59, '#2a2a2e'); } set(9 + n + o, 58, gold); }
+  if (acc.includes('tatuagem') && info.sleeveEnd < 48 && (info.pose || 'idle') === 'idle') { const ink = '#2d4a63'; for (const [x, y] of [[9, 50], [10, 51], [9, 52], [10, 53], [9, 54], [8, 52]]) set(mir(x + n + info.off(y)), y, ink); }
   if (acc.includes('pano')) { for (let y = 28; y <= 38; y++) for (let x = 30; x <= 34; x++) if (y < 31 || x > 31 + (y > 34 ? 1 : 0)) set(x - n, y, (x + y) % 2 ? '#c7453b' : '#a83a31'); }
   if (acc.includes('curativo')) { set(24, 20, '#e9c9a0'); set(25, 20, '#e9c9a0'); set(26, 20, '#d9b588'); set(25, 19, '#d9b588'); }
   if (acc.includes('brinco')) { set(15, 21, gold); set(28, 21, goldD); }
@@ -335,7 +354,8 @@ const cache = new Map();
  * Desenha o personagem num canvas PW x PH (1 célula = 1 pixel).
  * look: { body, skin, hair, hairColor, outfit, hat, hatColor, shirt?, pants?, name }
  */
-export function pixelSprite(look, { mood = 'neutro', civil = false, blink = false } = {}) {
+export function pixelSprite(look, { mood = 'neutro', civil = false, blink = false, pose = 'idle' } = {}) {
+  if (pose !== 'idle') look = { ...look, _pose: pose };
   const key = JSON.stringify([look, mood, civil, blink]);
   if (cache.has(key)) return cache.get(key);
   const skin = typeof look.skin === 'number' ? SKINS[look.skin % SKINS.length] : (look.skin || SKINS[2]);

@@ -516,3 +516,9 @@
 .gm-root .gm-shop-prev { margin: 4px 0 8px; font: 400 13px var(--f-text); color: var(--rpg-sub); }
 .gm-root .gm-tag { transform: none; }
 .gm-root .gm-shop-buy { padding-bottom: 2px; }
+/* textos que sumiam ou embolavam no azul (nome na conversa, reclamação, etapa atual) */
+.gm-root .gm-dlg-name { font-family: var(--f-text) !important; font-weight: 400 !important; }
+.gm-root .gm-job-complaint { color: var(--rpg-line); font-family: var(--f-text); }
+.gm-root .gm-job-complaint::before { color: var(--rpg-sub); }
+.gm-root .gm-job-steps li.now span { background: none; color: var(--rpg-sel); }
+.gm-root .gm-job-title, .gm-root .gm-job-head { font-family: var(--f-text); }

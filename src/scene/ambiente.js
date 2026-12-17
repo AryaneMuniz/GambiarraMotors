@@ -800,7 +800,11 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
       const dx = target - customer.x, walking = Math.abs(dx) > 1;
       if (walking) customer.x += Math.sign(dx) * Math.min(Math.abs(dx), 150 * dtLast);
       const bob = walking ? (Math.floor(time * 8) % 2 ? u : 0) : (Math.floor(time * 1.5) % 2 ? u : 0);
-      const eyes = !walking && (time % 4.3) > 4.12 ? customer.blink : customer.cv;
+      // pose sorteada a cada poucos segundos quando está parado (cruza os braços, mão na cintura, celular...)
+      if (walking) customer.pose = 'idle';
+      else if (time > (customer.poseUntil || 0)) { const P = ['idle', 'bracos', 'cintura', 'celular', 'idle']; customer.pose = P[Math.floor(Math.random() * P.length)]; customer.poseUntil = time + 3.5 + Math.random() * 3.5; }
+      const cvPose = pixelSprite(customer.look, { civil: true, pose: customer.pose || 'idle' }), cvBlink = pixelSprite(customer.look, { civil: true, blink: true, pose: customer.pose || 'idle' });
+      const eyes = !walking && (time % 4.3) > 4.12 ? cvBlink : cvPose;
       ctx.setTransform(view.k, 0, 0, view.k, view.ox, view.oy);
       contact(ctx, customer.x, 694, 40, 7, 0.45);
       ctx.imageSmoothingEnabled = false;
