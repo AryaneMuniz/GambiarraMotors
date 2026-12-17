@@ -728,12 +728,15 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
     if (box) z = Math.max(zMin, Math.min(z, aw / ((box[2] - box[0]) * k), ah / ((box[3] - box[1]) * k)));
     let tx = box ? (box[0] + box[2]) / 2 : tg[0], ty = box ? (box[1] + box[3]) / 2 : tg[1];
     // vista geral em tela larga e baixa: não afasta (nada de borda esticada/borrada); prende no teto pra lamparinas, bandeirinhas e placa
-    if (currentStation === 'porta') { const visH = ah / (k * z); if (visH < 640) ty = 30 + visH / 2; } // tela baixa: prende no teto
+    // com carro na vaga e diálogo/painel na tela: afasta até o carro (e a oficina do teto pra baixo) caber inteiro no espaço livre
+    const carFit = currentStation === 'porta' && !!car;
+    if (carFit) { z = Math.min(1, aw / (1080 * k), ah / (650 * k)); tx = 740; ty = 368; }
+    else if (currentStation === 'porta') { const visH = ah / (k * z); if (visH < 640) ty = 30 + visH / 2; } // tela baixa sem carro: prende no teto
     const kz = k * z;
     let ox = sl + aw / 2 - tx * kz, oy = st + ah / 2 - ty * kz;
     // cena maior que a tela: não mostrar fora dela; cena menor: mantém inteira visível
     ox = W * kz >= cw ? Math.min(0, Math.max(cw - W * kz, ox)) : Math.max(0, Math.min(cw - W * kz, ox));
-    oy = H * kz >= chh - sb ? Math.min(0, Math.max(chh - sb - H * kz, oy)) : Math.max(0, Math.min(chh - H * kz, oy));
+    if (!carFit) oy = H * kz >= chh - sb ? Math.min(0, Math.max(chh - sb - H * kz, oy)) : Math.max(0, Math.min(chh - H * kz, oy));
     if (!view.init) view = { k: kz, ox, oy, init: true };
     const f = Math.min(1, dtLast * 5);
     view.k += (kz - view.k) * f; view.ox += (ox - view.ox) * f; view.oy += (oy - view.oy) * f;
@@ -749,7 +752,7 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
       ctx.save(); if (n % 2 === 0) { ctx.translate(x + S, 0); ctx.scale(-1, 1); ctx.drawImage(bg, sx, 0, S, BH, 0, 0, S, BH); } else ctx.drawImage(bg, sx, 0, S, BH, x, 0, S, BH); ctx.restore(); } };
     if (gx0 > 0) tileX(0, -1, gx0);
     if (gx1 > 0) tileX(W - S, 1, gx1);
-    if (gy0 > 0) ctx.drawImage(bg, 0, 0, W, 3, -gx0 - 2, -gy0 - 1, W + gx0 + gx1 + 4, gy0 + 2);
+    if (gy0 > 0) { ctx.fillStyle = '#3b261c'; ctx.fillRect(-gx0 - 2, -gy0 - 2, W + gx0 + gx1 + 4, gy0 + 3); } // acima do teto: cor de teto lisa (sem esticar)
     if (gy1 > 0) ctx.drawImage(bg, 0, BH - 3, W, 3, -gx0 - 2, BH - 1, W + gx0 + gx1 + 4, gy1 + 2);
     if (gx0 > 0 || gx1 > 0) { ctx.fillStyle = 'rgba(30,18,12,.35)'; if (gx0 > 0) ctx.fillRect(-gx0 - 2, -gy0 - 2, gx0 + 2, BH + gy0 + gy1 + 4); if (gx1 > 0) ctx.fillRect(W, -gy0 - 2, gx1 + 2, BH + gy0 + gy1 + 4); }
     ctx.drawImage(bg, 0, 0);
