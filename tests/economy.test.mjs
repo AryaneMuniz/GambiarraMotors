@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { simulate } from './sim.mjs';
 import { UPGRADES } from '../src/data/upgrades.js';
-const CHEAPEST = Math.min(...UPGRADES.map((u) => u.price));
+const CHEAPEST = Math.min(...UPGRADES.filter((u) => !u.gift).map((u) => u.price)); // presente (camisa do Neyrio) não conta
 
 const RESERVE = 100; // caixa mínimo para as contas e peças do dia seguinte
 

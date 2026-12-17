@@ -49,3 +49,17 @@ test('plantas: cada uma é comprada sozinha; save antigo com "plantas" ganha as 
   assert.equal(g2.setItemColor('espada', 'preto').ok, true);
   assert.equal(g2.setItemColor('espada', 'verde').ok, false);
 });
+
+test('Neyrio: chega no dia 50 com a Vizinha; a camisa só vem se ele gostar', () => {
+  for (const [q, ganha] of [[1, true], [0.6, false]]) {
+    const g = createGame(null); g.state.day = 49; g.state.dayOpen = false;
+    g.startDay();
+    const job = g.nextJob();
+    assert.equal(job.special, 'neyrio'); assert.equal(job.car.nickname, 'Vizinha');
+    job.price = 300; for (const f of job.faults) job.repairs[f] = q;
+    const r = g.finishJob(job);
+    assert.equal(!!g.state.upgrades.camisa, ganha); assert.equal(!!r.gift, ganha);
+    assert.equal(g.state.specials.neyrio, true);
+    assert.notEqual(g.nextJob()?.special, 'neyrio'); // não volta
+  }
+});

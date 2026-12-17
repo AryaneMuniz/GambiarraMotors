@@ -5,6 +5,7 @@ import { makeRng } from '../core/rng.js';
 import { FAULTS, FAULT_BY_ID } from '../data/faults.js';
 import { PARTS, PART_BY_ID } from '../data/parts.js';
 import { UPGRADES, UPGRADE_BY_ID } from '../data/upgrades.js';
+import { SPECIALS, SPECIAL_BY_ID } from '../data/specials.js';
 import { PIECE_BY_ID, SLOT_BY_ID, GUARDADO, fits, SIGN_COLOR_BY_ID } from '../data/decor.js';
 import { CARS, CAR_COLORS, RARE_COLORS, MODEL_COLORS, makePlate } from '../data/cars.js';
 import { ARCHETYPES, ARCHETYPE_BY_ID, rollCustomerLook } from '../data/archetypes.js';
@@ -36,7 +37,7 @@ export function defaultState() {
   return {
     version: 1, day: 0, money: BALANCE.startMoney, reputation: BALANCE.startRep,
     player: { ...DEFAULT_PLAYER }, upgrades: {}, decor: { cores: {} }, inventory: { ...BALANCE.startInventory },
-    jobsToday: 0, clientsToday: 0, dayIncome: 0, dayParts: 0,
+    specials: {}, jobsToday: 0, clientsToday: 0, dayIncome: 0, dayParts: 0,
     stats: { ...DEFAULT_STATS }, settings: { ...DEFAULT_SETTINGS },
   };
 }
@@ -56,6 +57,7 @@ export function migrateState(saved) {
   s.upgrades = {};
   for (const [k, v] of Object.entries(saved.upgrades || {})) if (v && UPGRADE_BY_ID[k]) s.upgrades[k] = true;
   if (saved.upgrades?.plantas) for (const k of ['comigo', 'espada', 'samambaia']) s.upgrades[k] = true; // save antigo: "Plantinhas" virou 3 itens
+  s.specials = { ...(saved.specials || {}) }; // clientes especiais que já vieram
   s.decor = {}; // onde o jogador pôs cada peça de decoração
   for (const [k, v] of Object.entries(saved.decor || {})) if (PIECE_BY_ID[k] && (v === GUARDADO || fits(PIECE_BY_ID[k], SLOT_BY_ID[v]))) s.decor[k] = v;
   s.decor.cores = {}; // cor de cada item, escolhida uma vez na compra
@@ -191,6 +193,20 @@ export function createGame(saved, opts = {}) {
     return job;
   }
 
+  // cliente especial (ex.: Neyrio no dia 50): carro, falas e defeitos fixos
+  function makeSpecialJob(sp) {
+    const job = {
+      id: `d${state.day}-${++jobSeq}-${sp.id}`, special: sp.id,
+      customer: { name: sp.look.name, archetype: sp.archetype, look: { ...sp.look } },
+      car: { model: sp.car.model, kind: sp.car.kind, color: sp.car.color, plate: makePlate(rng), nickname: sp.car.nickname },
+      complaint: sp.complaint, faults: sp.faults.filter((f) => FAULT_BY_ID[f]), difficulty: 3, stage: 'arrived', greeting: sp.greeting,
+      carState: { smoke: null, shaking: false },
+      diagnosed: [], repairs: {}, wrongDiag: 0, price: null, tier: null,
+    };
+    for (const f of job.faults) { const cs = FAULT_BY_ID[f].carState; if (cs.smoke && !job.carState.smoke) job.carState.smoke = cs.smoke; if (cs.shaking) job.carState.shaking = true; }
+    return job;
+  }
+
   // ---------- preço ----------
   function priceFor(job, tier) {
     const labor = job.faults.reduce((s, f) => s + FAULT_BY_ID[f].basePrice, 0);
@@ -242,7 +258,8 @@ export function createGame(saved, opts = {}) {
       if (state.jobsToday >= state.clientsToday) return null;
       state.jobsToday++;
       state.stats.customers++;
-      const job = makeJob();
+      const sp = state.jobsToday === 1 && SPECIALS.find((x) => state.day >= x.day && !state.specials?.[x.id]);
+      const job = sp ? makeSpecialJob(sp) : makeJob();
       bus.emit('job:new', { job });
       changed();
       return job;
@@ -345,10 +362,16 @@ export function createGame(saved, opts = {}) {
       state.money += paid + tip;
       state.dayIncome += paid + tip;
       state.stats.served++; state.stats.earned += paid + tip; state.stats.tips += tip;
-      let line = say(arch.id, `service.${kind}`, job);
-      if (tip) line += ' ' + say(arch.id, 'tip', job);
+      const sp = job.special && SPECIAL_BY_ID[job.special];
+      let line = sp ? sp.service[q >= 0.85 ? 'otimo' : kind] : say(arch.id, `service.${kind}`, job);
+      if (tip && !sp) line += ' ' + say(arch.id, 'tip', job);
+      let gift = null;
+      if (sp) { // vem uma vez só; o presente só vem se ele GOSTAR (serviço ótimo)
+        state.specials = { ...(state.specials || {}), [sp.id]: true };
+        if (sp.gift && q >= 0.85 && !state.upgrades[sp.gift]) { state.upgrades[sp.gift] = true; gift = { id: sp.gift, line: sp.giftLine }; bus.emit('upgrade:bought', { id: sp.gift, upgrades: state.upgrades }); }
+      }
       job.stage = 'done';
-      const result = { paid, tip, repDelta, line, quality: q, kind };
+      const result = { paid, tip, repDelta, line, quality: q, kind, gift };
       job.result = result;
       bus.emit('job:done', { job, result });
       changed();

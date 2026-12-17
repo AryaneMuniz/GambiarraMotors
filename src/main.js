@@ -146,6 +146,12 @@ async function playJob(job) {
   const res = game.finishJob(job);
   bus.emit('sfx', { name: 'caixa' });
   await say(job, res.line, null, res.repDelta >= 0 ? 'feliz' : 'bravo');
+  if (res.gift) { // presente de cliente especial: aparece na oficina na hora
+    garage.setUpgrades(game.state.upgrades, game.state.decor);
+    bus.emit('sfx', { name: 'caixa' });
+    await say(job, res.gift.line, null, 'feliz');
+    ui.toast?.('Ganhou: camisa autografada emoldurada! Dá pra mudar de lugar em "Arrumar a decoração".', 'ok');
+  }
   garage.setCustomer(null);
   await garage.carLeave();
   ui.hideJobPanel();

@@ -363,18 +363,32 @@ const DECOR_DRAW = {
     T.ellipse(293, 70, 7.5, 7.5, K.bg === '#e8b730' ? '#c99a20' : K.bg); T.ellipse(293, 70, 6, 6, '#f7f0e2');
     for (const [x, y] of [[293, 65], [298, 70], [293, 75], [288, 70]]) T.set(x, y, '#3a2418');
     T.line(293, 70, 293, 66, '#3a2418'); T.line(293, 70, 296, 71, '#3a2418'); T.set(290, 67, '#ffffff');
-    const [cx, cy] = proj(X, s.Y, 6); T.stamp(L, Math.round(cx - 293), Math.round(cy - 70));
+    wallPlace(L, T, s, 293, 70, 0.45, 0.45);
   },
-  calendario(L, X, Z, s, up, K) {
-    const T = new Px(L.w, L.h);
-    T.rect(277, 87, 300, 117, '#f4efe6'); T.rect(298, 87, 300, 117, '#ddd5c4');
-    T.rect(277, 87, 300, 93, K.bg); text(T, 'DEZ', 289 - Math.floor(textW('DEZ') / 2), 88, K.ink);
-    for (let y = 96; y <= 114; y += 4) for (let x = 279; x <= 297; x += 4) { T.set(x, y, '#b8ad9a'); T.set(x + 1, y, '#b8ad9a'); }
-    T.set(287, 104, '#c7453b'); T.set(288, 104, '#c7453b');
-    for (let i = 0; i < 4; i++) for (let j = 0; j <= i; j++) { T.clear(300 - j, 114 + (3 - i)); }
-    T.line(297, 117, 300, 114, '#c9bfa8'); T.set(298, 116, '#d8ceb9'); T.set(299, 115, '#d8ceb9');
-    T.set(288, 85, '#5d5048'); T.set(289, 86, '#5d5048');
-    const [cx, cy] = proj(X, s.Y, 6); T.stamp(L, Math.round(cx - 288.5), Math.round(cy - 102));
+  calendario(L, X, Z, s, up, K) { // calendário de brinde (50 x 64 cm)
+    const T = new Px(L.w, L.h), x0 = 280, y0 = 91, x1 = 296, y1 = 112;
+    T.rect(x0, y0, x1, y1, '#f4efe6'); T.rect(x1 - 1, y0, x1, y1, '#ddd5c4');
+    T.rect(x0, y0, x1, y0 + 6, K.bg); text(T, 'DEZ', 288 - Math.floor(textW('DEZ') / 2), y0 + 1, K.ink);
+    for (let y = y0 + 9; y <= y1 - 3; y += 3) for (let x = x0 + 2; x <= x1 - 2; x += 3) T.set(x, y, '#b8ad9a');
+    T.set(287, y0 + 12, '#c7453b'); T.set(288, y0 + 12, '#c7453b');
+    for (let i = 0; i < 3; i++) for (let j = 0; j <= i; j++) T.clear(x1 - j, y1 - 2 + i - 0 * j - (2 - i) * 0); // ponta dobrada
+    T.line(x1 - 2, y1, x1, y1 - 2, '#c9bfa8');
+    T.set(288, y0 - 2, '#5d5048'); T.set(288, y0 - 1, '#5d5048'); // preguinho
+    wallPlace(L, T, s, 288, 101.5, 0.5, 0.64);
+  },
+  camisa(L, X, Z, s) { // camisa da seleção autografada, moldura de madeira com vidro (60 x 75 cm)
+    const T = new Px(L.w, L.h), x0 = 200, y0 = 100, w = 21, h = 26;
+    T.rect(x0, y0, x0 + w - 1, y0 + h - 1, '#7a4a2e'); T.rect(x0, y0, x0 + w - 1, y0, '#a06e4c'); T.rect(x0, y0, x0, y0 + h - 1, '#a06e4c'); // moldura
+    T.rect(x0 + 2, y0 + 2, x0 + w - 3, y0 + h - 3, '#1f3a2a');                                                                           // fundo de feltro
+    const cx = x0 + 10, Y = '#f1c43c', G = '#2f8a4a';
+    T.rect(cx - 5, y0 + 6, cx + 5, y0 + 21, Y);                     // corpo
+    T.rect(cx - 8, y0 + 5, cx - 5, y0 + 10, Y); T.rect(cx + 5, y0 + 5, cx + 8, y0 + 10, Y); // mangas abertas
+    T.rect(cx - 8, y0 + 10, cx - 6, y0 + 10, G); T.rect(cx + 6, y0 + 10, cx + 8, y0 + 10, G); // punho verde
+    T.rect(cx - 3, y0 + 5, cx + 3, y0 + 5, Y); T.set(cx - 2, y0 + 6, G); T.set(cx + 2, y0 + 6, G); T.set(cx - 1, y0 + 7, G); T.set(cx + 1, y0 + 7, G); T.set(cx, y0 + 7, G); // gola em V verde
+    text(T, '10', cx - 3, y0 + 9, '#24408a');                                                           // número nas costas
+    for (let i = 0; i <= 10; i++) T.set(cx - 5 + i, y0 + 20 - Math.round(i * 0.45) + (i % 3 === 1 ? -1 : 0), '#2b2422'); T.set(cx - 4, y0 + 21, '#2b2422'); T.set(cx + 4, y0 + 14, '#2b2422'); // autógrafo corrido, subindo
+    for (let i = 0; i < 6; i++) { T.set(x0 + 4 + i, y0 + 3 + i, '#e8f0f0'); T.set(x0 + 13 + i, y0 + 15 + i, '#e8f0f0'); } // reflexo do vidro
+    wallPlace(L, T, s, x0 + w / 2 - 0.5, y0 + h / 2 - 0.5, 0.6, 0.75);
   },
   cafezinho(L, X, Z, s, up, K) { // garrafa térmica (36 cm) e copinho de café
     const T0 = s.top ?? 0.95;
@@ -430,6 +444,23 @@ const DECOR_DRAW = {
     box3d(L, X0, X1 - 0.08, 0.4, 0.62, Z0, Z0 + 0.17, sh(sc, -0.06));                                      // braço da frente
   },
 };
+// pendura na parede um desenho feito na escala da parede do fundo (34,3 px por metro, centro em ox,oy).
+// Parede do fundo: só carimba. Parede da direita: deforma pra perspectiva da parede (a borda da frente fica maior).
+function wallPlace(L, T, s, ox, oy, wM, hM) {
+  if (s.wall !== 'dir') { const [cx, cy] = proj(s.X, s.Y, 6); T.stamp(L, Math.round(cx - ox), Math.round(cy - oy)); return; }
+  const k = ROOM.PPM * sOf(6), X = s.X, za = s.Z - wM / 2, zb = s.Z + wM / 2, ya = s.Y - hM / 2, yb = s.Y + hM / 2;
+  const pts = [proj(X, ya, za), proj(X, yb, za), proj(X, ya, zb), proj(X, yb, zb)];
+  const x0 = Math.floor(Math.min(...pts.map(p => p[0]))), x1 = Math.ceil(Math.max(...pts.map(p => p[0]))), y0 = Math.floor(Math.min(...pts.map(p => p[1]))), y1 = Math.ceil(Math.max(...pts.map(p => p[1])));
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const sc = (x + 0.5 - ROOM.CX) / (X * ROOM.PPM); if (sc <= 0) continue;
+    const Z = ROOM.F / sc - ROOM.F, Yw = ROOM.EYE - (y + 0.5 - VP.y) / (ROOM.PPM * sc);
+    if (Z < za || Z > zb || Yw < ya || Yw > yb) continue;
+    const bx = Math.round(ox - (Z - s.Z) * k), by = Math.round(oy - (Yw - s.Y) * k); // olhando pra parede da direita, o fundo (Z maior) fica à esquerda
+    if (bx < 0 || by < 0 || bx >= T.w || by >= T.h) continue; const i = (by * T.w + bx) * 4;
+    if (T.d[i + 3]) L.set(x, y, '#' + [T.d[i], T.d[i + 1], T.d[i + 2]].map(v => v.toString(16).padStart(2, '0')).join(''));
+  }
+}
+
 // centro da peça dentro do espaço: no chão ela encosta na parede do espaço
 function pieceCenter(slot, piece) {
   if (slot.kind === 'chao') return [slot.wall === 'dir' ? slot.X - piece.deep / 2 - 0.02 : slot.X + piece.deep / 2 + 0.02, slot.Z];
@@ -447,9 +478,9 @@ export function slotRect(sid) {
   let X0, X1, Y0, Y1;
   if (s.kind === 'chao') { X0 = s.wall === 'dir' ? s.X - s.deep : s.X; X1 = s.wall === 'dir' ? s.X : s.X + s.deep; Y0 = 0; Y1 = Math.min(s.h, 1.0); }
   else if (s.kind === 'bancada') { const t = s.top ?? 0.95; if (s.X > 2.5) { X0 = s.X - s.deep / 2; X1 = s.X + s.deep / 2; } else { X0 = s.X - s.along / 2; X1 = s.X + s.along / 2; } Y0 = t; Y1 = t + 0.3; }
-  else if (s.kind === 'parede') { X0 = s.X - s.along / 2; X1 = s.X + s.along / 2; Y0 = s.Y - s.h / 2; Y1 = s.Y + s.h / 2; }
+  else if (s.kind === 'parede') { if (s.wall === 'dir') { X0 = X1 = s.X; } else { X0 = s.X - s.along / 2; X1 = s.X + s.along / 2; } Y0 = s.Y - s.h / 2; Y1 = s.Y + s.h / 2; }
   else { X0 = s.X - s.along / 2; X1 = s.X + s.along / 2; Y0 = 2.0; Y1 = 2.5; }
-  const Zs = s.kind === 'chao' || (s.kind === 'bancada' && s.X > 2.5) ? [s.Z - s.along / 2, s.Z + s.along / 2] : s.kind === 'parede' ? [s.Z, s.Z] : [s.Z - s.deep / 2, s.Z + s.deep / 2];
+  const Zs = s.kind === 'chao' || (s.kind === 'bancada' && s.X > 2.5) ? [s.Z - s.along / 2, s.Z + s.along / 2] : s.kind === 'parede' ? (s.wall === 'dir' ? [s.Z - s.along / 2, s.Z + s.along / 2] : [s.Z, s.Z]) : [s.Z - s.deep / 2, s.Z + s.deep / 2];
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   for (const X of [X0, X1]) for (const Y of [Y0, Y1]) for (const Z of Zs) { const [x, y] = proj(X, Y, Z); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
   return [x0 * 3, y0 * 3, x1 * 3, y1 * 3];
@@ -523,7 +554,7 @@ function props(P, rng, up, place) {
     const mx = (f.x0 + f.x1) >> 1; L.line(mx - 3, f.y0 - 1, mx - 3, f.y0 - 3, '#2b2422'); L.line(mx - 3, f.y0 - 3, mx + 3, f.y0 - 3, '#2b2422'); L.line(mx + 3, f.y0 - 3, mx + 3, f.y0 - 1, '#2b2422'); });
 
   // parede do fundo: relógio, calendário (cada um no espaço escolhido)
-  drawSlot(P, place, 'parede_dir_alto', up); drawSlot(P, place, 'parede_dir', up); drawSlot(P, place, 'parede_esq_alto', up);
+  drawSlot(P, place, 'parede_dir_alto', up); drawSlot(P, place, 'parede_dir', up); drawSlot(P, place, 'parede_dir_2', up); drawSlot(P, place, 'parede_esq_alto', up);
 
   // extintor na parede direita
   obj(P, (L) => { const c = cyl3d(L, 2.9, 3.85, 0.08, 0.9, 1.42, '#c7453b', { label: '#f4efe6' }); L.rect(Math.round(c.cx) - 1, Math.round(c.ct) - 3, Math.round(c.cx) + 1, Math.round(c.ct) - 1, '#2b1f19'); L.line(c.cx + 1, c.ct - 3, c.cx + 5, c.ct - 4, '#2b1f19'); L.line(c.cx - 2, c.ct, c.cx - 4, c.ct + 9, '#2b1f19'); }); // extintor pela régua, antes da janela

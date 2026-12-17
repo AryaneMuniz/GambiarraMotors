@@ -16,7 +16,8 @@ export const DECOR_SLOTS = [
   { id: 'peitoril_2', kind: 'bancada', X: 2.91, Z: 2.85, top: 0.85, along: 0.4, deep: 0.18, h: 0.5, label: 'Peitoril da janela, no fundo' },
   // parede do fundo (Y = centro do espaço, em metros do chão)
   { id: 'parede_dir_alto', kind: 'parede', X: 2.32, Z: 6, Y: 3.0, along: 0.5, deep: 0.1, h: 0.5, label: 'Parede do fundo, no alto à direita' },
-  { id: 'parede_dir', kind: 'parede', X: 2.19, Z: 6, Y: 2.06, along: 0.75, deep: 0.1, h: 0.95, label: 'Parede do fundo, à direita do portão' },
+  { id: 'parede_dir', kind: 'parede', X: 1.98, Z: 6, Y: 2.12, along: 0.55, deep: 0.1, h: 0.8, label: 'Parede do fundo, ao lado do portão' },
+  { id: 'parede_dir_2', kind: 'parede', X: 2.6, Z: 6, Y: 2.12, along: 0.62, deep: 0.1, h: 0.8, label: 'Parede do fundo, acima da geladeira' },
   { id: 'parede_esq_alto', kind: 'parede', X: -2.23, Z: 6, Y: 3.08, along: 0.9, deep: 0.1, h: 0.5, label: 'Parede do fundo, acima do quadro' },
   // ganchos no teto (pendurado a ~2.1-2.3 m, acima da altura do carro)
   { id: 'teto_esq', kind: 'teto', X: -1.15, Z: 1.9, along: 0.6, deep: 0.6, h: 1.3, label: 'Gancho do teto, perto do portão' },
@@ -31,8 +32,9 @@ export const DECOR_PIECES = [
   { id: 'samambaia', upgrade: 'samambaia', name: 'Samambaia', art: 'a', kind: 'teto', along: 0.6, deep: 0.6, h: 1.0, def: 'teto_esq' },
   { id: 'comigo', upgrade: 'comigo', name: 'Comigo-ninguém-pode', art: 'a', kind: 'bancada', along: 0.16, deep: 0.16, h: 0.35, def: 'bancada_2' },
   { id: 'relogio', upgrade: 'relogio', name: 'Relógio', art: 'o', kind: 'parede', along: 0.45, deep: 0.05, h: 0.45, def: 'parede_dir_alto' },
-  { id: 'calendario', upgrade: 'calendario', name: 'Calendário', art: 'o', kind: 'parede', along: 0.7, deep: 0.02, h: 0.9, def: 'parede_dir' },
+  { id: 'calendario', upgrade: 'calendario', name: 'Calendário', art: 'o', kind: 'parede', along: 0.5, deep: 0.02, h: 0.64, def: 'parede_dir' },
   { id: 'cafezinho', upgrade: 'cafezinho', name: 'Cafezinho', art: 'o', kind: 'bancada', along: 0.25, deep: 0.14, h: 0.35, def: 'peitoril_1' },
+  { id: 'camisa', upgrade: 'camisa', name: 'Camisa autografada', art: 'a', kind: 'parede', along: 0.6, deep: 0.05, h: 0.75, def: 'parede_dir_2' },
   { id: 'radio', upgrade: 'radio', name: 'Rádio', art: 'o', kind: 'bancada', along: 0.38, deep: 0.2, h: 0.22, def: 'bancada_1' },
 ];
 export const PIECE_BY_ID = Object.fromEntries(DECOR_PIECES.map(p => [p.id, p]));

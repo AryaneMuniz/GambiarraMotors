@@ -454,7 +454,7 @@ export function createUI(root, { game, bus }) {
     return new Promise((resolve) => {
       const isParts = kind !== 'melhorias';
       const tabs = isParts ? [{ id: 'pecas', label: 'Peças', items: PARTS }]
-        : [{ id: 'func', label: 'Funcionais', items: UPGRADES.filter((u) => u.type === 'func') }, { id: 'decor', label: 'Decoração', items: UPGRADES.filter((u) => u.type !== 'func') }];
+        : [{ id: 'func', label: 'Funcionais', items: UPGRADES.filter((u) => u.type === 'func') }, { id: 'decor', label: 'Decoração', items: UPGRADES.filter((u) => u.type !== 'func' && (!u.gift || game.state.upgrades?.[u.id])) }];
       let tab = 0, sel = 0;
       const listEl = h('ul', { class: 'gm-shop-list', role: 'listbox', 'aria-label': 'Itens' });
       const detail = h('div', { class: 'gm-shop-detail' });
