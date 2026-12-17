@@ -656,7 +656,7 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
   let time = 0, dtLast = 1 / 60, currentStation = 'porta';
     let hood = 0, hoodTarget = 0, hoodResolve = null;
   let customer = null; // { cv, blink, look, x }
-  let carRightFrac = 0.8;
+  let carRightFrac = 0.8, carFrames = [], carFramesToken = null;
   let pickCb = null; let view = { k: 1, ox: 0, oy: 0 }; let safeFn = null;
   const motes = Array.from({ length: gfx === 'low' ? 25 : 70 }, (_, i) => ({ x: Math.random(), y: Math.random(), s: Math.random() }));
 
@@ -678,12 +678,22 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
   function buildCar(c) {
     const k = carCv.getContext('2d'); k.clearRect(0, 0, carCv.width, carCv.height);
     const kind = c.kind || KIND_BY_MODEL[c.model] || 'sedan';
-    if (pixelOn) { // carro em pixel art: sombra transparente + sprite, ampliados sem suavizar
-      k.imageSmoothingEnabled = false; k.globalAlpha = 0.45; k.drawImage(carShadowSDF(kind), 0, 0, carCv.width, carCv.height); k.globalAlpha = 1;
-      const spr = carSpriteSDF(c.color || '#5aa0c8', kind);
-      k.drawImage(spr, 0, 0, carCv.width, carCv.height); k.imageSmoothingEnabled = true;
-      // onde termina a traseira de verdade (pra pôr o cliente do lado sem encostar)
-      try { const d = spr.getContext('2d').getImageData(0, 0, spr.width, spr.height).data; let mx = 0; for (let y = 0; y < spr.height; y++) for (let x = spr.width - 1; x > mx; x--) if (d[(y * spr.width + x) * 4 + 3]) { mx = x; break; } carRightFrac = (mx + 1) / spr.width; } catch (e) { carRightFrac = 0.8; }
+    if (pixelOn) { // carro em pixel art: entra DE FRENTE e vira de ladinho ao estacionar (4 ângulos)
+      const color = c.color || '#5aa0c8', token = {}; carFrames = []; carFramesToken = token;
+      const YAWS = [-90, -74, -58, -42];
+      const mk = (i) => {
+        if (carFramesToken !== token) return;
+        const cv = document.createElement('canvas'); cv.width = carCv.width; cv.height = carCv.height;
+        const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.globalAlpha = 0.45; g.drawImage(carShadowSDF(kind), 0, 0, cv.width, cv.height); g.globalAlpha = 1;
+        const spr = carSpriteSDF(color, kind, { yaw: YAWS[i] }); g.drawImage(spr, 0, 0, cv.width, cv.height);
+        carFrames[i] = cv;
+        if (i === YAWS.length - 1) { // onde termina a traseira de verdade (pra pôr o cliente do lado sem encostar)
+          try { const d = spr.getContext('2d').getImageData(0, 0, spr.width, spr.height).data; let mx = 0; for (let y = 0; y < spr.height; y++) for (let x = spr.width - 1; x > mx; x--) if (d[(y * spr.width + x) * 4 + 3]) { mx = x; break; } carRightFrac = (mx + 1) / spr.width; } catch (e) { carRightFrac = 0.8; }
+        }
+        if (i < YAWS.length - 1) setTimeout(() => mk(i + 1), 40); // os outros ângulos vão sendo desenhados durante a chegada
+      };
+      mk(0);
+      k.drawImage(carFrames[0], 0, 0);
       return;
     }
     drawCarFront(k, makeRng(11), c.color || '#5aa0c8', kind, c.plate);
@@ -761,7 +771,10 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
       const bounce = car.state === 'parked' ? Math.sin(time * 9) * (car.shaking ? 2.5 : 0) : Math.sin(car.t * 22) * 3 * (1 - p);
       const squash = car.state === 'in' && p > 0.9 ? 1 + Math.sin((p - 0.9) * 31) * 0.04 : 1;
       const dw = carCv.width * s, dh = carCv.height * s / squash;
-      ctx.imageSmoothingEnabled = !pixelOn; ctx.drawImage(carCv, 640 - dw / 2, y - dh + bounce, dw, dh); ctx.imageSmoothingEnabled = true;
+      // qual ângulo: chegando de frente e virando no fim; saindo, vira de frente primeiro
+      let fi = 3; if (car.state === 'in') fi = p < 0.62 ? 0 : Math.min(3, Math.floor((p - 0.62) / 0.38 * 4)); else if (car.state === 'out') fi = Math.max(0, 3 - Math.floor(p / 0.3 * 4));
+      let img = carCv; if (pixelOn && carFrames.length) { while (fi > 0 && !carFrames[fi]) fi--; img = carFrames[fi] || carCv; }
+      ctx.imageSmoothingEnabled = !pixelOn; ctx.drawImage(img, 640 - dw / 2, y - dh + bounce, dw, dh); ctx.imageSmoothingEnabled = true;
       if (hood > 0.001) { ctx.save(); ctx.translate(640 - dw / 2, y - dh + bounce); ctx.scale(s, s / squash); if (!pixelOn) drawEngineBay(ctx, car.color, hood); ctx.restore(); }
       car.box = [640 - dw / 2, y - dh, 640 + dw / 2, y];
       car.rightX = 640 - dw / 2 + carRightFrac * dw;

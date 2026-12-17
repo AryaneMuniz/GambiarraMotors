@@ -43,7 +43,7 @@ function hairBack(G, look, hc) {
     case 'longo': for (let x = 14; x <= 29; x++) { const len = 40 - Math.abs(x - 21.5) * 0.4; for (let y = 7; y <= len; y++) set(x, y, x === 14 || x === 29 ? d : (x + y) % 7 === 0 ? l : hc); } break;
     case 'chanel': rect(14, 7, 29, 27, hc); for (let x = 14; x <= 29; x++) set(x, 27, d); break;
     case 'rabo': for (let y = 9; y <= 30; y++) { const x = 29 + Math.round(Math.sin(y / 5) * 1); set(x, y, hc); set(x + 1, y, d); if (y < 22) set(x + 2, y, d); } break;
-    case 'coque': for (let y = -3; y <= 4; y++) for (let x = 18; x <= 25; x++) { const dx = (x - 21.5) / 4, dy = (y - 0.5) / 4; if (dx * dx + dy * dy <= 1) set(x, y, x > 22 ? d : hc); } break;
+    case 'coque': if (look.hat) break; for (let y = 0; y <= 7; y++) for (let x = 18; x <= 25; x++) { const dx = (x - 21.5) / 4, dy = (y - 3.5) / 3.8; if (dx * dx + dy * dy <= 1) set(x, y, x > 22 ? d : (x + y) % 4 === 0 ? sh(hc, 0.18) : hc); } break; // coque grudado na cabeça (some com chapéu)
     case 'trancas': break;
     default: break;
   }

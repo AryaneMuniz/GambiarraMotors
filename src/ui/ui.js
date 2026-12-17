@@ -68,7 +68,7 @@ function plateEl(plate) {
 function loadFonts() {
   if (document.getElementById('gm-fonts')) return;
   const pre = h('link', { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' });
-  const l = h('link', { id: 'gm-fonts', rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Bungee&family=Baloo+2:wght@500;600;700;800&family=Permanent+Marker&family=Pixelify+Sans:wght@400;500;600;700&display=swap' });
+  const l = h('link', { id: 'gm-fonts', rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Bungee&family=Baloo+2:wght@500;600;700;800&family=Permanent+Marker&family=Pixelify+Sans:wght@400;500;600;700&family=DotGothic16&display=swap' });
   document.head.append(pre, l);
 }
 

@@ -489,3 +489,14 @@
 .gm-root .gm-menu-btns .gm-btn { margin: 0 !important; align-self: flex-start !important; }
 .gm-root .gm-job .gm-stamp { display: none; }
 .gm-root .gm-menu-btns { flex-direction: column !important; flex-wrap: nowrap !important; justify-content: flex-start !important; }
+
+/* criador: letra sem "negrito falso" (o C virava O), dado visível, etiqueta do nome no estilo, nomes sem cortar */
+.gm-root, .gm-root * { font-synthesis: none !important; }
+.gm-root .gm-btn .gm-ico { color: var(--rpg-sel); }
+.gm-root .gm-btn .gm-ico svg g { fill: #0e174e; }
+.gm-root .gm-cr-patch { background: #0a1240; border: 2px solid var(--rpg-line); border-radius: 4px; color: var(--rpg-sel); font: 600 16px var(--f-text); padding: 3px 14px; box-shadow: 0 0 0 2px var(--rpg-dark); }
+.gm-root .gm-thumb span { font-size: 11px; line-height: 1.05; min-height: 25px; padding: 0 2px; overflow-wrap: anywhere; }
+
+/* fonte dos textos: DotGothic16 (pixel de RPG, C bem aberto, acento e ç). Títulos grandes seguem na Pixelify. */
+.gm-root { --f-text: 'DotGothic16', 'Pixelify Sans', 'Courier New', monospace; --f-hand: 'DotGothic16', 'Pixelify Sans', monospace; }
+.gm-root .gm-cr-tab, .gm-root .gm-cr-sec h3, .gm-root .gm-thumb span, .gm-root .gm-seg-btn, .gm-root .gm-hud-money small, .gm-root .gm-hud-day small, .gm-root .gm-shop-head small { font-family: var(--f-text) !important; }
