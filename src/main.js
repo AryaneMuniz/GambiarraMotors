@@ -3,7 +3,8 @@ import { bus } from './core/bus.js';
 import { createGame } from './logic/game.js';
 import { FAULTS } from './data/faults.js';
 import { createGarage } from './scene/garage.js';
-import { runMinigame } from './minigames/index.js';
+import * as MG from './minigames/index.js';
+const { runMinigame } = MG;
 import { createUI } from './ui/ui.js';
 import { createAudio } from './audio/audio.js';
 
@@ -63,8 +64,18 @@ async function playJob(job) {
   await say(job, job.complaint, null, 'pensando');
   await garage.goTo('carro');
 
-  // diagnóstico: um defeito por vez
-  for (const real of job.faults) {
+  // diagnóstico: raio-X (se existir) ou escolha na lista
+  if (MG.runDiagnosis) {
+    await me('Bora passar o raio-X nesse carro…', null, 'pensando');
+    mg.style.display = 'block';
+    const dx = await MG.runDiagnosis({ container: mg, car: job.car, faults: job.faults, upgrades: game.state.upgrades, gfx: game.state.settings.gfx, emitSfx: (name) => bus.emit('sfx', { name }) });
+    mg.style.display = 'none'; mg.replaceChildren();
+    if (dx.cancelled) { await say(job, 'Ué, desistiu? Vou procurar outra oficina.', null, 'bravo'); return leave(); }
+    for (const w of dx.wrong || []) game.diagnose(job, w);
+    let last;
+    for (const f of job.faults) last = game.diagnose(job, f);
+    if (last) await say(job, last.line, null, 'feliz');
+  } else for (const real of job.faults) {
     for (;;) {
       const opened = await me('Deixa eu dar uma olhada… O que será?', FAULTS.map(f => ({ id: f.id, label: f.name })), 'pensando');
       const d = game.diagnose(job, opened);

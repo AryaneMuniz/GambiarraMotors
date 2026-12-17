@@ -338,3 +338,9 @@
 .gm-root input, .gm-root textarea { user-select: text; -webkit-user-select: text; }
 .gm-root, .gm-root * { scrollbar-width: none; }
 .gm-root *::-webkit-scrollbar { display: none; }
+
+/* criador: prévia de corpo inteiro */
+.gm-cr-portrait.gm-cr-full { aspect-ratio: auto; height: min(46dvh, 380px); display: flex; align-items: flex-end; justify-content: center; cursor: pointer; }
+.gm-cr-portrait.gm-cr-full svg { width: auto; height: 96%; }
+@media (max-width: 700px) { .gm-cr-portrait.gm-cr-full { width: 150px; height: 240px; } }
+@media (max-height: 520px) and (orientation: landscape) { .gm-cr-portrait.gm-cr-full { height: 200px; } }

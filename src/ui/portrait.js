@@ -251,16 +251,9 @@ function faceSvg(look, mood, skin, skinSh, hairCol) {
 function browColor(hairCol) { return lum(hairCol) > 0.55 ? shade(hairCol, -0.45) : shade(hairCol, -0.1); }
 function hashStr(s) { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; }
 
-/** Monta o SVG do retrato. */
-export function renderPortrait(look, { size = 160, mood = 'neutro' } = {}) {
-  look = { body: 'cara', skin: 2, hair: 'curto', hairColor: '#2a1810', outfit: '#009c3b', hat: null, ...(look || {}) };
-  const svg = document.createElementNS(NS, 'svg');
-  svg.setAttribute('viewBox', '0 0 200 200');
-  svg.setAttribute('width', size);
-  svg.setAttribute('height', size);
-  svg.setAttribute('class', 'gm-portrait');
-  svg.setAttribute('role', 'img');
-  svg.setAttribute('aria-label', `Retrato de ${look.name || 'alguém'}`);
+const LOOK_DEFAULT = { body: 'cara', skin: 2, hair: 'curto', hairColor: '#2a1810', outfit: '#009c3b', hat: null };
+// partes da cabeça compartilhadas entre retrato e corpo inteiro
+function headLayers(look, mood) {
   const skin = SKINS[Math.max(0, Math.min(5, look.skin | 0))];
   const skinSh = shade(skin, -0.2);
   const hairCol = look.hairColor || '#2a1810';
@@ -274,8 +267,131 @@ export function renderPortrait(look, { size = 160, mood = 'neutro' } = {}) {
   let back = hp.back;
   if (hatId && hair === 'coque') back = '';
   if (hatId === 'chapeu_palha' && hair === 'topete') front = '';
-  svg.innerHTML = `<g>${back}${bodySvg(look, skin, skinSh)}${faceSvg(look, mood, skin, skinSh, hairCol)}${front}${hatId ? hatSvg(hatId, hatCol) : ''}</g>`;
+  return { skin, skinSh, hairCol, back, face: faceSvg(look, mood, skin, skinSh, hairCol), front, hat: hatId ? hatSvg(hatId, hatCol) : '' };
+}
+
+/** Monta o SVG do retrato. */
+export function renderPortrait(look, { size = 160, mood = 'neutro' } = {}) {
+  look = { ...LOOK_DEFAULT, ...(look || {}) };
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 200 200');
+  svg.setAttribute('width', size);
+  svg.setAttribute('height', size);
+  svg.setAttribute('class', 'gm-portrait');
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', `Retrato de ${look.name || 'alguém'}`);
+  const hl = headLayers(look, mood);
+  svg.innerHTML = `<g>${hl.back}${bodySvg(look, hl.skin, hl.skinSh)}${hl.face}${hl.front}${hl.hat}</g>`;
   return svg;
+}
+
+// ---------- corpo inteiro (cartoon, animado só com CSS) ----------
+const FB_CSS = `
+.gm-fb{overflow:visible}
+.gm-fb.anim .fb-sway{animation:fb-sway 9s ease-in-out infinite;transform-origin:100px 352px}
+.gm-fb.anim .fb-breath{animation:fb-breath 3.2s ease-in-out infinite;transform-origin:100px 238px}
+.gm-fb.anim .fb-head{animation:fb-head 3.2s ease-in-out infinite;transform-origin:100px 140px}
+.gm-fb.anim .fb-lid{transform-box:fill-box;transform-origin:50% 0;transform:scaleY(0);animation:fb-blink 4.7s linear infinite}
+.gm-fb.anim .fb-arm-l{animation:fb-scratch 11s ease-in-out infinite;transform-origin:64px 156px}
+.gm-fb.anim .fb-arm-r{animation:fb-wave 8s ease-in-out infinite;transform-origin:136px 156px}
+.gm-fb.anim.pose .fb-pose{animation:fb-pose .7s cubic-bezier(.3,1.3,.5,1);transform-origin:100px 352px}
+.gm-fb.anim.pose .fb-arm-r{animation:fb-cheer .7s ease-out,fb-wave 8s ease-in-out .7s infinite}
+.gm-fb.anim.pose .fb-arm-l{animation:fb-cheer-l .7s ease-out,fb-scratch 11s ease-in-out .7s infinite}
+@keyframes fb-sway{0%,30%,100%{transform:none}45%,62%{transform:translateX(3px) rotate(1.4deg)}}
+@keyframes fb-breath{0%,100%{transform:none}50%{transform:scale(1.012,1.022)}}
+@keyframes fb-head{0%,100%{transform:none}50%{transform:translateY(-2.4px) rotate(.8deg)}}
+@keyframes fb-blink{0%,93%,100%{transform:scaleY(0)}96%{transform:scaleY(1)}}
+@keyframes fb-wave{0%,60%,100%{transform:none}67%{transform:rotate(-42deg)}71%{transform:rotate(-30deg)}75%{transform:rotate(-44deg)}79%{transform:rotate(-30deg)}87%{transform:none}}
+@keyframes fb-scratch{0%,20%,44%,100%{transform:none}26%,38%{transform:rotate(16deg)}32%{transform:rotate(11deg)}}
+@keyframes fb-pose{0%{transform:none}18%{transform:scale(1.1,.86)}45%{transform:translateY(-16px) scale(.94,1.07)}72%{transform:scale(1.05,.95)}100%{transform:none}}
+@keyframes fb-cheer{0%,100%{transform:none}40%,60%{transform:rotate(-150deg)}}
+@keyframes fb-cheer-l{0%,100%{transform:none}40%,60%{transform:rotate(40deg)}}
+@media (prefers-reduced-motion:reduce){.gm-fb *{animation:none!important}}
+`;
+function ensureFbCss() {
+  if (typeof document === 'undefined' || document.getElementById('gm-fb-css')) return;
+  const st = document.createElement('style');
+  st.id = 'gm-fb-css';
+  st.textContent = FB_CSS;
+  document.head.append(st);
+}
+const MIRROR = (inner) => `<g transform="translate(200,0) scale(-1,1)">${inner}</g>`;
+
+function fbLeg(o, oSh, shoe) {
+  return P('M62,232 L99,232 L97,322 L67,322 Z', o) + L('M88,252 L87,300', oSh, 2) +
+    P('M64,314 L99,314 L98,330 L62,330 Z', oSh) +
+    P('M66,326 L97,326 L98,338 Q98,351 86,351 L56,351 Q47,351 50,342 Q53,333 66,331 Z', shoe) +
+    L('M56,343 Q60,336 70,335', shade(shoe, 0.35), 2.4) + L('M52,348 L96,348', INK, 2);
+}
+function fbArm(o, oSh, skin, extra = '') {
+  return P('M68,150 C55,152 48,170 46,196 L64,198 C64,184 68,168 76,158 Z', o) +
+    P('M44,192 L66,194 L65,205 L42,203 Z', oSh) +
+    P('M46,203 L63,205 L61,227 L49,227 Z', skin) + extra +
+    `<circle cx="55" cy="232" r="9.5" fill="${skin}" stroke="${INK}" stroke-width="${SW}"/>` + L('M60,226 Q66,229 63,235', INK, 2);
+}
+function fbTorso(look, o, oSh, oHi) {
+  const mina = look.body === 'mina';
+  let s = P(mina
+    ? 'M64,162 C64,150 76,146 86,146 L100,156 L114,146 C124,146 136,150 136,162 L130,204 Q128,220 136,238 L64,238 Q72,220 70,204 Z'
+    : 'M60,162 C60,150 74,146 86,146 L100,156 L114,146 C126,146 140,150 140,162 L142,238 L58,238 Z', o);
+  s += `<path d="${mina ? 'M124,152 C134,156 136,168 133,182 L128,204 Q126,222 133,236 L124,236 Z' : 'M126,152 C137,156 139,170 139,190 L140,236 L128,236 Z'}" fill="${oSh}" opacity=".9"/>`;
+  s += P('M86,146 L100,166 L114,146 L110,144 L100,157 L90,144 Z', '#f4efe6');
+  s += P('M84,146 L100,166 L90,173 L74,152 Z', oHi) + P('M116,146 L100,166 L110,173 L126,152 Z', oHi);
+  s += L('M100,168 L100,226', INK, 2.4) + `<rect x="97" y="172" width="6" height="8" rx="1.5" fill="#cfcfcf" stroke="${INK}" stroke-width="1.6"/>`;
+  // bolso com caneta e etiqueta do nome
+  s += P('M72,182 L90,182 L90,200 L72,200 Z', oSh) + L('M78,182 L78,173', '#b0262b', 3.4);
+  s += `<ellipse cx="119" cy="188" rx="12" ry="6" fill="#f4efe6" stroke="${INK}" stroke-width="1.6"/>` + L('M112,188 L126,188', '#b0262b', 1.6);
+  // cinto + fivela
+  const bx = mina ? 65 : 59, bw = mina ? 70 : 82;
+  s += P(`M${bx},226 L${bx + bw},226 L${bx + bw},238 L${bx},238 Z`, '#3a2216') + `<rect x="93" y="224" width="14" height="16" rx="2" fill="#e9c46a" stroke="${INK}" stroke-width="2"/>`;
+  // estopa vermelha pendurada no cinto + graxa
+  s += P('M128,236 L140,238 L139,258 L134,252 L130,260 Z', '#b0262b');
+  s += `<path d="M78,212 q5,-4 9,0 q3,4 -3,6 q-6,1 -6,-6z" fill="${INK}" opacity=".25"/>`;
+  return s;
+}
+function fbLids(skin) {
+  const lid = (cx) => `<g class="fb-lid"><path d="M${cx - 12},81 L${cx + 12},81 L${cx + 12},96 Q${cx},103 ${cx - 12},96 Z" fill="${skin}"/>${L(`M${cx - 11},96 Q${cx},102 ${cx + 11},96`, INK, 3)}</g>`;
+  return lid(84) + lid(116);
+}
+
+/** Personagem de corpo inteiro (macacão de mecânico). Retorna um <svg>; anime com {animated:true}.
+ *  Para repetir o "pulinho" de pose num elemento já montado, use poseFullBody(el). */
+export function renderFullBody(look, { height = 360, mood = 'neutro', animated = true } = {}) {
+  look = { ...LOOK_DEFAULT, ...(look || {}) };
+  if (animated) ensureFbCss();
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 -14 200 378');
+  svg.setAttribute('height', height);
+  svg.setAttribute('width', Math.round(height * 200 / 378));
+  svg.setAttribute('class', 'gm-portrait gm-fb' + (animated ? ' anim' : ''));
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', `${look.name || 'Personagem'} de macacão`);
+  const hl = headLayers(look, mood);
+  const o = look.outfit || '#009c3b', oSh = shade(o, -0.28), oHi = shade(o, 0.25);
+  const shoe = '#4a2c1a';
+  const wrench = `<g transform="translate(54,232) rotate(22)">${P('M-4,0 L4,0 L4,34 L-4,34 Z', '#b9b9b9')}${P('M-10,32 L10,32 L10,46 L4,46 L4,39 L-4,39 L-4,46 L-10,46 Z', '#d6d6d6')}</g>`;
+  const lids = animated && mood !== 'feliz' ? fbLids(hl.skin) : '';
+  svg.innerHTML = `<ellipse cx="100" cy="352" rx="58" ry="8" fill="${INK}" opacity=".2"/>` +
+    `<g class="fb-pose"><g class="fb-sway">` +
+      fbLeg(o, oSh, shoe) + MIRROR(fbLeg(o, oSh, shoe)) +
+      `<g class="fb-breath">` +
+        `<g class="fb-head">${hl.back}</g>` +
+        P('M88,124 L88,152 L112,152 L112,124 Z', hl.skin) + `<path d="M89,126 L111,126 L111,138 Q100,146 89,138 Z" fill="${hl.skinSh}"/>` +
+        fbTorso(look, o, oSh, oHi) +
+        `<g class="fb-arm-l">${fbArm(o, oSh, hl.skin)}</g>` +
+        `<g class="fb-arm-r">${MIRROR(fbArm(o, oSh, hl.skin, wrench))}</g>` +
+        `<g class="fb-head">${hl.face}${lids}${hl.front}${hl.hat}</g>` +
+      `</g>` +
+    `</g></g>`;
+  return svg;
+}
+
+/** Reinicia a animação de pose (pulinho + braço pra cima) num corpo inteiro já montado. */
+export function poseFullBody(svg) {
+  if (!svg || !svg.classList) return;
+  svg.classList.remove('pose');
+  void svg.getBoundingClientRect();
+  svg.classList.add('pose');
 }
 
 const NAMES_CARA = ['Seu Zé', 'Juninho', 'Tião', 'Marcão', 'Seu Valdir', 'Pedrinho', 'Toninho', 'Edson', 'Cleber', 'Wesley', 'Seu Ivo', 'Rafa'];

@@ -1,7 +1,7 @@
 // Telas do Gambiarra Motors (HTML/CSS por cima do canvas 3D). Dono: telas.
 // Contrato em docs/ARCHITECTURE.md → "Contrato: telas".
 import {
-  renderPortrait, randomLook, SKINS, HAIRS_CARA, HAIRS_MINA, HAIRS, HATS,
+  renderPortrait, renderFullBody, poseFullBody, randomLook, SKINS, HAIRS_CARA, HAIRS_MINA, HAIRS, HATS,
   HAIR_COLORS, OUTFITS, HAT_COLORS, HAIR_NAMES, HAT_NAMES,
 } from './portrait.js';
 import { FAULTS } from '../data/faults.js';
@@ -290,7 +290,7 @@ export function createUI(root, { game, bus }) {
       if (!cur.hatColor) cur.hatColor = '#ffdf00';
       let mood = 'feliz';
       const MOODS = ['feliz', 'neutro', 'pensando', 'bravo'];
-      const prevBox = h('button', { class: 'gm-cr-portrait', title: 'Toque pra mudar a cara', 'aria-label': 'Prévia do personagem (toque para mudar a expressão)', onclick: () => { mood = MOODS[(MOODS.indexOf(mood) + 1) % MOODS.length]; drawPreview(); } });
+      const prevBox = h('button', { class: 'gm-cr-portrait gm-cr-full', title: 'Toque pra mudar a cara', 'aria-label': 'Prévia do personagem (toque para mudar a expressão)', onclick: () => { mood = MOODS[(MOODS.indexOf(mood) + 1) % MOODS.length]; drawPreview(true); } });
       const nameIn = h('input', { class: 'gm-cr-name', type: 'text', maxlength: '16', placeholder: 'Seu nome', 'aria-label': 'Nome', value: cur.name || '', autocomplete: 'off', spellcheck: 'false' });
       nameIn.addEventListener('input', () => { cur.name = nameIn.value; patch.textContent = nameIn.value.trim() || '???'; });
       const patch = h('div', { class: 'gm-cr-patch', text: cur.name || '???' });
@@ -306,7 +306,7 @@ export function createUI(root, { game, bus }) {
           h('div', { class: 'gm-cr-actions' },
             h('button', { class: 'gm-btn rosa', onclick: () => { const r = randomLook(Math.random); Object.assign(cur, r, { name: cur.name }); drawAll(); } }, h('span', { class: 'gm-ico', html: ICON.dice }), h('span', { text: 'Sortear' })),
             finishBtn)));
-      function drawPreview() { prevBox.replaceChildren(renderPortrait(cur, { size: 260, mood })); }
+      function drawPreview(pose) { const fb = renderFullBody(cur, { height: 360, mood, animated: true }); prevBox.replaceChildren(fb); if (pose) poseFullBody(fb); }
       function section(title, content) { return h('section', { class: 'gm-cr-sec' }, h('h3', { text: title }), content); }
       function swatches(list, key, label) {
         return h('div', { class: 'gm-swatches', role: 'radiogroup', 'aria-label': label }, list.map((c, k) => h('button', {
@@ -320,8 +320,8 @@ export function createUI(root, { game, bus }) {
           onclick: () => { cur[key] = id; drawAll(); },
         }, renderPortrait(mk(id), { size: 64, mood: 'neutro' }), h('span', { text: names[id] }))));
       }
-      function drawAll() {
-        drawPreview();
+      function drawAll(pose = true) {
+        drawPreview(pose);
         const scroll = opts.scrollTop;
         const bodyHairs = cur.body === 'mina' ? HAIRS_MINA : HAIRS_CARA;
         const hairs = [...bodyHairs, ...HAIRS.filter((x) => !bodyHairs.includes(x))];
@@ -347,7 +347,7 @@ export function createUI(root, { game, bus }) {
       }
       nameIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); nameIn.blur(); } });
       const off = pushKeys(() => {});
-      drawAll();
+      drawAll(false);
     });
   }
 
