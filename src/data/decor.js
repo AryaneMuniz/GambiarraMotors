@@ -11,6 +11,13 @@ export const DECOR_SLOTS = [
   // em cima da bancada (tampo a 0.95 m)
   { id: 'bancada_1', kind: 'bancada', X: -2.61, Z: 5.66, along: 0.42, deep: 0.3, h: 0.5, label: 'Bancada, do lado do quadro' },
   { id: 'bancada_2', kind: 'bancada', X: -1.86, Z: 5.7, along: 0.38, deep: 0.3, h: 0.5, label: 'Bancada, na ponta' },
+  // peitoril da janela (tábua de 18 cm a 0,85 m): só coisa fina
+  { id: 'peitoril_1', kind: 'bancada', X: 2.91, Z: 1.25, top: 0.85, along: 0.4, deep: 0.18, h: 0.5, label: 'Peitoril da janela, na frente' },
+  { id: 'peitoril_2', kind: 'bancada', X: 2.91, Z: 2.85, top: 0.85, along: 0.4, deep: 0.18, h: 0.5, label: 'Peitoril da janela, no fundo' },
+  // parede do fundo (Y = centro do espaço, em metros do chão)
+  { id: 'parede_dir_alto', kind: 'parede', X: 2.32, Z: 6, Y: 3.0, along: 0.5, deep: 0.1, h: 0.5, label: 'Parede do fundo, no alto à direita' },
+  { id: 'parede_dir', kind: 'parede', X: 2.19, Z: 6, Y: 2.06, along: 0.75, deep: 0.1, h: 0.95, label: 'Parede do fundo, à direita do portão' },
+  { id: 'parede_esq_alto', kind: 'parede', X: -2.23, Z: 6, Y: 3.08, along: 0.9, deep: 0.1, h: 0.5, label: 'Parede do fundo, acima do quadro' },
   // ganchos no teto (pendurado a ~2.1-2.3 m, acima da altura do carro)
   { id: 'teto_esq', kind: 'teto', X: -1.15, Z: 1.9, along: 0.6, deep: 0.6, h: 1.3, label: 'Gancho do teto, perto do portão' },
   { id: 'teto_canto', kind: 'teto', X: -2.14, Z: 1.9, along: 0.6, deep: 0.6, h: 1.3, label: 'Gancho do teto, no canto esquerdo' },
@@ -23,6 +30,9 @@ export const DECOR_PIECES = [
   { id: 'espada', upgrade: 'espada', name: 'Espada-de-são-jorge', art: 'a', kind: 'chao', along: 0.35, deep: 0.35, h: 0.85, def: 'chao_canto_dir' },
   { id: 'samambaia', upgrade: 'samambaia', name: 'Samambaia', art: 'a', kind: 'teto', along: 0.6, deep: 0.6, h: 1.0, def: 'teto_esq' },
   { id: 'comigo', upgrade: 'comigo', name: 'Comigo-ninguém-pode', art: 'a', kind: 'bancada', along: 0.16, deep: 0.16, h: 0.35, def: 'bancada_2' },
+  { id: 'relogio', upgrade: 'relogio', name: 'Relógio', art: 'o', kind: 'parede', along: 0.45, deep: 0.05, h: 0.45, def: 'parede_dir_alto' },
+  { id: 'calendario', upgrade: 'calendario', name: 'Calendário', art: 'o', kind: 'parede', along: 0.7, deep: 0.02, h: 0.9, def: 'parede_dir' },
+  { id: 'cafezinho', upgrade: 'cafezinho', name: 'Cafezinho', art: 'o', kind: 'bancada', along: 0.25, deep: 0.14, h: 0.35, def: 'peitoril_1' },
   { id: 'radio', upgrade: 'radio', name: 'Rádio', art: 'o', kind: 'bancada', along: 0.38, deep: 0.2, h: 0.22, def: 'bancada_1' },
 ];
 export const PIECE_BY_ID = Object.fromEntries(DECOR_PIECES.map(p => [p.id, p]));
@@ -39,7 +49,7 @@ export const SIGN_COLORS = [
 ];
 export const SIGN_COLOR_BY_ID = Object.fromEntries(SIGN_COLORS.map(c => [c.id, c]));
 // cor de cada item (decor.cores[id]); antes de escolher, usa a padrão
-export const DEFAULT_COLOR = { letreiro: 'vermelho', espada: 'vermelho', samambaia: 'preto', comigo: 'amarelo' };
+export const DEFAULT_COLOR = { letreiro: 'vermelho', espada: 'vermelho', samambaia: 'preto', comigo: 'amarelo', relogio: 'preto', calendario: 'vermelho', cafezinho: 'vermelho' };
 export const colorOf = (decor, id) => SIGN_COLOR_BY_ID[decor?.cores?.[id]] || SIGN_COLOR_BY_ID[DEFAULT_COLOR[id] || 'vermelho'];
 
 // a peça cabe no espaço? (mesmo tipo de lugar e cabe em comprimento, profundidade e altura)

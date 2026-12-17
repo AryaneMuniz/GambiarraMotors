@@ -351,14 +351,38 @@ function drawSign(L, tier, color) {
 const DECOR_DRAW = {
   radio(L, X, Z, s, up) {
     const rc = up.radio ? '#d9622b' : '#8c5a3c';
-    const f = box3d(L, X - 0.19, X + 0.19, 0.95, 1.17, Z - 0.1, Z + 0.1, rc);
+    const T0 = s.top ?? 0.95, f = box3d(L, X - 0.19, X + 0.19, T0, T0 + 0.22, Z - 0.1, Z + 0.1, rc);
     const cy = (f.y0 + f.y1) / 2; L.ellipse(f.x0 + 4, cy, 2.6, 2.6, (x, y) => ((x + y) % 2 ? '#2b1f19' : '#5a4a42'));
     L.rect(f.x1 - 7, f.y0 + 2, f.x1 - 2, f.y0 + 4, '#f1d9a8'); L.set(f.x1 - 5, f.y0 + 3, '#c7453b');
     L.line(f.x0 + 1, f.y0, f.x0 + 3, f.y0 - 3, '#3a2418'); L.line(f.x0 + 3, f.y0 - 3, f.x1 - 3, f.y0 - 3, '#3a2418'); L.line(f.x1 - 3, f.y0 - 3, f.x1 - 1, f.y0, '#3a2418');
     L.line(f.x1 - 1, f.y0 - 1, f.x1 + 5, f.y0 - 16, '#c3c9cb');
   },
+  // na parede: desenha no lugar original e carimba no centro do espaço (mesma profundidade, mesma escala)
+  relogio(L, X, Z, s, up, K) {
+    const T = new Px(L.w, L.h);
+    T.ellipse(293, 70, 7.5, 7.5, K.bg === '#e8b730' ? '#c99a20' : K.bg); T.ellipse(293, 70, 6, 6, '#f7f0e2');
+    for (const [x, y] of [[293, 65], [298, 70], [293, 75], [288, 70]]) T.set(x, y, '#3a2418');
+    T.line(293, 70, 293, 66, '#3a2418'); T.line(293, 70, 296, 71, '#3a2418'); T.set(290, 67, '#ffffff');
+    const [cx, cy] = proj(X, s.Y, 6); T.stamp(L, Math.round(cx - 293), Math.round(cy - 70));
+  },
+  calendario(L, X, Z, s, up, K) {
+    const T = new Px(L.w, L.h);
+    T.rect(277, 87, 300, 117, '#f4efe6'); T.rect(298, 87, 300, 117, '#ddd5c4');
+    T.rect(277, 87, 300, 93, K.bg); text(T, 'DEZ', 289 - Math.floor(textW('DEZ') / 2), 88, K.ink);
+    for (let y = 96; y <= 114; y += 4) for (let x = 279; x <= 297; x += 4) { T.set(x, y, '#b8ad9a'); T.set(x + 1, y, '#b8ad9a'); }
+    T.set(287, 104, '#c7453b'); T.set(288, 104, '#c7453b');
+    for (let i = 0; i < 4; i++) for (let j = 0; j <= i; j++) { T.clear(300 - j, 114 + (3 - i)); }
+    T.line(297, 117, 300, 114, '#c9bfa8'); T.set(298, 116, '#d8ceb9'); T.set(299, 115, '#d8ceb9');
+    T.set(288, 85, '#5d5048'); T.set(289, 86, '#5d5048');
+    const [cx, cy] = proj(X, s.Y, 6); T.stamp(L, Math.round(cx - 288.5), Math.round(cy - 102));
+  },
+  cafezinho(L, X, Z, s, up, K) { // garrafa térmica (36 cm) e copinho de café
+    const T0 = s.top ?? 0.95;
+    cyl3d(L, X, Z + 0.03, 0.06, T0, T0 + 0.32, K.bg, { label: K.ink, topCol: '#2b2422' });
+    cyl3d(L, X, Z - 0.08, 0.035, T0, T0 + 0.08, '#f4efe6', { topCol: '#6b3c1e' });
+  },
   comigo(L, X, Z, s, up, K) {
-      const c = cyl3d(L, X, Z, 0.07, 0.95, 1.06, K.bg, { label: K.ink, topCol: '#5a3a24' }); // vaso na cor escolhida
+      const T0 = s.top ?? 0.95, c = cyl3d(L, X, Z, 0.07, T0, T0 + 0.11, K.bg, { label: K.ink, topCol: '#5a3a24' }); // vaso na cor escolhida
       for (const [a, len] of [[-2.4, 1.6], [-1.9, 2.1], [-1.4, 2.0], [-0.9, 1.7], [-2.9, 1.3], [-0.5, 1.2]]) {
         const tx = c.cx + Math.cos(a) * c.rx * len, ty = c.ct + Math.sin(a) * c.rx * len * 1.4; L.line(c.cx, c.ct, tx, ty, '#2f6b3a');
         L.ellipse(tx, ty, 2.2, 1.6, (x, y) => ((x * 7 + y * 3) % 5 === 0 ? '#e8f4d8' : (x + y) % 2 ? '#5fae5a' : '#3f8f45')); }
@@ -422,9 +446,10 @@ export function slotRect(sid) {
   const s = SLOT_BY_ID[sid]; if (!s) return null;
   let X0, X1, Y0, Y1;
   if (s.kind === 'chao') { X0 = s.wall === 'dir' ? s.X - s.deep : s.X; X1 = s.wall === 'dir' ? s.X : s.X + s.deep; Y0 = 0; Y1 = Math.min(s.h, 1.0); }
-  else if (s.kind === 'bancada') { X0 = s.X - s.along / 2; X1 = s.X + s.along / 2; Y0 = 0.95; Y1 = 0.95 + 0.3; }
+  else if (s.kind === 'bancada') { const t = s.top ?? 0.95; if (s.X > 2.5) { X0 = s.X - s.deep / 2; X1 = s.X + s.deep / 2; } else { X0 = s.X - s.along / 2; X1 = s.X + s.along / 2; } Y0 = t; Y1 = t + 0.3; }
+  else if (s.kind === 'parede') { X0 = s.X - s.along / 2; X1 = s.X + s.along / 2; Y0 = s.Y - s.h / 2; Y1 = s.Y + s.h / 2; }
   else { X0 = s.X - s.along / 2; X1 = s.X + s.along / 2; Y0 = 2.0; Y1 = 2.5; }
-  const Zs = s.kind === 'chao' ? [s.Z - s.along / 2, s.Z + s.along / 2] : [s.Z - s.deep / 2, s.Z + s.deep / 2];
+  const Zs = s.kind === 'chao' || (s.kind === 'bancada' && s.X > 2.5) ? [s.Z - s.along / 2, s.Z + s.along / 2] : s.kind === 'parede' ? [s.Z, s.Z] : [s.Z - s.deep / 2, s.Z + s.deep / 2];
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   for (const X of [X0, X1]) for (const Y of [Y0, Y1]) for (const Z of Zs) { const [x, y] = proj(X, Y, Z); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
   return [x0 * 3, y0 * 3, x1 * 3, y1 * 3];
@@ -497,22 +522,8 @@ function props(P, rng, up, place) {
     L.rect(f.x0 + 1, f.y0 + 3, f.x1 - 1, f.y0 + 3, '#2e5288'); L.set(f.x0 + 2, f.y0 + 5, '#c9b49a'); L.set(f.x1 - 3, f.y1 - 2, '#c9b49a'); // tinta descascada
     const mx = (f.x0 + f.x1) >> 1; L.line(mx - 3, f.y0 - 1, mx - 3, f.y0 - 3, '#2b2422'); L.line(mx - 3, f.y0 - 3, mx + 3, f.y0 - 3, '#2b2422'); L.line(mx + 3, f.y0 - 3, mx + 3, f.y0 - 1, '#2b2422'); });
 
-  // relógio (item comprável)
-  if (up.relogio) obj(P, (L) => {
-    L.ellipse(293, 70, 7.5, 7.5, '#3a2e28'); L.ellipse(293, 70, 6, 6, '#f7f0e2');
-    for (const [x, y] of [[293, 65], [298, 70], [293, 75], [288, 70]]) L.set(x, y, '#3a2418');
-    L.line(293, 70, 293, 66, '#3a2418'); L.line(293, 70, 296, 71, '#3a2418'); L.set(290, 67, '#ffffff');
-  });
-  // calendário com a ponta dobrada (item comprável)
-  if (up.calendario) obj(P, (L) => {
-    L.rect(277, 87, 300, 117, '#f4efe6'); L.rect(298, 87, 300, 117, '#ddd5c4');
-    L.rect(277, 87, 300, 93, '#d9622b'); text(L, 'DEZ', 289 - Math.floor(textW('DEZ') / 2), 88, '#f4efe6');
-    for (let y = 96; y <= 114; y += 4) for (let x = 279; x <= 297; x += 4) { L.set(x, y, '#b8ad9a'); L.set(x + 1, y, '#b8ad9a'); }
-    L.set(287, 104, '#c7453b'); L.set(288, 104, '#c7453b');
-    for (let i = 0; i < 4; i++) for (let j = 0; j <= i; j++) { L.clear(300 - j, 114 + (3 - i)); }
-    L.line(297, 117, 300, 114, '#c9bfa8'); L.set(298, 116, '#d8ceb9'); L.set(299, 115, '#d8ceb9');
-    L.set(288, 85, '#5d5048'); L.set(289, 86, '#5d5048');
-  });
+  // parede do fundo: relógio, calendário (cada um no espaço escolhido)
+  drawSlot(P, place, 'parede_dir_alto', up); drawSlot(P, place, 'parede_dir', up); drawSlot(P, place, 'parede_esq_alto', up);
 
   // extintor na parede direita
   obj(P, (L) => { const c = cyl3d(L, 2.9, 3.85, 0.08, 0.9, 1.42, '#c7453b', { label: '#f4efe6' }); L.rect(Math.round(c.cx) - 1, Math.round(c.ct) - 3, Math.round(c.cx) + 1, Math.round(c.ct) - 1, '#2b1f19'); L.line(c.cx + 1, c.ct - 3, c.cx + 5, c.ct - 4, '#2b1f19'); L.line(c.cx - 2, c.ct, c.cx - 4, c.ct + 9, '#2b1f19'); }); // extintor pela régua, antes da janela
@@ -538,6 +549,7 @@ function props(P, rng, up, place) {
     box3d(L, 2.82, 3, 0.79, 0.85, Z0 - 0.05, Z1 + 0.05, '#c9b49a', { side: '#b09c82', top: '#ddc9ae' });                                                                  // peitoril
     if (false) cyl3d(L, 2.92, 1.6, 0.04, 0.85, 1.0, '#3f9b5a'); if (false) cyl3d(L, 2.92, 2.6, 0.05, 0.85, 1.05, '#c7453b', { label: '#f4efe6' });
   });
+  drawSlot(P, place, 'peitoril_2', up); drawSlot(P, place, 'peitoril_1', up); // coisas finas no peitoril (fundo primeiro)
 
   // ---- melhorias que ainda não tinham desenho ----
   if (up.elevador) obj(P, (L) => { // elevador de plataforma no chão da vaga (2 x 3 m)
