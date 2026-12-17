@@ -2,6 +2,7 @@
 import { bus } from './core/bus.js';
 import { createGame } from './logic/game.js';
 import { FAULTS } from './data/faults.js';
+import { UPGRADES } from './data/upgrades.js';
 import { DECOR_PIECES, PIECE_BY_ID, GUARDADO, owns, placement, freeSlotsFor, SIGN_COLORS } from './data/decor.js';
 import { createGarage } from './scene/ambiente.js';
 import * as MG from './minigames/index.js';
@@ -151,20 +152,25 @@ async function playJob(job) {
   game.save();
 }
 
-// placa de lata: a cor do fundo é escolhida UMA vez, logo depois da compra (mostra na oficina e pede confirmação)
+// itens com cor (placa de lata, vasos): a cor é escolhida UMA vez, logo depois da compra. Mostra na oficina e pede confirmação.
 async function afterShop() {
   garage.setUpgrades(game.state.upgrades, game.state.decor);
-  if (!game.state.upgrades.letreiro || game.state.decor?.placaCor) return;
+  const pending = UPGRADES.filter(u => u.color && game.state.upgrades[u.id] && !game.state.decor?.cores?.[u.id]);
+  if (!pending.length) return;
   await garage.goTo('porta');
-  for (;;) {
-    const cor = await me('Placa nova chegou! De que cor vai o fundo? Depois de pintada não dá pra trocar.', SIGN_COLORS.map(c => ({ id: c.id, label: c.name })));
-    const id = cor || 'vermelho';
-    garage.setUpgrades(game.state.upgrades, { ...game.state.decor, placaCor: id });
-    const ok = await me('Ficou assim. Fechado?', [{ id: 'sim', label: 'Fechado, pode pintar' }, { id: 'outra', label: 'Quero ver outra cor' }]);
-    if (ok === 'outra') continue;
-    game.setSignColor(id); garage.setUpgrades(game.state.upgrades, game.state.decor); bus.emit('sfx', { name: 'caixa' }); game.save();
-    return;
+  for (const u of pending) {
+    for (;;) {
+      const what = u.id === 'letreiro' ? 'o fundo da placa' : `o vaso ${u.id === 'comigo' ? 'da comigo-ninguém-pode' : u.id === 'espada' ? 'da espada-de-são-jorge' : 'da samambaia'}`;
+      const cor = await me(`${u.name} chegou! De que cor vai ${what}? Depois de pintado não dá pra trocar.`, SIGN_COLORS.map(c => ({ id: c.id, label: c.name })));
+      const id = cor || SIGN_COLORS[0].id;
+      garage.setUpgrades(game.state.upgrades, { ...game.state.decor, cores: { ...(game.state.decor.cores || {}), [u.id]: id } });
+      const ok = await me('Ficou assim. Fechado?', [{ id: 'sim', label: 'Fechado, pode pintar' }, { id: 'outra', label: 'Quero ver outra cor' }]);
+      if (ok === 'outra') continue;
+      game.setItemColor(u.id, id); garage.setUpgrades(game.state.upgrades, game.state.decor); bus.emit('sfx', { name: 'caixa' });
+      break;
+    }
   }
+  game.save();
 }
 
 // modo Decorar: escolhe uma peça e toca num espaço livre onde ela cabe (piscando na oficina), ou escolhe pela lista

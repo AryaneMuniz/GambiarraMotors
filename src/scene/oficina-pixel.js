@@ -2,7 +2,7 @@
 // 1 pixel da grade = 3 unidades da cena 1280x720 (mesmo tamanho do pixel do personagem).
 // Traço igual ao do personagem: contorno escuro colorido, cores chapadas com 2-3 tons, luz da esquerda.
 import { makeRng } from '../core/rng.js';
-import { placement, SLOT_BY_ID, PIECE_BY_ID, SIGN_COLORS, SIGN_COLOR_BY_ID } from '../data/decor.js';
+import { placement, SLOT_BY_ID, PIECE_BY_ID, SIGN_COLORS, SIGN_COLOR_BY_ID, colorOf } from '../data/decor.js';
 
 export const GW = 427, GH = 240, U = 3;
 export const GH2 = GH + 70; // chão a mais embaixo (a tela pode mostrar abaixo da cena sem esticar/borrar)
@@ -357,14 +357,14 @@ const DECOR_DRAW = {
     L.line(f.x0 + 1, f.y0, f.x0 + 3, f.y0 - 3, '#3a2418'); L.line(f.x0 + 3, f.y0 - 3, f.x1 - 3, f.y0 - 3, '#3a2418'); L.line(f.x1 - 3, f.y0 - 3, f.x1 - 1, f.y0, '#3a2418');
     L.line(f.x1 - 1, f.y0 - 1, f.x1 + 5, f.y0 - 16, '#c3c9cb');
   },
-  comigo(L, X, Z) {
-      const c = cyl3d(L, X, Z, 0.07, 0.95, 1.06, '#d9622b', { label: '#f1c43c', topCol: '#5a3a24' });
+  comigo(L, X, Z, s, up, K) {
+      const c = cyl3d(L, X, Z, 0.07, 0.95, 1.06, K.bg, { label: K.ink, topCol: '#5a3a24' }); // vaso na cor escolhida
       for (const [a, len] of [[-2.4, 1.6], [-1.9, 2.1], [-1.4, 2.0], [-0.9, 1.7], [-2.9, 1.3], [-0.5, 1.2]]) {
         const tx = c.cx + Math.cos(a) * c.rx * len, ty = c.ct + Math.sin(a) * c.rx * len * 1.4; L.line(c.cx, c.ct, tx, ty, '#2f6b3a');
         L.ellipse(tx, ty, 2.2, 1.6, (x, y) => ((x * 7 + y * 3) % 5 === 0 ? '#e8f4d8' : (x + y) % 2 ? '#5fae5a' : '#3f8f45')); }
   },
-  espada(L, X, Z) {
-      const c = cyl3d(L, X, Z, 0.16, 0, 0.3, '#b5603a', { topCol: '#4a3426' });
+  espada(L, X, Z, s, up, K) {
+      const c = cyl3d(L, X, Z, 0.16, 0, 0.3, K.bg, { topCol: '#4a3426' }); // vaso na cor escolhida
       const k = ROOM.PPM * sOf(Z);
       //            dx    alt(m) incl  larg  fundo
       const leaves = [[-0.5, 0.62, -0.10, 5, 1], [0.45, 0.66, 0.09, 5, 1], [0.1, 0.8, 0.02, 6, 0], [-0.22, 0.72, -0.05, 6, 0], [0.32, 0.58, 0.12, 5, 0], [-0.55, 0.5, -0.17, 5, 0], [0.0, 0.55, -0.01, 6, 0]];
@@ -379,9 +379,8 @@ const DECOR_DRAW = {
           if (f > 0.97) L.set(Math.round(xc), y - 1, '#6b5a2a'); } // pontinha seca
       });
   },
-  samambaia(L, X, Z) {
-      const [hx, hy] = proj(X, 3.37, Z), c = cyl3d(L, X, Z, 0.17, 2.1, 2.32, '#5a3c28', { topCol: '#3d2a1c' });
-      for (let y = Math.round(c.ct) + 1; y < c.cb; y++) for (let x = Math.round(c.cx - c.rx) + 1; x < c.cx + c.rx; x++) if ((x * 5 + y * 3) % 7 === 0) L.set(x, y, '#7a5638'); // fibra do xaxim
+  samambaia(L, X, Z, s, up, K) {
+      const [hx, hy] = proj(X, 3.37, Z), c = cyl3d(L, X, Z, 0.17, 2.1, 2.32, K.bg, { label: K.dark, topCol: '#3d2a1c' }); // vaso pendurado na cor escolhida
       L.line(hx, hy, c.cx - c.rx + 1, c.ct, '#3a2418'); L.line(hx, hy, c.cx + c.rx - 1, c.ct, '#3a2418'); L.line(hx, hy, c.cx, c.ct - 1, '#3a2418');
       const rnd = (n) => { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); };
       const greens = ['#2f6f38', '#3f8a42', '#56a74b', '#6cbf55'];
@@ -416,7 +415,7 @@ function drawSlot(P, place, sid, up) {
   const pid = place[sid], slot = SLOT_BY_ID[sid], piece = PIECE_BY_ID[pid];
   if (!pid || !slot || !piece || !DECOR_DRAW[pid]) return;
   const [X, Z] = pieceCenter(slot, piece);
-  obj(P, (L) => DECOR_DRAW[pid](L, X, Z, slot, up));
+  obj(P, (L) => DECOR_DRAW[pid](L, X, Z, slot, up, colorOf(place.decor, pid)));
 }
 /** Retângulo (na cena 1280x720) de um espaço de decoração, pra piscar no modo Decorar. */
 export function slotRect(sid) {
@@ -615,7 +614,7 @@ function lighting(P, up = {}) {
 
 /** Desenha a oficina inteira na grade 427x240 e devolve o canvas pequeno (amplie 3x sem suavizar). */
 export function drawOficinaPixel(up = {}, decor = {}) {
-  const place = { ...placement(up, decor), placaCor: decor?.placaCor };
+  const place = { ...placement(up, decor), placaCor: colorOf(decor, 'letreiro').id, decor };
   const rng = makeRng(7);
   const P = new Px(GW, GH2);
   room(P, rng, up);

@@ -13,12 +13,12 @@ test('decoração: sofá de 2 m só cabe embaixo da janela', () => {
 
 test('decoração: sem a melhoria, a peça não aparece; com ela, vai pro lugar padrão', () => {
   assert.equal(Object.values(placement({}, {})).includes('espada'), false);
-  assert.equal(placement({ plantas: true }, {}).chao_canto_dir, 'espada');
+  assert.equal(placement({ espada: true }, {}).chao_canto_dir, 'espada');
 });
 
 test('decoração: mudar de lugar, não deixar duas peças no mesmo espaço e guardar', () => {
   const g = createGame(null);
-  g.state.upgrades.plantas = true; g.state.upgrades.sofa = true; g.state.upgrades.radio = true;
+  g.state.upgrades.espada = g.state.upgrades.samambaia = g.state.upgrades.comigo = true; g.state.upgrades.sofa = true; g.state.upgrades.radio = true;
   assert.equal(g.placeDecor('espada', 'chao_esq').ok, true);
   assert.equal(placement(g.state.upgrades, g.state.decor).chao_esq, 'espada');
   assert.equal(g.placeDecor('espada', 'teto_esq').ok, false); // planta de chão não vai no gancho
@@ -37,5 +37,15 @@ test('placa de lata: cor escolhida uma vez só, depois da compra', () => {
   assert.equal(g.setSignColor('roxo').ok, false);
   assert.equal(g.setSignColor('verde').ok, true);
   assert.equal(g.setSignColor('azul').ok, false); // já pintada
-  assert.equal(g.state.decor.placaCor, 'verde');
+  assert.equal(g.state.decor.cores.letreiro, 'verde');
+});
+
+test('plantas: cada uma é comprada sozinha; save antigo com "plantas" ganha as três', () => {
+  const g = createGame({ upgrades: { plantas: true }, decor: { placaCor: 'azul' } });
+  for (const k of ['comigo', 'espada', 'samambaia']) assert.equal(g.state.upgrades[k], true, k);
+  assert.equal(g.state.upgrades.plantas, undefined);
+  const g2 = createGame(null); g2.state.upgrades.espada = true;
+  assert.equal(Object.values(placement(g2.state.upgrades, {})).includes('samambaia'), false);
+  assert.equal(g2.setItemColor('espada', 'preto').ok, true);
+  assert.equal(g2.setItemColor('espada', 'verde').ok, false);
 });

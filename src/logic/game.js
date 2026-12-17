@@ -35,7 +35,7 @@ const DEFAULT_STATS = { customers: 0, served: 0, refused: 0, wrongDiag: 0, repai
 export function defaultState() {
   return {
     version: 1, day: 0, money: BALANCE.startMoney, reputation: BALANCE.startRep,
-    player: { ...DEFAULT_PLAYER }, upgrades: {}, decor: {}, inventory: { ...BALANCE.startInventory },
+    player: { ...DEFAULT_PLAYER }, upgrades: {}, decor: { cores: {} }, inventory: { ...BALANCE.startInventory },
     jobsToday: 0, clientsToday: 0, dayIncome: 0, dayParts: 0,
     stats: { ...DEFAULT_STATS }, settings: { ...DEFAULT_SETTINGS },
   };
@@ -55,9 +55,12 @@ export function migrateState(saved) {
   s.stats = { ...DEFAULT_STATS, ...(saved.stats || {}) };
   s.upgrades = {};
   for (const [k, v] of Object.entries(saved.upgrades || {})) if (v && UPGRADE_BY_ID[k]) s.upgrades[k] = true;
+  if (saved.upgrades?.plantas) for (const k of ['comigo', 'espada', 'samambaia']) s.upgrades[k] = true; // save antigo: "Plantinhas" virou 3 itens
   s.decor = {}; // onde o jogador pôs cada peça de decoração
   for (const [k, v] of Object.entries(saved.decor || {})) if (PIECE_BY_ID[k] && (v === GUARDADO || fits(PIECE_BY_ID[k], SLOT_BY_ID[v]))) s.decor[k] = v;
-  if (SIGN_COLOR_BY_ID[saved.decor?.placaCor]) s.decor.placaCor = saved.decor.placaCor;
+  s.decor.cores = {}; // cor de cada item, escolhida uma vez na compra
+  for (const [k, v] of Object.entries(saved.decor?.cores || {})) if (UPGRADE_BY_ID[k]?.color && SIGN_COLOR_BY_ID[v]) s.decor.cores[k] = v;
+  if (SIGN_COLOR_BY_ID[saved.decor?.placaCor] && !s.decor.cores.letreiro) s.decor.cores.letreiro = saved.decor.placaCor;
   s.inventory = {};
   for (const p of PARTS) s.inventory[p.id] = Math.max(0, Math.floor(num(saved.inventory?.[p.id], saved.inventory ? 0 : base.inventory[p.id] || 0)));
   for (const k of ['jobsToday', 'clientsToday', 'dayIncome', 'dayParts']) s[k] = num(s[k], 0);
@@ -401,13 +404,16 @@ export function createGame(saved, opts = {}) {
       return { ok: true };
     },
 
-    // cor do fundo da placa de lata
-    setSignColor(id) {
-      if (!has('letreiro')) return { ok: false, reason: 'Precisa da placa de lata.' };
-      if (!SIGN_COLOR_BY_ID[id]) return { ok: false, reason: 'Essa cor não tem.' };
-      if (state.decor.placaCor) return { ok: false, reason: 'A placa já foi pintada.' }; // escolhe uma vez só
-      state.decor.placaCor = id; changed(); return { ok: true };
+    // cor de um item de decoração (placa de lata, vasos...): escolhida uma vez só, depois da compra
+    setItemColor(itemId, colorId) {
+      if (!UPGRADE_BY_ID[itemId]?.color) return { ok: false, reason: 'Esse item não tem cor pra escolher.' };
+      if (!has(itemId)) return { ok: false, reason: 'Você não tem esse item.' };
+      if (!SIGN_COLOR_BY_ID[colorId]) return { ok: false, reason: 'Essa cor não tem.' };
+      state.decor.cores ||= {};
+      if (state.decor.cores[itemId]) return { ok: false, reason: 'Já foi pintado.' };
+      state.decor.cores[itemId] = colorId; changed(); return { ok: true };
     },
+    setSignColor(colorId) { return this.setItemColor('letreiro', colorId); },
 
     buyUpgrade(upgradeId) {
       const u = UPGRADE_BY_ID[upgradeId];
