@@ -815,7 +815,7 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
     if (customer?.cv) {
       // gente em escala real (~1,75 m): 2 unidades por pixel do boneco; anda até um lugar livre do lado do carro
       const u = PXU, sw = customer.cv.width * u, shh = customer.cv.height * u; // gente 1,75 m pela régua da sala (≈1,2 m da frente)
-      const target = custTarget();
+      const target = customer.alvo ?? custTarget();
       if (customer.x == null) customer.x = target;
       const dx = target - customer.x, walking = Math.abs(dx) > 1;
       if (walking) customer.x += Math.sign(dx) * Math.min(Math.abs(dx), 150 * dtLast);
@@ -824,12 +824,17 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
       if (walking) customer.pose = 'idle';
       else if (time > (customer.poseUntil || 0)) { const P = ['idle', 'bracos', 'cintura', 'celular', 'idle']; customer.pose = P[Math.floor(Math.random() * P.length)]; customer.poseUntil = time + 3.5 + Math.random() * 3.5; }
       const cvPose = pixelSprite(customer.look, { civil: true, pose: customer.pose || 'idle' }), cvBlink = pixelSprite(customer.look, { civil: true, blink: true, pose: customer.pose || 'idle' });
-      const eyes = !walking && (time % 4.3) > 4.12 ? cvBlink : cvPose;
+      let eyes = !walking && (time % 4.3) > 4.12 ? cvBlink : cvPose;
+      if (customer.img?.complete && customer.img.naturalWidth) { // personagem com imagem pronta (história): mesma altura de gente, sem poses
+        eyes = customer.img; const k = (100 * u) / customer.img.naturalHeight; customer.iw = customer.img.naturalWidth * k; customer.ih = 100 * u;
+        if (walking) customer.virado = dx < 0; }
       ctx.setTransform(view.k, 0, 0, view.k, view.ox, view.oy);
       contact(ctx, customer.x, CUST_Y - 4, 52, 8, 0.45);
       ctx.imageSmoothingEnabled = false;
-      const x = Math.round((customer.x - sw / 2) / u) * u, y = Math.round((CUST_Y - shh + 3 * u) / u) * u;
-      ctx.drawImage(eyes, x, y - bob, sw, shh);
+      if (eyes === customer.img) { const iw = customer.iw, ih = customer.ih, ix = Math.round(customer.x - iw / 2), iy = Math.round(CUST_Y - ih);
+        if (customer.virado) { ctx.save(); ctx.translate(ix + iw, 0); ctx.scale(-1, 1); ctx.drawImage(eyes, 0, iy - bob, iw, ih); ctx.restore(); } else ctx.drawImage(eyes, ix, iy - bob, iw, ih); }
+      else { const x = Math.round((customer.x - sw / 2) / u) * u, y = Math.round((CUST_Y - shh + 3 * u) / u) * u;
+      ctx.drawImage(eyes, x, y - bob, sw, shh); }
       ctx.imageSmoothingEnabled = true;
     }
     if (slotMarks) { // modo Decorar: espaços livres onde a peça cabe piscam em amarelo (o atual fica verde)
@@ -942,10 +947,13 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
     setSafeArea(fn) { safeFn = typeof fn === 'function' ? fn : null; },
     openHood() { if (!car) return Promise.resolve(); hoodTarget = 1; return new Promise((r) => { hoodResolve = r; }); },
     closeHood() { if (hood <= 0) return Promise.resolve(); hoodTarget = 0; return new Promise((r) => { hoodResolve = r; }); },
-    setCustomer(look) {
+    setCustomer(look, o = {}) {
       if (!look) { customer = null; return; }
-      customer = { cv: pixelSprite(look, { civil: true }), blink: pixelSprite(look, { civil: true, blink: true }), look, x: car && car.rightX ? Math.min(1015, car.rightX + 6) : null };
+      customer = { cv: pixelSprite(look, { civil: true }), blink: pixelSprite(look, { civil: true, blink: true }), look, x: o.x ?? (car && car.rightX ? Math.min(1015, car.rightX + 6) : null), alvo: o.x ?? null };
+      if (look.sprite) { const img = new Image(); img.src = look.sprite; customer.img = img; } // personagem da história: usa a imagem pronta
     },
+    /** Faz quem está na oficina andar até x (ex.: ir embora pela porta). */
+    moveCustomer(x) { if (customer) customer.alvo = x; },
     onPick(cb) { pickCb = cb; return () => { if (pickCb === cb) pickCb = null; }; },
   };
 }

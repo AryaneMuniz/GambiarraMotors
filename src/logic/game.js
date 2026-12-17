@@ -14,6 +14,7 @@ import { BOLSOS, BOLSO_ODDS, CARROS_CAROS, TRAMBIQUE_ODDS, TRAMBIQUE_TELL, CALOT
 import { CARS, CAR_COLORS, RARE_COLORS, MODEL_COLORS, makePlate } from '../data/cars.js';
 import { ARCHETYPES, ARCHETYPE_BY_ID, rollCustomerLook } from '../data/archetypes.js';
 import { DIALOGUES, SHOP_LINES } from '../data/dialogues.js';
+import { OFICIO_BY_ID, TIMES, TIME_BY_ID, RADIOS, fichaValida } from '../data/ficha.js';
 
 export const SAVE_KEY = 'gambiarra-motors-v1';
 
@@ -42,7 +43,7 @@ const DEFAULT_STATS = { customers: 0, served: 0, refused: 0, wrongDiag: 0, repai
 export function defaultState() {
   return {
     version: 1, day: 0, money: BALANCE.startMoney, reputation: BALANCE.startRep,
-    player: { ...DEFAULT_PLAYER }, upgrades: {}, wardrobe: {}, trajes: [null, null, null], currentJob: null, decor: { cores: {} }, inventory: { ...BALANCE.startInventory },
+    player: { ...DEFAULT_PLAYER }, upgrades: {}, wardrobe: {}, trajes: [null, null, null], currentJob: null, story: novaHistoria(), decor: { cores: {} }, inventory: { ...BALANCE.startInventory },
     specials: {}, jobsToday: 0, clientsToday: 0, dayIncome: 0, dayParts: 0,
     stats: { ...DEFAULT_STATS }, settings: { ...DEFAULT_SETTINGS },
   };
@@ -57,6 +58,9 @@ export function cleanTraje(t) {
   return Object.keys(o).length ? o : null;
 }
 
+// História: marcadores escondidos (bairro, grana, fama, jeitinho), relação com cada personagem e marcas do que já aconteceu.
+export function novaHistoria() { return { marcadores: { bairro: 0, grana: 0, fama: 0, jeitinho: 0 }, rel: {}, flags: {} }; }
+
 export function migrateState(saved) {
   const base = defaultState();
   if (!saved || typeof saved !== 'object') return base;
@@ -66,6 +70,7 @@ export function migrateState(saved) {
   s.money = num(s.money, base.money);
   s.reputation = clamp(num(s.reputation, base.reputation), 0, 5);
   s.player = { ...DEFAULT_PLAYER, ...(saved.player || {}) };
+  if (s.player.ficha) s.player.ficha = fichaValida(s.player.ficha);
   s.settings = { ...DEFAULT_SETTINGS, ...(saved.settings || {}) };
   s.stats = { ...DEFAULT_STATS, ...(saved.stats || {}) };
   s.upgrades = {};
@@ -77,6 +82,11 @@ export function migrateState(saved) {
   s.trajes = [0, 1, 2].map((i) => cleanTraje(saved.trajes?.[i]));
   const cj = saved.currentJob; // cliente que estava sendo atendido quando a página fechou
   s.currentJob = cj && typeof cj === 'object' && cj.stage !== 'done' && Array.isArray(cj.faults) && cj.faults.every((f) => FAULT_BY_ID[f]) && cj.customer?.look && cj.car?.model ? cj : null; // 3 trajes guardados no provador
+  { const h = novaHistoria(), o = saved.story || {}; // história: guarda o que já veio, sem aceitar lixo
+    for (const k of Object.keys(h.marcadores)) if (typeof o.marcadores?.[k] === 'number') h.marcadores[k] = o.marcadores[k];
+    for (const [k, v] of Object.entries(o.rel || {})) if (typeof v === 'number') h.rel[k] = v;
+    for (const [k, v] of Object.entries(o.flags || {})) if (v === true) h.flags[k] = true;
+    s.story = h; }
   s.specials = { ...(saved.specials || {}) }; // clientes especiais que já vieram
   s.decor = {}; // onde o jogador pôs cada peça de decoração
   if (saved.decor?.filtro_barro && !saved.decor.filtro) saved.decor.filtro = saved.decor.filtro_barro; // peça renomeada
@@ -118,7 +128,8 @@ export function createGame(saved, opts = {}) {
   let jobSeq = 0;
 
   // ---------- efeitos de melhorias ----------
-  const sumEffect = (key) => Object.keys(state.upgrades).reduce((s, id) => s + (UPGRADE_BY_ID[id]?.effect?.[key] || 0), 0);
+  const oficio = (key) => OFICIO_BY_ID[state.player?.ficha?.oficio]?.effect?.[key] || 0; // vantagem do que o jogador fazia antes (crachá)
+  const sumEffect = (key) => Object.keys(state.upgrades).reduce((s, id) => s + (UPGRADE_BY_ID[id]?.effect?.[key] || 0), oficio(key));
   // fase da loja em que a oficina está (dia E reputação)
   const phaseNow = () => PHASES.reduce((m, p) => (state.day >= p.day && state.reputation >= p.rep ? Math.max(m, p.n) : m), 1);
   const comfort = () => sumEffect('comfort');
@@ -213,6 +224,9 @@ export function createGame(saved, opts = {}) {
       diagnosed: [], repairs: {}, wrongDiag: 0, price: null, tier: null,
     };
     job.greeting = say(arch.id, 'greeting', job);
+    { let g = 2166136261; for (const ch of job.id + ':gosto') { g ^= ch.charCodeAt(0); g = Math.imul(g, 16777619) >>> 0; }
+      const t = g % 100, rd = (g >>> 8) % 100; // uns 45% torcem pra algum time, uns 60% têm rádio preferido
+      job.customer.time = t < 45 ? TIMES[t % TIMES.length].id : null; job.customer.radio = rd < 60 ? RADIOS[rd % RADIOS.length].id : null; }
     { // jeito do cliente + fala suspeita de vez em quando (tirados do próprio atendimento, sem gastar sorteio)
       let hh = 2166136261; for (const c of job.id + look.name) { hh ^= c.charCodeAt(0); hh = Math.imul(hh, 16777619) >>> 0; }
       const R = makeRng(hh), tot = PERSONAS.reduce((s, p) => s + p.weight, 0); let x = R() * tot;
@@ -256,12 +270,20 @@ export function createGame(saved, opts = {}) {
     const diffMult = 1 + BALANCE.diffStep * (job.difficulty - 1);
     return Math.round(labor * diffMult * BALANCE.tiers[tier] + parts * BALANCE.partMarkup);
   }
+  /** Crachá x cliente: mesmo time ajuda, rival atrapalha, rádio no estilo dele ajuda um pouco. */
+  function afinidade(job) {
+    const f = state.player?.ficha || {}, c = job.customer || {};
+    let a = 0;
+    if (f.time && c.time) a += c.time === f.time ? 0.06 : TIME_BY_ID[f.time]?.rival === c.time ? -0.06 : 0;
+    if (f.radio && c.radio === f.radio) a += 0.04;
+    return a;
+  }
   function acceptChance(job, tier) {
     const arch = ARCHETYPE_BY_ID[job.customer.archetype];
     const repAdj = (state.reputation - 1) * (tier === 'caro' ? 0.06 : tier === 'justo' ? 0.02 : 0.01);
     const pe = PERSONA_BY_ID[job.customer.persona];
     const bo = BOLSOS[job.customer.bolso]?.accept?.[tier] || 0, tr = job.customer.trambique ? 0.2 : 0; // trambiqueiro topa qualquer preço (não vai pagar mesmo)
-    return clamp(arch.accept[tier] + repAdj + acceptBonus() + (pe ? pe.accept * (tier === 'barato' ? 0.3 : 1) : 0) + bo + tr, 0.03, 0.99);
+    return clamp(arch.accept[tier] + repAdj + acceptBonus() + (pe ? pe.accept * (tier === 'barato' ? 0.3 : 1) : 0) + bo + tr + afinidade(job), 0.03, 0.99);
   }
 
   // ---------- peças ----------
@@ -360,7 +382,7 @@ export function createGame(saved, opts = {}) {
 
     /** Faro do mecânico (melhora com a fama): o que dá pra ler do bolso do cliente. */
     faro(job) {
-      const r = state.reputation, c = job.customer || {};
+      const r = state.reputation + oficio('faro'), c = job.customer || {};
       if (job.special || !c.bolso) return { nivel: 0 };
       const teto = c.bolso === 'cheio' ? 'Topa até o preço chique' : c.bolso === 'duro' ? 'Só topa preço camarada' : 'Topa até o preço justo';
       return { nivel: r >= 3.5 ? 3 : r >= 2.5 ? 2 : r >= 1.5 ? 1 : 0, bolso: r >= 1.5 ? BOLSOS[c.bolso].name : null, teto: r >= 2.5 ? teto : null, trambique: r >= 3.5 ? !!c.trambique : null };
@@ -372,6 +394,15 @@ export function createGame(saved, opts = {}) {
       const line = fill(pick(job.customer.trambique ? ADIANTADO.pagaTrambique : ADIANTADO.honesto), job);
       job.paidUpfront = true; state.money += job.price; state.dayIncome += job.price; state.stats.earned += job.price; changed();
       return { ok: true, line, arch: arch?.id };
+    },
+
+    /** Escolha da história: soma nos marcadores e nas relações e marca o que aconteceu. Ex.: historia({ marcadores: { grana: 1 }, rel: { juca: -1 }, flags: { perguntouRonaldo: true } }) */
+    historia(e = {}) {
+      const h = state.story || (state.story = novaHistoria());
+      for (const [k, v] of Object.entries(e.marcadores || {})) h.marcadores[k] = (h.marcadores[k] || 0) + v;
+      for (const [k, v] of Object.entries(e.rel || {})) h.rel[k] = (h.rel[k] || 0) + v;
+      for (const k of Object.keys(e.flags || {})) h.flags[k] = true;
+      changed(); return h;
     },
 
     /** O cliente foi embora (recusou, desistiu): não volta mais ao recarregar. */
@@ -424,7 +455,7 @@ export function createGame(saved, opts = {}) {
       let tip = 0;
       if (q >= 0.85 && price > 0) {
         const c = comfort();
-        if (rng() < clamp(arch.tipChance + c * 0.03 + (PERSONA_BY_ID[job.customer.persona]?.tip || 0), 0, 0.9)) tip = Math.max(2, Math.round(price * (0.05 + Math.min(c, 12) * 0.012) * arch.tipMult));
+        if (rng() < clamp(arch.tipChance + c * 0.03 + (PERSONA_BY_ID[job.customer.persona]?.tip || 0) + (job.customer.time && job.customer.time === state.player?.ficha?.time ? 0.15 : 0), 0, 0.9)) tip = Math.max(2, Math.round(price * (0.05 + Math.min(c, 12) * 0.012) * arch.tipMult));
       }
       repDelta = repDelta > 0 ? repDelta * BALANCE.repGain.A * Math.exp(-BALANCE.repGain.B * state.reputation) : repDelta * (1 + BALANCE.repLossFame * state.reputation);
       repDelta = Math.round(repDelta * 1000) / 1000;
@@ -474,13 +505,15 @@ export function createGame(saved, opts = {}) {
       return summary;
     },
 
+    /** Preço da peça pra você (quem vivia de bico conhece o desmanche). */
+    partPrice(partId) { const p = PART_BY_ID[partId]; return p ? Math.round(p.price * (1 - oficio('pecas'))) : 0; },
     buyPart(partId, qty = 1) {
       const p = PART_BY_ID[partId];
       qty = Math.max(1, Math.floor(qty || 1));
       if (!p) return { ok: false, reason: 'Essa peça a autopeças não tem.' };
       const have = state.inventory[partId] || 0;
       if (have + qty > stockLimit()) return { ok: false, reason: `Não cabe mais na prateleira (máx. ${stockLimit()} de cada).` };
-      const cost = p.price * qty;
+      const cost = game.partPrice(partId) * qty;
       if (state.money < cost) return { ok: false, reason: `Dinheiro curto: precisa de ${money(cost)}.` };
       state.money -= cost;
       state.inventory[partId] = have + qty;
@@ -563,6 +596,8 @@ export function createGame(saved, opts = {}) {
 
     setPlayer(look) {
       state.player = { ...DEFAULT_PLAYER, ...(look || {}) };
+      if (look?.ficha) state.player.ficha = fichaValida(look.ficha);
+      if (state.day === 0 && !state.fichaAplicada) { state.reputation = clamp(state.reputation + oficio('startRep'), 0, 5); state.fichaAplicada = true; }
       changed();
     },
   };

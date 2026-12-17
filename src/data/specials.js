@@ -4,7 +4,7 @@ export const SPECIALS = [
   {
     id: 'neyrio', day: 50, minRep: 3.5, archetype: 'influencer', gift: 'camisa',
     lostLine: 'Chegou fofoca: o Neyrio levou a Vizinha pra arrumar na oficina do Zé. A fama daqui ainda não chegou nele…',
-    look: { name: 'Neyrio', body: 'cara', skin: 3, hair: 'topete', hairColor: '#e8c060', outfit: '#f1c43c', hat: null },
+    look: { name: 'Neyrio', retrato: 'neyrio', body: 'cara', skin: 3, hair: 'topete', hairColor: '#e8c060', outfit: '#f1c43c', hat: null },
     car: { model: 'hatchback-sports', kind: 'sport', color: '#2b2724', nickname: 'Vizinha' },
     faults: ['brake', 'spark'],
     // a graça: ele precisa da Vizinha pronta pra fugir pro carnaval antes que o time perceba

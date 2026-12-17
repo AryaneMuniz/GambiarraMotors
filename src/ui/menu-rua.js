@@ -64,7 +64,19 @@ let base = null, off = null, octx = null;
 const px = (x, y, w, h, c) => { octx.fillStyle = c; octx.fillRect(Math.round(x), Math.round(y), w, h); };
 const FLAG = ['#ffdf00', '#009c3b', '#ff7aa8', '#2ec4d6', '#d9622b', '#f4efe6'];
 
-/** Desenha a rua animada cobrindo w×h (canvas já com dpr). t em segundos. */
+// ônibus amarelo e verde, andando pra direita; porta (0 fechada, 1 aberta) perto da frente
+export const ONIBUS_PARADO = 100; // x do ônibus parado na frente da oficina
+function onibus(x, porta, t) {
+  const y = 152;
+  px(x, y, 66, 20, '#e8c040'); px(x, y, 66, 2, '#f6d860'); px(x, y + 12, 66, 3, '#009c3b');
+  for (let k = 0; k < 5; k++) px(x + 4 + k * 10, y + 4, 8, 6, '#9fc6cf'); px(x + 62, y + 4, 4, 9, '#9fc6cf');
+  px(x + 54, y + 3, 7, 15, porta > 0.5 ? '#2b2230' : '#c9a020'); if (porta <= 0.5) { px(x + 57, y + 3, 1, 15, '#8a6a10'); px(x + 55, y + 4, 2, 6, '#9fc6cf'); px(x + 58, y + 4, 2, 6, '#9fc6cf'); }
+  for (const wx of [x + 8, x + 44]) { px(wx, y + 17, 8, 6, '#1d1410'); px(wx + 3, y + 19, 2, 2, '#8a8f96'); }
+  px(x + 64, y + 14, 2, 2, '#ffe9a0'); // farol
+}
+
+/** Desenha a rua animada cobrindo w×h (canvas já com dpr). t em segundos.
+ *  o.onibus = { x, porta }: ônibus num lugar fixo; o.antes(px, t): desenha atrás do ônibus; o.depois(ctx, s, ox, oy): por cima, em coordenadas de tela. */
 export function drawRuaPixel(ctx, w, h, t, o = {}) {
   if (!base) { base = bake(); off = document.createElement('canvas'); off.width = GW; off.height = GH; octx = off.getContext('2d'); }
   octx.drawImage(base, 0, 0);
@@ -93,10 +105,9 @@ export function drawRuaPixel(ctx, w, h, t, o = {}) {
   { const gx = 70, gy = 122; px(gx, gy, 7, 5, '#2b2230'); px(gx + 6, gy - 3, 4, 4, '#2b2230'); px(gx + 6, gy - 4, 1, 1, '#2b2230'); px(gx + 9, gy - 4, 1, 1, '#2b2230'); px(gx + 7, gy - 2, 1, 1, '#ffdf00');
     const tl = Math.sin(t * 2.5) > 0 ? -1 : 1; px(gx - 1, gy + 1, 1, 3, '#2b2230'); px(gx - 2, gy + tl, 1, 2, '#2b2230'); }
   // ônibus passando de tempo em tempo
-  if (!o.semOnibus) { const cyc = t % 16; if (cyc < 7) { const x = -70 + cyc / 7 * (GW + 140), y = 152;
-    px(x, y, 66, 20, '#e8c040'); px(x, y, 66, 2, '#f6d860'); px(x, y + 12, 66, 3, '#009c3b');
-    for (let k = 0; k < 6; k++) px(x + 4 + k * 10, y + 4, 8, 6, '#9fc6cf'); px(x + 62, y + 4, 4, 9, '#9fc6cf');
-    for (const wx of [x + 10, x + 50]) { px(wx, y + 17, 8, 6, '#1d1410'); px(wx + 3, y + 19, 2, 2, '#8a8f96'); } } }
+  if (o.antes) o.antes(px, t); // quem fica atrás do ônibus (na calçada)
+  if (o.onibus) onibus(o.onibus.x, o.onibus.porta || 0, t);
+  else if (!o.semOnibus) { const cyc = t % 16; if (cyc < 7) onibus(-70 + cyc / 7 * (GW + 140), 0, t); }
   // luz do poste começando a acender
   if (Math.floor(t * 3) % 9) { octx.globalAlpha = 0.5; px(258, 54, 18, 4, '#ffe9a0'); px(74, 54, 18, 4, '#ffe9a0'); octx.globalAlpha = 1; }
 
@@ -104,8 +115,12 @@ export function drawRuaPixel(ctx, w, h, t, o = {}) {
   const s = Math.max(w / GW, h / GH), dw = GW * s, dh = GH * s;
   ctx.imageSmoothingEnabled = false;
   ctx.fillStyle = '#2e2350'; ctx.fillRect(0, 0, w, h);
-  ctx.drawImage(off, Math.round((w - dw) / 2), Math.round(h - dh), Math.round(dw), Math.round(dh));
+  const ox = Math.round((w - dw) / 2), oy = Math.round(h - dh);
+  ctx.drawImage(off, ox, oy, Math.round(dw), Math.round(dh));
+  if (o.depois) o.depois(ctx, s, ox, oy, t);
 }
 
-/** Mesma rua, sem o ônibus (no carregamento quem anda na rua é o carrinho da barra). */
-export const drawRuaCarregando = (ctx, w, h, t) => drawRuaPixel(ctx, w, h, t, { semOnibus: true });
+/** Carregamento: o ônibus é a barra de progresso. Entra pela esquerda e para na frente da oficina no 100%. */
+let progresso = 0;
+export function setProgressoOnibus(p) { progresso = Math.max(0, Math.min(1, p)); }
+export const drawRuaCarregando = (ctx, w, h, t) => { const e = 1 - (1 - progresso) ** 2; drawRuaPixel(ctx, w, h, t, { onibus: { x: -70 + e * (ONIBUS_PARADO + 70), porta: 0 } }); };

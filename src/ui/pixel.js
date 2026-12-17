@@ -561,5 +561,25 @@ export function pixelSprite(look, { mood = 'neutro', civil = false, blink = fals
   return cv;
 }
 
+/** Camadas pro retrato grande (busto da conversa): embaixo corpo + cabeça sem rosto; em cima franja, barba, chapéu e óculos.
+ *  Quem usa redesenha o rosto em resolução maior entre as duas. Devolve arrays de cor (null = vazio), PW x PH. */
+export function pixelLayers(look, { civil = false } = {}) {
+  const skin = typeof look.skin === 'number' ? SKINS[look.skin % SKINS.length] : (look.skin || SKINS[2]);
+  const hc = look.hairColor || '#2a1810';
+  const B = grid(), B2 = { ...B, set: (x, y, c) => B.set(x, y + 2, c), get: (x, y) => B.get(x, y + 2), rect: (x0, y0, x1, y1, c) => B.rect(x0, y0 + 2, x1, y1 + 2, c) };
+  hairBack(B2, look, hc);
+  const info = body(B, look, skin, civil);
+  head(B, skin, info.fat, look.body === 'mina');
+  acessorios(B, look, info, skin);
+  const T = grid(), T2 = { ...T, set: (x, y, c) => T.set(x, y + 2, c), get: (x, y) => T.get(x, y + 2) || B.get(x, y + 2), rect: (x0, y0, x1, y1, c) => T.rect(x0, y0 + 2, x1, y1 + 2, c) };
+  const Tf = { ...T, get: (x, y) => T.get(x, y) || B.get(x, y) }; // barba só onde tem rosto
+  barba(Tf, look, hc);
+  hairFront(T2, look, hc, skin);
+  const acc = (look.acess || []).filter((a) => a !== 'maquiagem' && a !== 'nariz'); // maquiagem e nariz o retrato desenha
+  acessoriosFrente(T, { ...look, acess: acc });
+  if (look.hat) hat(T2, look.hat, look.hatColor || '#ffdf00');
+  return { base: B.g, top: T.g, skin, hc, fat: !!info.fat, mina: look.body === 'mina', OY };
+}
+
 /** Recorte do rosto (cabeça + ombros) para retratos. */
 export const FACE_BOX = [4, 0, 36, 36]; // x, y, w, h dentro do sprite

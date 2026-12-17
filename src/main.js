@@ -292,6 +292,36 @@ async function playDay() {
   game.save(); await ui.showSaving();
 }
 
+// ---------- abertura: o ônibus te deixa na oficina e o Tio Juca entrega a chave ----------
+const JUCA = { name: 'Tio Juca', retrato: 'tio-juca', sprite: 'assets/personagens/tio-juca_jogo.png', body: 'cara', skin: 3, hair: 'curto', hairColor: '#9a9a9a', roupa: 'macacao', outfit: '#3d5a80', barba: 'bigode' };
+const juca = (text, mood = 'neutro', choices) => ui.showDialogue({ speaker: 'customer', look: JUCA, name: 'Tio Juca', text, choices, mood });
+const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+async function abertura() {
+  await ui.showChegada(game.state.player);
+  await garage.goTo('porta');
+  garage.setCustomer(JUCA, { x: 760 });
+  await espera(500);
+  const nome = game.state.player.name;
+  await juca(`Olha quem chegou! Cresceu, hein, ${nome}. Senta aí que a conversa é séria… mais ou menos.`, 'feliz');
+  const c1 = await juca('Seguinte: eu tô indo pra Bahia. Pra sempre. Talvez. A oficina agora é sua.', 'envergonhado',
+    [{ id: 'sempre', label: 'Como assim, pra sempre?' }, { id: 'fugindo', label: 'Tá fugindo de quê, tio?' }, { id: 'ganho', label: 'E eu ganho o quê com isso?' }]);
+  if (c1 === 'fugindo') { game.historia({ flags: { desconfiouJuca: true } }); await juca('Fugindo? Eu? …De ninguém que você precise conhecer agora.', 'pensando'); }
+  else if (c1 === 'ganho') { game.historia({ marcadores: { grana: 1 }, rel: { juca: -1 } }); await juca('Ganha uma oficina inteirinha! Com goteira, mas inteirinha.', 'surpreso'); }
+  else { game.historia({ rel: { juca: 1 } }); await juca('Pra sempre é muito tempo, né? Digamos que até a saudade apertar. Ou o dinheiro acabar.', 'feliz'); }
+  const c2 = await juca('Agora, as continhas. Tem o aluguel atrasado: R$ 1.500 até o dia 15. E o Seu Ronaldo, do desmanche da esquina, vive querendo comprar o terreno.', 'pensando',
+    [{ id: 'comigo', label: 'Deixa comigo.' }, { id: 'furada', label: 'Isso é furada, tio.' }, { id: 'ronaldo', label: 'Quem é esse Seu Ronaldo?' }]);
+  if (c2 === 'comigo') { game.historia({ marcadores: { fama: 1 }, rel: { juca: 1 } }); await juca('É isso! Eu sabia que podia contar com você.', 'feliz'); }
+  else if (c2 === 'furada') { game.historia({ flags: { pessimista: true } }); await juca('Toda oficina é furada no começo. Depois vira buraco. Brincadeira… acho.', 'envergonhado'); }
+  else { game.historia({ flags: { perguntouRonaldo: true } }); await juca('Um homem de negócios. Sorri bastante. Empresta fácil, cobra difícil. Tira suas conclusões.', 'desconfiado'); }
+  await juca('Toma a chave. Cuida dela, que ela cuida de você.', 'feliz');
+  garage.moveCustomer(560); // ele vai embora pela porta
+  await espera(1800);
+  garage.setCustomer(null);
+  const ps = game.state.story.flags.perguntouRonaldo ? ' Embaixo, com outra caneta: "Sobre o Ronaldo: escuta mais do que fala."' : '';
+  await me(`Em cima da bancada ficou um bilhete: "Cuida bem da oficina. E não confia em todo mundo que sorri demais. — Juca".${ps}`, null, 'pensando');
+  game.historia({ flags: { introVista: true } }); game.save();
+}
+
 async function start() {
   for (;;) {
     const choice = await ui.showMainMenu();
@@ -299,8 +329,9 @@ async function start() {
     if (choice === 'novo') {
       const settings = game.state.settings;
       game = createGame(null); game.state.settings = settings; ui.setGame?.(game); syncState();
-      const look = await ui.showCreator();
+      const look = await ui.showEscolha(); // 3 netas e 3 netos do Tio Juca
       game.setPlayer(look); game.save();
+      await abertura();
     }
     break;
   }

@@ -7,12 +7,14 @@ import {
   BUILDS, BUILD_NAMES, ROUPAS, ROUPA_NAMES, ESTAMPAS, ESTAMPA_NAMES, CALCAS, CALCA_NAMES, TENIS, TENIS_NAMES, BARBAS, BARBA_NAMES, ACESSORIOS, ACESSORIO_NAMES, SHIRT_COLORS, PANTS_COLORS,
 } from './portrait.js';
 import { FAULTS } from '../data/faults.js';
-import { brechoItem } from '../data/brecho.js';
-import { provIcon, provDeco } from './provador.js';
+import { NETOS, NETO_BY_ID, jogadorDe } from '../data/netos.js';
+import { OFICIOS, TIMES, RADIOS, TIME_BY_ID, RADIO_BY_ID } from '../data/ficha.js';
+import { pixelSprite } from './pixel.js';
+import { busto } from './busto.js';
 import { PHASES } from '../data/upgrades.js';
 import { animate } from './loading.js';
 import { drawBeachPixel } from './loading-pixel.js';
-import { drawRuaPixel, drawRuaCarregando } from './menu-rua.js';
+import { drawRuaPixel, drawRuaCarregando, setProgressoOnibus, ONIBUS_PARADO } from './menu-rua.js';
 import { createSavingDrawer } from './saving.js';
 
 // ---------- utilidades ----------
@@ -194,19 +196,46 @@ export function createUI(root, { game, bus }) {
     const d = dlg; dlg = null;
     d.cleanup();
     closeLayer(d.el);
+    vnLater(); // se não vier outra fala logo, os personagens saem de cena
     d.resolve(value);
   }
+  // ---- tela de visual novel: cenário escurecido atrás, quem conversa com você grande no centro, caixa de texto embaixo ----
+  // Você não aparece (só o seu nome quando fala). O retrato é a imagem pronta assets/retratos/<retrato>_<expressão>.png;
+  // sem imagem, cai no retrato em pixel feito do próprio boneco.
+  let vn = null, vnHide = 0;
+  const semRetrato = new Set();
+  function vnStage() {
+    clearTimeout(vnHide);
+    if (!vn) { const A = h('div', { class: 'gm-vn-actor' }); vn = { el: layer('gm-vn', { 'aria-hidden': 'true' }, A), A, other: null, mood: 'neutro', shown: '' }; requestAnimationFrame(() => vn?.el.classList.add('in')); }
+    return vn;
+  }
+  function showRetrato(el, look, mood) {
+    const key = look.retrato, want = JSON.stringify([look, mood]);
+    if (vn) vn.shown = want;
+    const fallback = () => { if (vn?.shown !== want) return; const cv = busto(look, { mood, civil: true }); cv.className = 'gm-vn-px'; el.replaceChildren(cv); };
+    const urls = key ? [`assets/retratos/${key}_${mood}.png`, `assets/retratos/${key}_neutro.png`].filter((u, i, a) => a.indexOf(u) === i && !semRetrato.has(u)) : [];
+    const next = (i) => { if (i >= urls.length) return fallback();
+      const img = new Image(); img.className = 'gm-vn-img'; img.alt = '';
+      img.onload = () => { if (vn?.shown === want) el.replaceChildren(img); }; img.onerror = () => { semRetrato.add(urls[i]); next(i + 1); }; img.src = urls[i]; };
+    next(0);
+  }
+  function vnSet(speaker, look, mood) {
+    const s = vnStage(), me = speaker === 'player';
+    if (!me && look) { s.other = look; s.mood = mood || 'neutro'; }
+    s.A.classList.toggle('vazio', !s.other); s.A.classList.toggle('ouvindo', me);
+    if (s.other) showRetrato(s.A, s.other, me ? s.mood : (mood || 'neutro'));
+  }
+  function vnLater() { clearTimeout(vnHide); vnHide = setTimeout(() => { if (vn) { const v = vn; vn = null; v.el.classList.remove('in'); setTimeout(() => v.el.remove(), 250); } }, 450); }
   function showDialogue({ speaker = 'customer', look, name, text = '', choices, mood = 'neutro' } = {}) {
     closeDialogue(null);
     return new Promise((resolve) => {
-      const side = speaker === 'player' ? 'right' : 'left';
+      const side = speaker === 'player' ? 'left' : 'right'; // visual novel: você fala do lado esquerdo
+      vnSet(speaker, look, mood);
       const textEl = h('p', { class: 'gm-dlg-text' });
       const next = h('span', { class: 'gm-dlg-next', 'aria-hidden': 'true' });
       const bubble = h('div', { class: 'gm-dlg-bubble' }, textEl, next);
       const chWrap = h('div', { class: 'gm-dlg-choices' });
-      const por = h('div', { class: 'gm-dlg-por' }, renderPortrait(look, { size: 200, mood }));
-      const el = layer(`gm-dlg gm-dlg-${side}${choices?.length ? ' has-choices' : ''}`, { role: 'dialog', 'aria-label': `Fala de ${name || ''}` },
-        por,
+      const el = layer(`gm-dlg gm-vn-box gm-dlg-${side}${choices?.length ? ' has-choices' : ''}`, { role: 'dialog', 'aria-label': `Fala de ${name || ''}` },
         h('div', { class: 'gm-dlg-main' }, h('div', { class: 'gm-dlg-name', text: name || (speaker === 'player' ? 'Você' : 'Cliente') }), bubble, chWrap));
       const full = String(text);
       let i = 0, timer = null, done = false;
@@ -294,160 +323,129 @@ export function createUI(root, { game, bus }) {
     });
   }
 
-  // ================= CRIADOR =================
-  function showCreator(look) {
-    if (!look) { ui.hideHUD(); closeDialogue(null); } // trocando o visual no meio do jogo: o painel e a conversa continuam
+  // ================= ESCOLHA: neto ou neta -> qual deles (carrossel) -> crachá da oficina =================
+  function showEscolha() {
+    ui.hideHUD(); closeDialogue(null);
     return new Promise((resolve) => {
-      const cur = { name: '', body: 'cara', build: 'medio', skin: 2, hair: 'curto', hairColor: '#17100c', outfit: '#009c3b', hat: null, roupa: 'macacao', shirt: '#f4efe6', estampa: 'lisa', calca: 'larga', pants: '#232838', tenis: 'bota', barba: null, acess: [], ...(look || {}) };
-      let tab = 'corpo', sub = 'tipo'; // categoria grande (em cima) e subcategoria (fileira de baixo), estilo The Sims
-      // Brechó da Esquina: peça trancada mostra cadeado + preço; com a oficina aberta, toca pra comprar
-      const shopOn = !!look && typeof game?.buyClothing === 'function';
-      const locked = (key, id) => !!brechoItem(key, id) && !(game?.ownsClothing?.(key, id));
-      const FREE = { roupa: 'camiseta', calca: 'larga', tenis: 'tenis_branco', hat: null, estampa: 'lisa' };
-      const sanitize = () => { for (const k of Object.keys(FREE)) if (locked(k, cur[k])) cur[k] = FREE[k]; cur.acess = (cur.acess || []).filter((a) => !locked('acess', a)); };
-      const wallet = h('b', { class: 'gm-cr2-wallet' });
-      const showWallet = () => { wallet.textContent = shopOn ? 'Na carteira: ' + money(game.state.money) : ''; };
-      const msgBar = h('div', { class: 'gm-cr2-msg', role: 'status', 'aria-live': 'polite' });
-      const say = (...kids) => { msgBar.replaceChildren(...kids); msgBar.classList.toggle('on', kids.length > 0); };
-      function tryBuy(key, id, label, apply) {
-        const c = brechoItem(key, id);
-        if (!shopOn) return say(h('span', { text: `${label} é do Brechó da Esquina: dá pra comprar depois, com a oficina aberta.` }));
-        if (c.phase > (game.phaseNow?.() || 1)) { const ph = PHASES[c.phase - 1]; return say(h('span', { text: `${label} chega no brechó no dia ${ph.day} (com ${ph.rep.toLocaleString('pt-BR')} estrelas).` })); }
-        say(h('span', { text: `${label} por ${money(c.price)}?` }),
-          h('button', { class: 'gm-btn verde', onclick: () => { const r = game.buyClothing(key, id); if (!r.ok) return say(h('span', { text: r.reason })); apply(); showWallet(); try { game.save?.(); } catch {} say(h('span', { text: `Comprou ${label}! Já tá no seu guarda-roupa.` })); drawAll(); } }, h('span', { text: 'Comprar' })),
-          h('button', { class: 'gm-btn', onclick: () => say() }, h('span', { text: 'Agora não' })));
+      const rua = h('canvas', { class: 'gm-scene-cv gm-menu-rua', 'aria-hidden': 'true' }), ruaAnim = animate(rua, drawRuaPixel);
+      const palco = h('div', { class: 'gm-esc-palco' });
+      const el = layer('gm-escolha', { role: 'dialog', 'aria-label': 'Escolher personagem' }, rua, palco);
+      let teclas = () => {}, grupo = 'neta', idx = 0, escolhido = null;
+      const ficha = { oficio: null, time: null, radio: null };
+      const off = pushKeys((e) => teclas(e));
+      const figura = (n, cls = 'gm-esc-img') => { // imagem pronta do neto; se ainda não existir, o boneco provisório
+        const box = h('div', { class: 'gm-esc-fig' });
+        const img = new Image(); img.alt = ''; img.className = cls;
+        img.onload = () => box.replaceChildren(img); img.onerror = () => box.replaceChildren(renderFullBody(n.look, { height: 220, mood: 'neutro', animated: false }));
+        img.src = n.sprite; return box; };
+      const passo = (...kids) => { const p = h('div', { class: 'gm-esc-card-wrap' }, ...kids); palco.replaceChildren(p); return p; };
+      const voltar = (fn) => h('button', { class: 'gm-btn small', onclick: fn }, h('span', { text: '‹ Voltar' }));
+
+      // 1) neto ou neta
+      function passoGrupo() {
+        const b = ['neta', 'neto'].map((g) => h('button', { class: 'gm-btn big ' + (g === 'neta' ? 'amarelo' : 'azul'), onclick: () => { grupo = g; idx = 0; passoCarrossel(); } },
+          h('span', { text: g === 'neta' ? 'Neta' : 'Neto' })));
+        passo(h('h2', { class: 'gm-title', text: 'Quem vai cuidar da oficina do Tio Juca?' }), h('div', { class: 'gm-esc-dois' }, b));
+        teclas = (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); b[e.key === 'ArrowLeft' ? 0 : 1].focus(); } };
+        if (matchMedia('(pointer:fine)').matches) b[0].focus({ preventScroll: true });
       }
-      if (!cur.hatColor) cur.hatColor = '#ffdf00';
-      let mood = 'feliz';
-      const MOODS = ['feliz', 'neutro', 'pensando', 'bravo'];
-      const prevBox = h('button', { class: 'gm-cr-portrait gm-cr-full', title: 'Toque pra mudar a cara', 'aria-label': 'Prévia do personagem (toque para mudar a expressão)', onclick: () => { mood = MOODS[(MOODS.indexOf(mood) + 1) % MOODS.length]; drawPreview(true); } });
-      const nameIn = h('input', { class: 'gm-cr-name', type: 'text', maxlength: '16', placeholder: 'Seu nome', 'aria-label': 'Nome', value: cur.name || '', autocomplete: 'off', spellcheck: 'false' });
-      nameIn.addEventListener('input', () => { cur.name = nameIn.value; patch.textContent = nameIn.value.trim() || '???'; });
-      const patch = h('div', { class: 'gm-cr-patch', text: cur.name || '???' });
-      const opts = h('div', { class: 'gm-prov-rack' });
-      const finishBtn = h('button', { class: 'gm-btn big verde', onclick: () => finish() }, h('span', { text: look ? 'Pronto' : 'Abrir a oficina!' })); // editando o visual: só "Pronto"
-      // layout novo: nome em cima; categorias | boneco no palco (com poses) | opções; rodapé com Sortear e Pronto
-      const POSES = [['idle', 'Parado'], ['bracos', 'Braços cruzados'], ['cintura', 'Mão na cintura'], ['celular', 'No celular']];
-      let poseI = 0;
-      const poseLbl = h('span', { class: 'gm-cr2-pose', text: POSES[0][1] });
-      const turnPose = (d) => { poseI = (poseI + d + POSES.length) % POSES.length; poseLbl.textContent = POSES[poseI][1]; drawPreview(); };
-      const stage = h('div', { class: 'gm-cr2-stage' },
-        h('button', { class: 'gm-cr2-arrow', 'aria-label': 'Pose anterior', onclick: () => turnPose(-1), text: '◀' }),
-        prevBox,
-        h('button', { class: 'gm-cr2-arrow', 'aria-label': 'Próxima pose', onclick: () => turnPose(1), text: '▶' }));
-      const cats = h('nav', { class: 'gm-prov-tabs', role: 'tablist', 'aria-label': 'O que trocar' });
-      const subs = h('nav', { class: 'gm-prov-subs', role: 'tablist', 'aria-label': 'Subcategoria' });
-      // Provador do Brechó: cena com cortinas e espelho (boneco grande) | arara com as peças nos cabides
-      const el = layer('gm-creator', { role: 'dialog', 'aria-label': 'Provador do personagem' },
-        h('div', { class: 'gm-prov' },
-          h('div', { class: 'gm-prov-flags', 'aria-hidden': 'true' }, Array.from({ length: 28 }, (_, i) => h('i', { class: 'c' + (i % 5) }))),
-          h('header', { class: 'gm-prov-top' },
-            h('div', { class: 'gm-prov-title' }, h('h2', { class: 'gm-title', text: look ? 'Provador do Brechó' : 'Quem toca essa oficina?' }), shopOn ? h('small', { class: 'gm-cr2-shop' }, 'Brechó da Esquina · ', wallet) : h('small', { class: 'gm-cr2-shop', text: 'Escolhe o visual e põe o nome no crachá' })),
-            h('label', { class: 'gm-prov-badge' }, h('span', { text: 'CRACHÁ' }), nameIn)),
-          cats, subs,
-          h('div', { class: 'gm-prov-main' },
-            h('div', { class: 'gm-prov-room' },
-              h('i', { class: 'gm-prov-curtain l', 'aria-hidden': 'true' }), h('i', { class: 'gm-prov-curtain r', 'aria-hidden': 'true' }),
-              h('i', { class: 'gm-prov-rug', 'aria-hidden': 'true' }),
-              h('img', { class: 'gm-prov-deco planta', src: provDeco('planta'), alt: '' }), h('img', { class: 'gm-prov-deco banco', src: provDeco('banquinho'), alt: '' }),
-              h('b', { class: 'gm-prov-plaque', text: 'PROVADOR', 'aria-hidden': 'true' }),
-              h('div', { class: 'gm-prov-mirror' }, stage),
-              h('div', { class: 'gm-prov-under' }, poseLbl, h('small', { text: 'Toca no espelho pra mudar a cara' }))),
-            opts),
-          msgBar,
-          h('div', { class: 'gm-prov-actions' },
-            h('button', { class: 'gm-btn rosa', onclick: () => { const r = randomLook(Math.random, { player: true }); Object.assign(cur, r, { name: cur.name }); sanitize(); say(); drawAll(); } }, h('span', { class: 'gm-ico', html: ICON.dice }), h('span', { text: 'Sortear' })),
-            finishBtn)));
-      function drawPreview(pose) { const fb = renderFullBody(cur, { height: 360, mood, animated: true, pose: POSES[poseI][0] }); prevBox.replaceChildren(fb); if (pose) poseFullBody(fb); }
-      function section(title, content) { return h('section', { class: 'gm-prov-sec' }, h('h3', { text: title }), content); }
-      function swatches(list, key, label) {
-        return h('div', { class: 'gm-prov-paints', role: 'radiogroup', 'aria-label': label }, list.map((c, k) => h('button', {
-          class: 'gm-prov-paint' + (cur[key] === c ? ' on' : ''), style: { background: c }, role: 'radio', 'aria-checked': String(cur[key] === c), 'aria-label': `${label} ${k + 1}`,
-          onclick: () => { cur[key] = c; drawAll(); },
-        })));
-      }
-      function thumbs(list, key, names, mk, crop = 'rosto') {
-        return h('div', { class: 'gm-prov-rail', role: 'radiogroup' }, list.map((id) => { const lk = locked(key, id), c = lk && brechoItem(key, id); return h('button', {
-          class: 'gm-prov-item' + (cur[key] === id ? ' on' : '') + (lk ? ' locked' : ''), role: 'radio', 'aria-checked': String(cur[key] === id), title: names[id], 'aria-label': names[id] + (lk ? ` (trancado, ${money(c.price)})` : ''),
-          onclick: () => { if (lk) return tryBuy(key, id, names[id], () => { cur[key] = id; }); say(); cur[key] = id; drawAll(); },
-        }, renderPortrait(mk(id), { size: 64, mood: 'neutro', crop }), h('span', { text: names[id] }), lk ? h('i', { class: 'gm-cr2-lock', text: money(c.price) }) : null); }));
-      }
-      function toggles(list, names, crop) { // acessórios: liga/desliga vários
-        return h('div', { class: 'gm-prov-rail' }, list.map((id) => { const on = cur.acess.includes(id), lk = locked('acess', id), c = lk && brechoItem('acess', id); return h('button', {
-          class: 'gm-prov-item' + (on ? ' on' : '') + (lk ? ' locked' : ''), 'aria-pressed': String(on), title: names[id], 'aria-label': names[id] + (lk ? ` (trancado, ${money(c.price)})` : ''),
-          onclick: () => { if (lk) return tryBuy('acess', id, names[id], () => { cur.acess = [...cur.acess, id]; }); say(); cur.acess = on ? cur.acess.filter((a) => a !== id) : [...cur.acess, id]; drawAll(); },
-        }, renderPortrait({ ...cur, acess: [id] }, { size: 64, mood: 'neutro', crop: crop(id) }), h('span', { text: names[id] }), lk ? h('i', { class: 'gm-cr2-lock', text: money(c.price) }) : null); }));
-      }
-      // 3 trajes guardados: cabides com nome no topo da arara (só com a oficina aberta)
-      const TK = ['roupa', 'outfit', 'shirt', 'estampa', 'printColor', 'calca', 'pants', 'tenis', 'hat', 'hatColor', 'acess'];
-      const snap = () => Object.fromEntries(TK.map((k) => [k, k === 'acess' ? [...(cur.acess || [])] : cur[k]]));
-      function trajes() {
-        if (!shopOn || typeof game.saveTraje !== 'function') return null;
-        const list = game.state.trajes || [null, null, null];
-        const guardar = (i) => { game.saveTraje(i, snap()); try { game.save?.(); } catch {} say(h('span', { text: `Guardado no Traje ${i + 1}!` })); drawAll(false); };
-        return section('Meus trajes', h('div', { class: 'gm-prov-trajes' }, list.map((t, i) => h('div', { class: 'gm-prov-slot' + (t ? '' : ' vazio') },
-          t ? renderPortrait({ ...cur, ...t }, { size: 60, mood: 'neutro', crop: 'tronco' }) : h('b', { class: 'gm-prov-slot-plus', text: '+' }),
-          h('span', { text: 'Traje ' + (i + 1) }),
-          h('div', { class: 'gm-prov-slot-btns' },
-            t ? h('button', { class: 'gm-btn verde mini', onclick: () => { Object.assign(cur, t, { acess: [...(t.acess || [])] }); sanitize(); say(h('span', { text: `Vestiu o Traje ${i + 1}.` })); drawAll(); } }, h('span', { text: 'Vestir' })) : null,
-            h('button', { class: 'gm-btn mini', onclick: () => {
-              if (!t) return guardar(i);
-              say(h('span', { text: `Guardar o visual de agora no Traje ${i + 1}? O que tá lá sai.` }),
-                h('button', { class: 'gm-btn verde', onclick: () => guardar(i) }, h('span', { text: 'Guardar' })),
-                h('button', { class: 'gm-btn', onclick: () => say() }, h('span', { text: 'Agora não' })));
-            } }, h('span', { text: 'Guardar' })))))));
-      }
-      const CATS = [['corpo', 'Corpo', 'corpo', [['tipo', 'Tipo'], ['pele', 'Pele']]], ['cabeca', 'Cabeça', 'cabelo', [['cabelo', 'Cabelo'], ['rosto', 'Barba'], ['chapeu', 'Chapéu']]],
-        ['roupa', 'Roupa', 'cima', [['cima', 'Blusa'], ['baixo', 'Calça'], ['pes', 'Pés']]], ['acess', 'Acessórios', 'acess', [['acess', 'Acessórios']]],
-        ...(shopOn ? [['trajes', 'Trajes', 'trajes', [['trajes', 'Meus trajes']]]] : [])];
-      function drawAll(pose = true) {
-        drawPreview(pose);
-        const scroll = opts.scrollTop;
-        const bodyHairs = cur.body === 'mina' ? HAIRS_MINA : HAIRS_CARA;
-        const hairs = [...bodyHairs, ...HAIRS.filter((x) => !bodyHairs.includes(x))];
-        const mac = cur.roupa === 'macacao', macC = cur.roupa === 'macacao_cintura';
-        const main = CATS.find((c) => c[0] === tab) || CATS[0];
-        if (!main[3].some(([id]) => id === sub)) sub = main[3][0][0];
-        cats.replaceChildren(...CATS.map(([id, label, icon, ss]) => h('button', { class: 'gm-prov-tab' + (tab === id ? ' on' : ''), role: 'tab', 'aria-selected': String(tab === id), title: label, onclick: () => { tab = id; sub = ss[0][0]; opts.scrollTop = 0; drawAll(false); } }, h('img', { src: provIcon(icon), alt: '' }), h('span', { text: label }))));
-        subs.replaceChildren(...(main[3].length > 1 ? main[3].map(([id, label]) => h('button', { class: 'gm-prov-sub' + (sub === id ? ' on' : ''), role: 'tab', 'aria-selected': String(sub === id), onclick: () => { sub = id; opts.scrollTop = 0; drawAll(false); } }, label)) : []));
-        subs.classList.toggle('vazio', main[3].length < 2);
-        const pages = {
-          tipo: () => [
-            section('Corpo', h('div', { class: 'gm-seg' }, ['cara', 'mina'].map((b) => h('button', { class: 'gm-seg-btn' + (cur.body === b ? ' on' : ''), 'aria-pressed': String(cur.body === b), onclick: () => {
-              if (cur.body === b) return; cur.body = b;
-              const list = b === 'mina' ? HAIRS_MINA : HAIRS_CARA; if (!list.includes(cur.hair)) cur.hair = list[0] === 'careca' ? 'curto' : list[0];
-              drawAll();
-            } }, b === 'cara' ? 'Cara' : 'Mina')))),
-            section('Tipo de corpo', thumbs(BUILDS, 'build', BUILD_NAMES, (id) => ({ ...cur, build: id }), 'corpo')),
-          ],
-          pele: () => [
-            section('Tom de pele', h('div', { class: 'gm-prov-paints', role: 'radiogroup', 'aria-label': 'Tom de pele' }, SKINS.map((c, k) => h('button', { class: 'gm-prov-paint big' + (cur.skin === k ? ' on' : ''), style: { background: c }, role: 'radio', 'aria-checked': String(cur.skin === k), 'aria-label': 'Tom de pele ' + (k + 1), onclick: () => { cur.skin = k; drawAll(); } })))),
-          ],
-          cabelo: () => [section('Cabelo', thumbs(hairs, 'hair', HAIR_NAMES, (id) => ({ ...cur, hair: id, hat: null }))), section('Cor do cabelo', swatches(HAIR_COLORS, 'hairColor', 'Cor do cabelo'))],
-          rosto: () => [section('Barba e bigode', thumbs(BARBAS, 'barba', BARBA_NAMES, (id) => ({ ...cur, barba: id, hat: null })))],
-          cima: () => [
-            section('Roupa de cima', thumbs(ROUPAS, 'roupa', ROUPA_NAMES, (id) => ({ ...cur, roupa: id }), 'tronco')),
-            (mac || macC) ? section(macC ? 'Cor do macacão (na cintura)' : 'Cor do macacão', swatches(OUTFITS, 'outfit', 'Cor do macacão')) : null,
-            !mac ? section(macC ? 'Cor da regata' : 'Cor da blusa', swatches(SHIRT_COLORS, 'shirt', 'Cor da blusa')) : null,
-            !mac ? section('Estampa', thumbs(ESTAMPAS, 'estampa', ESTAMPA_NAMES, (id) => ({ ...cur, estampa: id }), 'tronco')) : null,
-          ],
-          baixo: () => [section('Calça', thumbs(CALCAS, 'calca', CALCA_NAMES, (id) => ({ ...cur, calca: id }), 'pernas')), !(mac || macC) ? section('Cor da calça', swatches(PANTS_COLORS, 'pants', 'Cor da calça')) : null],
-          pes: () => [section('Nos pés', thumbs(TENIS, 'tenis', TENIS_NAMES, (id) => ({ ...cur, tenis: id }), 'pes'))],
-          trajes: () => [trajes()],
-          chapeu: () => [section('Na cabeça', thumbs(HATS, 'hat', HAT_NAMES, (id) => ({ ...cur, hat: id }))), cur.hat ? section('Cor do chapéu', swatches(HAT_COLORS, 'hatColor', 'Cor do chapéu')) : null],
-          acess: () => [section('Acessórios (pode marcar vários)', toggles(ACESSORIOS, ACESSORIO_NAMES, (id) => (['corrente', 'pano', 'tatuagem', 'relogio'].includes(id) ? 'tronco' : 'rosto')))],
+
+      // 2) carrossel: um de cada vez, setinhas em looping
+      function passoCarrossel() {
+        const lista = NETOS.filter((n) => n.grupo === grupo);
+        const fig = h('div', { class: 'gm-esc-carro-fig' });
+        const pontos = h('div', { class: 'gm-esc-pontos', 'aria-hidden': 'true' }, lista.map(() => h('i')));
+        const vivo = h('p', { class: 'gm-sr', 'aria-live': 'polite' });
+        const mostra = (dir) => {
+          const n = lista[idx], f = figura(n, 'gm-esc-img');
+          f.classList.add(dir > 0 ? 'vem-dir' : dir < 0 ? 'vem-esq' : 'parado');
+          fig.replaceChildren(f);
+          [...pontos.children].forEach((p, i) => p.classList.toggle('on', i === idx));
+          vivo.textContent = `${grupo === 'neta' ? 'Neta' : 'Neto'} ${idx + 1} de ${lista.length}`;
         };
-        opts.replaceChildren(...(pages[sub] ? pages[sub]() : []).filter(Boolean));
-        opts.scrollTop = scroll;
+        const anda = (d) => { idx = (idx + d + lista.length) % lista.length; mostra(d); };
+        const esq = h('button', { class: 'gm-esc-seta', 'aria-label': 'Anterior', onclick: () => anda(-1) }, h('span', { text: '‹' }));
+        const dir = h('button', { class: 'gm-esc-seta', 'aria-label': 'Próximo', onclick: () => anda(1) }, h('span', { text: '›' }));
+        const ok = h('button', { class: 'gm-btn big verde', onclick: () => { escolhido = lista[idx].id; passoCracha(); } }, h('span', { text: 'Selecionar' }));
+        let x0 = null; // arrastar com o dedo
+        fig.addEventListener('pointerdown', (e) => { x0 = e.clientX; });
+        fig.addEventListener('pointerup', (e) => { if (x0 != null && Math.abs(e.clientX - x0) > 40) anda(e.clientX < x0 ? 1 : -1); x0 = null; });
+        passo(h('h2', { class: 'gm-title', text: grupo === 'neta' ? 'Escolha a neta' : 'Escolha o neto' }),
+          h('div', { class: 'gm-esc-carro' }, esq, fig, dir), pontos, vivo,
+          h('div', { class: 'gm-esc-pe' }, voltar(passoGrupo), ok));
+        mostra(0);
+        teclas = (e) => { if (e.key === 'ArrowLeft') { e.preventDefault(); anda(-1); } else if (e.key === 'ArrowRight') { e.preventDefault(); anda(1); } else if (e.key === 'Enter') { e.preventDefault(); ok.click(); } else if (e.key === 'Escape') passoGrupo(); };
+        if (matchMedia('(pointer:fine)').matches) ok.focus({ preventScroll: true });
       }
-      function finish() {
-        const name = (cur.name || '').trim() || (cur.body === 'mina' ? 'Mecânica' : 'Mecânico');
-        sanitize(); off(); closeLayer(el);
-        resolve({ ...cur, name, hat: cur.hat || null, acess: [...cur.acess] });
+
+      // 3) crachá: nome + o que fazia antes + time + rádio
+      function passoCracha() {
+        const n = NETO_BY_ID[escolhido], corpo = n.look.body;
+        const nome = h('input', { class: 'gm-esc-nome', type: 'text', maxlength: '16', placeholder: 'Seu nome', 'aria-label': 'Seu nome', autocomplete: 'off', spellcheck: 'false' });
+        const ir = h('button', { class: 'gm-btn big verde', onclick: () => fim() }, h('span', { text: 'Pegar o ônibus' }));
+        const aviso = h('p', { class: 'gm-cracha-aviso', 'aria-live': 'polite' });
+        const dica = h('p', { class: 'gm-cracha-dica' });
+        const campo = (chave, titulo, opcoes, rot, extra) => {
+          const bs = opcoes.map((o) => h('button', { class: 'gm-cracha-op', role: 'radio', 'aria-checked': 'false', onclick: () => {
+            ficha[chave] = o.id; bs.forEach((b, i) => { const on = opcoes[i].id === o.id; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); });
+            if (chave === 'oficio') dica.textContent = o.dica; aviso.textContent = ''; } }, extra ? extra(o) : null, h('span', { text: rot(o) })));
+          return h('div', { class: 'gm-cracha-campo' }, h('span', { class: 'gm-cracha-rot', text: titulo }), h('div', { class: 'gm-cracha-ops', role: 'radiogroup', 'aria-label': titulo }, bs));
+        };
+        const escudo = (t) => h('i', { class: 'gm-cracha-escudo', style: `background:linear-gradient(90deg,${t.cores[0]} 50%,${t.cores[1]} 50%)` });
+        passo(h('div', { class: 'gm-cracha' },
+          h('div', { class: 'gm-cracha-topo' }, h('span', { text: 'GAMBIARRA MOTORS' }), h('small', { text: 'CRACHÁ DE FUNCIONÁRIO' })),
+          h('div', { class: 'gm-cracha-corpo' },
+            h('div', { class: 'gm-cracha-foto' }, figura(n)),
+            h('div', { class: 'gm-cracha-dados' },
+              h('label', { class: 'gm-cracha-campo' }, h('span', { class: 'gm-cracha-rot', text: 'NOME' }), nome),
+              campo('oficio', 'O QUE FAZIA ANTES', OFICIOS, (o) => o.nome[corpo] || o.nome.cara), dica,
+              campo('time', 'TIME DO CORAÇÃO', TIMES, (t) => t.nome, escudo),
+              campo('radio', 'RÁDIO DA OFICINA', RADIOS, (r) => r.nome))),
+          aviso,
+          h('div', { class: 'gm-esc-pe' }, voltar(passoCarrossel), ir)));
+        function fim() {
+          const falta = !ficha.oficio ? 'o que você fazia antes' : !ficha.time ? 'seu time' : !ficha.radio ? 'o rádio da oficina' : null;
+          if (falta) { aviso.textContent = `Falta escolher ${falta}.`; return; }
+          off(); ruaAnim.stop(); closeLayer(el); resolve(jogadorDe(escolhido, nome.value, ficha));
+        }
+        nome.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); fim(); } });
+        teclas = (e) => { if (e.key === 'Escape') passoCarrossel(); };
+        if (matchMedia('(pointer:fine)').matches) nome.focus({ preventScroll: true });
       }
-      nameIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); nameIn.blur(); } });
-      const off = pushKeys(() => {});
-      showWallet(); drawAll(false);
+
+      passoGrupo();
+    });
+  }
+
+  // ================= CHEGADA: o ônibus parado na frente da oficina, você desce e vai até a porta =================
+  function showChegada(player) {
+    ui.hideHUD(); closeDialogue(null);
+    return new Promise((resolve) => {
+      let fig = pixelSprite(player); const img = new Image(); img.onload = () => { fig = img; }; if (player.sprite) img.src = player.sprite;
+      const PORTA = ONIBUS_PARADO + 57, OFICINA = 136, ALT = 24; // em pixels da rua (320x180)
+      const ease = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
+      let acabou = false, pular = false;
+      const cena = (ctx, w, h, t) => {
+        if (pular) t = Math.max(t, 5.2);
+        const porta = t < 0.5 ? t / 0.5 : t < 1.6 ? 1 : t < 1.9 ? 1 - (t - 1.6) / 0.3 : 0;
+        const busX = ONIBUS_PARADO + ease((t - 1.9) / 1.8) ** 1.6 * 300;
+        // você: aparece na porta, desce pra calçada e anda até a oficina
+        const desce = ease((t - 0.6) / 0.7), anda = ease((t - 3.4) / 1.6);
+        const px0 = PORTA + (OFICINA - PORTA) * anda, py0 = 155 - desce * 6;
+        const andando = (t > 0.6 && t < 1.3) || (t > 3.4 && t < 5);
+        drawRuaPixel(ctx, w, h, t, { onibus: { x: busX, porta }, depois: (c, sc, ox, oy) => {
+          if (t < 0.6) return;
+          const fh = ALT * sc, fw = fh * (fig.width / fig.height), bob = andando && Math.floor(t * 8) % 2 ? sc : 0;
+          c.imageSmoothingEnabled = false; c.save();
+          const x = ox + px0 * sc, y = oy + py0 * sc - fh - bob;
+          if (t > 3.4) { c.translate(x, 0); c.scale(-1, 1); c.drawImage(fig, -fw / 2, y, fw, fh); } else c.drawImage(fig, x - fw / 2, y, fw, fh);
+          c.restore();
+          if (t > 5.2) { c.fillStyle = 'rgba(29,20,16,' + Math.min(1, (t - 5.2) / 0.6) + ')'; c.fillRect(0, 0, w, h); }
+        } });
+        if (t > 5.9 && !acabou) { acabou = true; anim.stop(); closeLayer(el); resolve(); }
+      };
+      const cv = h('canvas', { class: 'gm-scene-cv gm-menu-rua', 'aria-hidden': 'true' }), anim = animate(cv, cena);
+      const el = layer('gm-chegada', { role: 'dialog', 'aria-label': 'Chegando na oficina', onclick: () => { pular = true; } }, cv, h('small', { class: 'gm-chegada-dica', text: 'Toque pra pular' }));
     });
   }
 
@@ -469,6 +467,11 @@ export function createUI(root, { game, bus }) {
         h('div', {}, h('i', { class: 'gm-dot', style: { background: car.color || '#888' } }), h('b', { text: car.nickname ? `“${car.nickname}”` : 'Carro' }), h('small', { text: MODEL_NAMES[car.model] || pretty(car.model) })),
         plateEl(car.plate)),
       j.complaint ? h('p', { class: 'gm-job-complaint', text: j.complaint }) : null,
+      (() => { const t = TIME_BY_ID[cust.time], r = RADIO_BY_ID[cust.radio], f = game.state.player?.ficha || {}; if (j.special || (!t && !r)) return null; // gosto do cliente x seu crachá
+        const rel = !t || !f.time ? '' : t.id === f.time ? ' · mesmo time que você!' : TIME_BY_ID[f.time]?.rival === t.id ? ' · rival do seu time' : '';
+        return h('div', { class: 'gm-job-gosto' + (rel.includes('mesmo') ? ' bom' : rel ? ' ruim' : '') },
+          t ? h('span', {}, h('i', { class: 'gm-cracha-escudo', style: `background:linear-gradient(90deg,${t.cores[0]} 50%,${t.cores[1]} 50%)` }), h('span', { text: t.nome + rel })) : null,
+          r ? h('small', { text: 'Curte ' + r.nome + (f.radio === r.id ? ' · tá tocando no rádio!' : '') }) : null); })(),
       (() => { const fa = game.faro?.(j); if (!fa || j.special) return null; // faro: lê o bolso do cliente (melhora com a fama)
         if (!fa.nivel) return h('div', { class: 'gm-job-faro' }, h('b', { text: 'Bolso: ???' }), h('small', { text: 'seu faro melhora com a fama' }));
         return h('div', { class: 'gm-job-faro' + (fa.trambique ? ' alerta' : '') }, h('b', { text: 'Bolso: ' + fa.bolso }), fa.teto ? h('small', { text: fa.teto }) : null, fa.trambique ? h('small', { class: 'tramb', text: 'Cheiro de trambique! Cobra adiantado.' }) : null); })(),
@@ -525,7 +528,7 @@ export function createUI(root, { game, bus }) {
     const PHASES_UI = (await import('../data/upgrades.js').catch(() => ({}))).PHASES || [];
     return new Promise((resolve) => {
       const isParts = kind !== 'melhorias';
-      const tabs = isParts ? [{ id: 'pecas', label: 'Peças', items: PARTS }]
+      const tabs = isParts ? [{ id: 'pecas', label: 'Peças', items: PARTS.map((p) => ({ ...p, price: game.partPrice ? game.partPrice(p.id) : p.price })) }]
         : [{ id: 'func', label: 'Funcionais', items: UPGRADES.filter((u) => u.type === 'func') }, { id: 'decor', label: 'Decoração', items: UPGRADES.filter((u) => u.type !== 'func' && (!u.gift || game.state.upgrades?.[u.id])) }];
       let tab = 0, sel = 0;
       const listEl = h('ul', { class: 'gm-shop-list', role: 'listbox', 'aria-label': 'Itens' });
@@ -660,7 +663,7 @@ export function createUI(root, { game, bus }) {
         return h('label', { class: 'gm-set-row' }, h('span', { text: label }), h('span', { class: 'gm-range' }, inp, val));
       }
       let tab = 'som';
-      const TABS = [['som', 'Som'], ['jogo', 'Jogo'], ['controles', 'Controles'], ['visual', 'Visual'], ['personagem', 'Personagem']];
+      const TABS = [['som', 'Som'], ['jogo', 'Jogo'], ['controles', 'Controles'], ['visual', 'Visual']];
       const seg = (label, key, opts, note) => h('div', { class: 'gm-set-row col' }, h('span', { text: label }),
         h('div', { class: 'gm-seg' }, opts.map(([id, lb]) => h('button', { class: 'gm-seg-btn' + ((s[key] ?? opts[0][0]) === id ? ' on' : ''), 'aria-pressed': String((s[key] ?? opts[0][0]) === id), onclick: () => { s[key] = id; save(); applyLook(); draw(); } }, h('span', { text: lb })))),
         note ? h('small', { class: 'gm-note', text: note }) : null);
@@ -698,11 +701,6 @@ export function createUI(root, { game, bus }) {
             s.gfx !== gfx0 ? h('button', { class: 'gm-btn small azul', onclick: () => { save(); location.reload(); } }, h('span', { text: 'Recarregar agora' })) : null),
           sw('Texto grande', 'bigText'),
         ];
-        if (tab === 'personagem') rows = [
-          h('div', { class: 'gm-set-row col' }, h('span', { text: 'Seu personagem' }),
-            h('small', { class: 'gm-note', text: 'Muda cabelo, roupa, pele e nome sem perder o jogo.' }),
-            h('button', { class: 'gm-btn azul', onclick: async () => { off(); closeLayer(el); const look = await showCreator(game.state.player); if (look) { game.setPlayer ? game.setPlayer(look) : (game.state.player = look); save(); } renderHUD(); resolve(); } }, h('span', { text: 'Mudar meu visual' }))),
-        ];
         body.replaceChildren(tabsEl, ...rows.filter(Boolean));
       }
       // efeitos: um clique de teste ao soltar o controle
@@ -725,7 +723,7 @@ export function createUI(root, { game, bus }) {
           h('div', { class: 'gm-load-track' }, h('div', { class: 'gm-load-bar' }, fill), car), h('div', { class: 'gm-load-line' }, txt, pct)));
       loading = { el, fill, car, pct, txt, shown: 0, target: 0, anim: animate(cv, drawRuaCarregando) };
       const step = () => { if (!loading) return; const L = loading; L.shown += (L.target - L.shown) * 0.12; if (L.target - L.shown < 0.002) L.shown = L.target;
-        const v = L.shown * 100; L.fill.style.width = v + '%'; L.car.style.left = v + '%'; L.pct.textContent = Math.floor(v) + '%'; L.raf = requestAnimationFrame(step); };
+        const v = L.shown * 100; setProgressoOnibus(L.shown); L.pct.textContent = Math.floor(v) + '%'; /* o ônibus é a barra */ L.raf = requestAnimationFrame(step); };
       step();
     }
     loading.target = Math.max(loading.target, p);
@@ -755,7 +753,8 @@ export function createUI(root, { game, bus }) {
     showSaving,
     setGame(g) { game = g; if (hud) renderHUD(g.state); },
     showMainMenu,
-    showCreator,
+    showEscolha,
+    showChegada,
     showDialogue,
     showHUD(state) { if (!hud) buildHUD(); shownMoney = null; renderHUD(state || game.state); hud.classList.remove('gm-hidden'); },
     hideHUD() { if (hud) { hud.remove(); hud = null; shownMoney = null; } },

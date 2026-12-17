@@ -297,5 +297,6 @@ export function rollCustomerLook(rng, arch) {
       Object.assign(look, { skin: m, hairColor: m, shirt: m, pants: m, hatColor: m, printColor: m, estampa: 'lisa', acess: [], barba: null });
     }
   }
+  look.retrato = `${arch.id}_${body}`; // retrato grande da conversa: assets/retratos/<tipo>_<cara|mina>_<expressão>.png
   return look;
 }
