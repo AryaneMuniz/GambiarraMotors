@@ -164,7 +164,7 @@ function room(P, rng, up) {
     return c;
   });
   for (const xb of [138, 176, 250, 288]) { const k = (GH - VP.y) / (BACK.y1 - VP.y); P.line(xb, BACK.y1 + 1, VP.x + (xb - VP.x) * k, GH, sh(floorC, -0.22)); }
-  for (const y of [184, 201, 226]) P.line(0, y, GW, y, sh(floorC, -0.18));
+  for (const y of [184, 201, 226]) { const xl = Math.ceil((GH - y) * BACK.x0 / (GH - BACK.y1)) + 1, xr = Math.floor(GW - (GH - y) * (GW - BACK.x1) / (GH - BACK.y1)) - 1; P.line(xl, y, xr, y, sh(floorC, -0.18)); } // juntas só no chão
   // manchas de óleo
   const stains = up.piso ? 2 : 7;
   for (let i = 0; i < stains; i++) { const cx = 90 + rng() * 250, cy = 182 + rng() * 52, rx = 4 + rng() * 9, ry = rx * 0.35;
@@ -238,10 +238,26 @@ function cylinder(L, cx, yTop, w, h, c, { label = null, cap = null } = {}) {
   if (label && h > 6) { const ly0 = y0 + Math.round(h * 0.35), ly1 = y0 + Math.round(h * 0.62); L.box(x0, ly0, x1, ly1, label, { dark: Math.max(1, Math.round(w / 4)) }); }
   L.rect(x0, y0, x1, y0, sh(c, 0.25)); if (cap) L.rect(x0 + Math.floor(w / 4), y0 - 2, x1 - Math.floor(w / 4), y0 - 1, cap);
 }
-function tire(L, cx, cy, rx, ry, th) {
-  L.ellipse(cx, cy, rx, ry, (x, y, dx, dy) => { const r = dx * dx + dy * dy; if (r < 0.28) return null; return dy < -0.2 ? (x % 3 === 0 ? '#3a3633' : '#4a4542') : dy > 0.4 ? '#1f1c1b' : '#2c2827'; });
-  L.ellipse(cx, cy + th, rx, ry, (x, y, dx, dy) => (L.has(x, y) ? null : dy > 0 ? ((x % 3 === 0) ? '#1b1817' : '#262221') : null));
-  for (let x = Math.round(cx - rx); x <= Math.round(cx + rx); x++) for (let y = Math.round(cy); y <= Math.round(cy + th); y++) if (!L.has(x, y) && Math.abs(x - cx) < rx - 0.5) L.set(x, y, (x % 3 === 0) ? '#1b1817' : '#2a2625');
+function tire(L, cx, cy, rx, ry, th, top = true) {
+  // lateral (banda de rodagem com sulcos), clara do lado esquerdo e com a curva de baixo
+  for (let x = Math.ceil(cx - rx); x <= Math.floor(cx + rx); x++) {
+    const dx = (x + 0.5 - cx) / rx; if (Math.abs(dx) > 1) continue;
+    const yb = Math.round(cy + th + ry * Math.sqrt(1 - dx * dx)), yt = Math.round(cy + ry * Math.sqrt(1 - dx * dx) * 0.2);
+    for (let y = Math.round(cy); y <= yb; y++) {
+      let c = dx < -0.55 ? '#3a3533' : dx > 0.6 ? '#1c1817' : '#2b2624';
+      if ((x + Math.floor(y / 2)) % 4 === 0 && y > yt && y < yb - 1) c = sh(c, -0.35);   // sulcos
+      if (y === yb) c = '#0d0a09';                                                         // risco separando do pneu de baixo
+      else if (y === yb - 1) c = sh(c, -0.2);
+      L.set(x, y, c);
+    }
+  }
+  // face de cima: anel de borracha + furo escuro (com a parede de dentro aparecendo no fundo)
+  L.ellipse(cx, cy, rx, ry, (x, y, dx, dy) => {
+    const r = dx * dx + dy * dy;
+    if (r < 0.3) { if (!top) return '#1c1817'; return dy > 0.15 ? '#2a2523' : '#0d0a09'; }
+    if (r < 0.38) return '#55504c';                                                       // aro de dentro
+    return dy < -0.45 ? '#4a4542' : dx < -0.5 ? '#423d3a' : dy > 0.5 ? '#2a2523' : '#3a3533';
+  });
 }
 
 function props(P, rng, up) {
@@ -385,7 +401,7 @@ function props(P, rng, up) {
     }
   }
   // pilha de pneus no canto
-  obj(P, (L) => { const n = up.estoque ? 6 : 3; for (let i = 0; i < n; i++) tire(L, 40, 205 - i * 8, 21, 7, 7); });
+  obj(P, (L) => { const n = up.estoque ? 6 : 3; for (let i = 0; i < n; i++) tire(L, 40, 205 - i * 8, 21, 7, 7, i === n - 1); });
   // banquinho (some quando tem sofá no lugar)
   if (!up.sofa) obj(P, (L) => {
     for (const [a, b] of [[367, 363], [393, 397], [375, 373], [386, 388]]) L.line(a, 213, b, 236, '#3b2f2a', 2);
@@ -393,8 +409,8 @@ function props(P, rng, up) {
     L.ellipse(380, 210, 17, 4, (x, y, dx, dy) => (dy < 0 ? '#6c5a52' : '#5c4a42')); L.rect(363, 210, 397, 213, '#4a3a33'); L.rect(363, 210, 397, 210, '#5c4a42');
   });
   // balde azul e galão vermelho
-  obj(P, (L) => { cylinder(L, 84, 200, 14, 15, '#4f8fa6'); L.rect(77, 200, 90, 200, '#2e5a6a'); L.line(77, 199, 80, 194, '#3a2418'); L.line(80, 194, 87, 194, '#3a2418'); L.line(87, 194, 90, 199, '#3a2418'); });
-  obj(P, (L) => { L.box(64, 199, 74, 211, '#c7453b', { dark: 2 }); L.rect(66, 201, 72, 202, sh('#c7453b', -0.25)); L.rect(69, 196, 72, 198, '#f1c43c'); L.rect(65, 197, 67, 198, '#3a2418'); });
+  obj(P, (L) => { cylinder(L, 96, 200, 14, 15, '#4f8fa6'); L.rect(89, 200, 102, 200, '#2e5a6a'); L.line(89, 199, 92, 194, '#3a2418'); L.line(92, 194, 99, 194, '#3a2418'); L.line(99, 194, 102, 199, '#3a2418'); });
+  obj(P, (L) => { L.box(71, 201, 81, 213, '#c7453b', { dark: 2 }); L.rect(73, 203, 79, 204, sh('#c7453b', -0.25)); L.rect(76, 198, 79, 200, '#f1c43c'); L.rect(72, 199, 74, 200, '#3a2418'); });
 
   // sofá (melhoria)
   if (up.sofa) obj(P, (L) => { const s = '#3f9b5a'; L.box(337, 195, 413, 217, sh(s, -0.12), { dark: 3 }); L.box(338, 213, 412, 228, s, { dark: 3 }); L.box(332, 205, 343, 234, sh(s, -0.05)); L.box(407, 205, 418, 234, sh(s, -0.05)); L.box(383, 200, 397, 211, '#f1c43c'); L.rect(338, 229, 340, 237, '#3b2f2a'); L.rect(410, 229, 412, 237, '#3b2f2a'); });
@@ -430,7 +446,7 @@ export function drawOficinaPixel(up = {}) {
   room(P, rng, up);
   outside(P, makeRng(21));
   // sombras no chão antes dos objetos
-  contactShadow(P, 136, 173, 28, 3); contactShadow(P, 40, 222, 26, 6, 0.45); if (!up.sofa) contactShadow(P, 380, 237, 22, 3); contactShadow(P, 84, 216, 11, 3); contactShadow(P, 69, 213, 8, 2);
+  contactShadow(P, 136, 173, 28, 3); contactShadow(P, 40, 222, 26, 6, 0.45); if (!up.sofa) contactShadow(P, 380, 237, 22, 3); contactShadow(P, 96, 216, 11, 3); contactShadow(P, 76, 215, 8, 2);
   props(P, rng, up);
   lighting(P, up);
   return P.toCanvas();
