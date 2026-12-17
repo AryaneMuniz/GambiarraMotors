@@ -98,6 +98,7 @@ function hat(G, id, c) {
       rect(15, 10, 28, 11, d); for (let x = 16; x <= 27; x++) set(x, 12, null);
       break;
     }
+    case 'tiara': for (let x = 16; x <= 27; x++) { set(x, 8, x > 25 ? d : c); set(x, 9, x > 25 ? d : x % 3 ? c : l); } set(15, 10, d); set(28, 10, d); break;
     case 'bone_tras': crown(2, 10, c, d); rect(19, 8, 24, 10, sh(c, -0.45)); rect(19, 8, 24, 8, '#c9c3b5'); rect(25, 1, 31, 2, d); rect(25, 1, 30, 1, c); break;
     case 'bone_aba_reta': crown(2, 10, c, d); set(18, 4, l); set(19, 4, l); rect(13, 10, 30, 11, d); rect(13, 10, 30, 10, c); set(26, 10, '#e8c77a'); set(27, 10, '#e8c77a'); break;
     case 'touca': for (let y = 2; y <= 11; y++) { const inset = y === 2 ? 3 : y === 3 ? 1 : 0; for (let x = 15 + inset; x <= 28 - inset; x++) set(x, y, y >= 9 ? ((x % 2) ? d : c) : x > 25 ? d : (x % 3 === 0 ? sh(c, -0.12) : c)); } rect(20, 0, 23, 1, l); set(21, 0, c); break;
@@ -146,18 +147,18 @@ function face(G, look, mood, skin, hc, blink) {
 }
 
 // ---------- catálogo do criador ----------
-export const ROUPAS = ['macacao', 'macacao_cintura', 'camiseta', 'regata', 'moletom', 'time', 'agasalho', 'florida', 'botao', 'cropped'];
-export const ROUPA_NAMES = { macacao: 'Macacão', macacao_cintura: 'Macacão na cintura', camiseta: 'Camiseta larga', regata: 'Regata', moletom: 'Moletom', time: 'Camisa de time', agasalho: 'Agasalho', florida: 'Camisa florida', botao: 'Camisa de botão', cropped: 'Cropped' };
+export const ROUPAS = ['macacao', 'macacao_cintura', 'camiseta', 'regata', 'blusa', 'moletom', 'time', 'agasalho', 'florida', 'botao', 'cropped', 'vestido'];
+export const ROUPA_NAMES = { macacao: 'Macacão', macacao_cintura: 'Macacão na cintura', camiseta: 'Camiseta larga', regata: 'Regata', moletom: 'Moletom', time: 'Camisa de time', agasalho: 'Agasalho', florida: 'Camisa florida', botao: 'Camisa de botão', cropped: 'Cropped', blusa: 'Blusinha', vestido: 'Vestido' };
 export const ESTAMPAS = ['lisa', 'sol', 'faixa', 'bolinhas', 'numero', 'bandeira', 'listras'];
 export const ESTAMPA_NAMES = { lisa: 'Lisa', sol: 'Sol', faixa: 'Faixa', bolinhas: 'Bolinhas', numero: 'Camisa 10', bandeira: 'Bandeira', listras: 'Listrada' };
-export const CALCAS = ['larga', 'reta', 'cargo', 'jogger', 'bermuda', 'tactel', 'short_jeans', 'saia'];
-export const CALCA_NAMES = { larga: 'Larga', reta: 'Reta', cargo: 'Cargo', bermuda: 'Bermuda', tactel: 'Bermuda tactel', jogger: 'Calça de moletom', short_jeans: 'Short jeans', saia: 'Saia' };
-export const TENIS = ['tenis_branco', 'tenis_preto', 'bota', 'chinelo', 'slide', 'sandalia'];
-export const TENIS_NAMES = { tenis_branco: 'Tênis branco', tenis_preto: 'Tênis preto', bota: 'Bota', chinelo: 'Chinelo', slide: 'Chinelo slide', sandalia: 'Sandália' };
+export const CALCAS = ['larga', 'reta', 'cargo', 'jogger', 'bermuda', 'tactel', 'short_jeans', 'saia', 'saia_longa'];
+export const CALCA_NAMES = { larga: 'Larga', reta: 'Reta', cargo: 'Cargo', bermuda: 'Bermuda', tactel: 'Bermuda tactel', jogger: 'Calça de moletom', short_jeans: 'Short jeans', saia: 'Saia', saia_longa: 'Saia longa' };
+export const TENIS = ['tenis_branco', 'tenis_preto', 'bota', 'chinelo', 'slide', 'sandalia', 'sapatilha', 'salto', 'sapato'];
+export const TENIS_NAMES = { tenis_branco: 'Tênis branco', tenis_preto: 'Tênis preto', bota: 'Bota', chinelo: 'Chinelo', slide: 'Chinelo slide', sandalia: 'Sandália', sapatilha: 'Sapatilha', salto: 'Salto', sapato: 'Sapato social' };
 export const BARBAS = [null, 'bigode', 'cavanhaque', 'barba_curta', 'barba_cheia'];
 export const BARBA_NAMES = { null: 'Nada', bigode: 'Bigode', cavanhaque: 'Cavanhaque', barba_curta: 'Barba rala', barba_cheia: 'Barba cheia' };
-export const ACESSORIOS = ['corrente', 'oculos', 'brinco', 'relogio', 'pano', 'lapis', 'tatuagem', 'curativo'];
-export const ACESSORIO_NAMES = { corrente: 'Correntinha', oculos: 'Óculos escuro', brinco: 'Brinco', relogio: 'Relógio', pano: 'Pano no ombro', lapis: 'Lápis na orelha', tatuagem: 'Tatuagem', curativo: 'Curativo' };
+export const ACESSORIOS = ['corrente', 'perolas', 'oculos', 'lupa', 'brinco', 'relogio', 'pano', 'lapis', 'tatuagem', 'curativo'];
+export const ACESSORIO_NAMES = { corrente: 'Correntinha', perolas: 'Colar de pérolas', lupa: 'Óculos espelhado', oculos: 'Óculos escuro', brinco: 'Brinco', relogio: 'Relógio', pano: 'Pano no ombro', lapis: 'Lápis na orelha', tatuagem: 'Tatuagem', curativo: 'Curativo' };
 export const SHIRT_COLORS = ['#f4efe6', '#e8d9a8', '#1d1410', '#4a4a4a', '#c7453b', '#009c3b', '#ffdf00', '#002776', '#2ec4d6', '#ff7aa8', '#d9622b', '#8fd3c1', '#7b4bd1'];
 export const PANTS_COLORS = ['#232838', '#3d5a80', '#6b7fa8', '#1d1410', '#5b4a3a', '#8a7a5a', '#c9b48a', '#3a5a3a', '#e8e2d4'];
 
@@ -179,13 +180,14 @@ function body(G, look, skin, civil) {
   const outfit = look.outfit || '#009c3b';
   const top = roupa === 'macacao' ? outfit : (look.shirt || (roupa === 'macacao_cintura' ? '#f4efe6' : outfit));
   const isMac = roupa === 'macacao' || roupa === 'macacao_cintura';
-  const bot = isMac ? outfit : (look.pants || '#232838');
-  const calca = look.calca || 'larga';
+  const dress = roupa === 'vestido', fitted = dress || roupa === 'blusa'; // vestido e blusinha: justos no corpo
+  const bot = dress ? top : isMac ? outfit : (look.pants || '#232838');
+  const calca = dress ? (look.calca === 'saia_longa' ? 'saia_longa' : 'saia') : (look.calca || 'larga');
   const tank = roupa === 'regata' || roupa === 'macacao_cintura';
-  const longS = roupa === 'moletom' || roupa === 'agasalho'; const sE = tank ? 29 : longS ? 59 : roupa === 'macacao' ? 45 : 43; // fim da manga
+  const longS = roupa === 'moletom' || roupa === 'agasalho'; const sE = tank ? 29 : longS ? 59 : fitted ? 36 : roupa === 'macacao' ? 45 : 43; // fim da manga
   const lerp = (a, b, t) => a + (b - a) * Math.max(0, Math.min(1, t));
   const Lx = (y) => B.fat ? Math.round(y <= 31 ? B.sh : lerp(B.sh, B.hp, (y - 31) / 29) - (B.hp - B.wa + 1) * Math.sin(Math.PI * Math.min(1, (y - 31) / 30) ** 0.75)) : Math.round(y <= 31 ? B.sh : y <= 50 ? lerp(B.sh, B.wa, (y - 31) / 19) : lerp(B.wa, B.hp, (y - 50) / 10));
-  const teeL = (y) => { if (tank) return y <= 30 ? Lx(31) + 1 : Lx(y); if (y <= 29) return B.sh + 3; if (y === 30) return B.sh + 1; return Math.min(B.sh, Lx(y)) - 1; };
+  const teeL = (y) => { if (tank) return y <= 30 ? Lx(31) + 1 : Lx(y); if (y <= 29) return B.sh + 3; if (y === 30) return B.sh + 1; return fitted ? Lx(y) : Math.min(B.sh, Lx(y)) - 1; };
   const aw = B.arm, ax = (tank ? Lx(40) : teeL(40)) - aw;
   const AX = []; { let m = 99; for (let y = 0; y <= 70; y++) { m = Math.min(m, (tank ? Lx(Math.max(y, 33)) : teeL(Math.max(y, 33))) - aw); AX[y] = B.fat ? m : ax; } }
   const axAt = (y) => AX[Math.min(70, Math.max(0, y))];
@@ -209,7 +211,7 @@ function body(G, look, skin, civil) {
 
   // calçado (antes da calça: a barra cai por cima)
   const flareAt = (y) => calca === 'larga' ? Math.max(0, Math.min(3, Math.floor((y - 66) / 8))) : calca === 'cargo' ? Math.max(0, Math.min(2, Math.floor((y - 66) / 10))) : 0;
-  const legL = (y) => B.hp - 1 - flareAt(y) + (calca === 'reta' ? 1 : 0) + (calca === 'jogger' ? (y >= 84 ? 1 : 0) + (y >= 87 ? 1 : 0) : 0) - (calca === 'saia' ? Math.floor((y - 61) / 4) : 0);
+  const legL = (y) => B.hp - 1 - flareAt(y) + (calca === 'reta' ? 1 : 0) + (calca === 'jogger' ? (y >= 84 ? 1 : 0) + (y >= 87 ? 1 : 0) : 0) - (calca === 'saia' ? Math.floor((y - 61) / 4) : 0) - (calca === 'saia_longa' ? Math.floor((y - 61) / 7) : 0);
   const t = look.tenis || (civil ? 'tenis_branco' : 'bota');
   const s0 = Math.min(legL(91), 12) - 1;
   const feet = () => { for (let y = 92; y <= 95; y++) { for (let x = s0 + 2; x <= 19; x++) set(x, y, x === 19 ? skSh : skin); for (let x = 24; x <= mir(s0 + 2); x++) set(x, y, x >= mir(s0 + 2) - 1 ? skSh : skin); } for (const sx of [s0 + 2, 24]) for (let k = 0; k < 4; k++) set(sx + 1 + k, 95, skDk); };
@@ -220,14 +222,21 @@ function body(G, look, skin, civil) {
     feet(); for (const side of [0, 1]) { const X = (x) => (side ? mir(x) : x);
       for (let x = s0 + 1; x <= 20; x++) set(X(x), 96, '#1d1410');
       for (let x = s0 + 2; x <= 19; x++) { set(X(x), 92, side ? '#2a2a2e' : '#3a3a40'); if ((x - s0) % 3 === 0) { set(X(x), 93, '#2a2a2e'); set(X(x), 94, '#2a2a2e'); } } }
+  } else if (t === 'sapatilha' || t === 'salto') { // sapatilha baixinha / salto: pé de fora em cima
+    const sc = t === 'salto' ? '#b0262b' : '#1d1410';
+    for (const side of [0, 1]) { const X = (x) => (side ? mir(x) : x), c2 = side ? sh(sc, -0.15) : sc;
+      for (let y = 91; y <= 95; y++) for (let x = s0 + 3; x <= 19; x++) set(X(x), y, side ? skSh : x === 19 ? skSh : skin);
+      if (t === 'sapatilha') { for (let x = s0 + 2; x <= 20; x++) { set(X(x), 94, c2); set(X(x), 95, c2); set(X(x), 96, sh(sc, -0.35)); } set(X(s0 + 2), 94, null); }
+      else { for (let x = s0 + 3; x <= 19; x++) set(X(x), 95, c2); set(X(s0 + 4), 94, c2); set(X(s0 + 4), 93, c2); for (let x = s0 + 3; x <= s0 + 6; x++) set(X(x), 96, sh(sc, -0.3)); set(X(19), 96, sh(sc, -0.35)); }
+    }
   } else if (t === 'chinelo') {
     for (let y = 92; y <= 95; y++) { for (let x = s0 + 2; x <= 19; x++) set(x, y, x === 19 ? skSh : skin); for (let x = 24; x <= mir(s0 + 2); x++) set(x, y, x >= mir(s0 + 2) - 1 ? skSh : skin); }
     for (const sx of [s0 + 2, 24]) for (let k = 0; k < 4; k++) set(sx + 1 + k, 95, skDk);
     for (let x = s0 + 1; x <= 20; x++) set(x, 96, '#009c3b'); for (let x = 23; x <= mir(s0 + 1); x++) set(x, 96, '#007a2e');
     for (const [x, y] of [[16, 93], [15, 94], [17, 94], [27, 93], [26, 94], [28, 94]]) set(x, y, '#ffdf00');
   } else {
-    const shoe = t === 'tenis_branco' ? '#ece6d8' : t === 'tenis_preto' ? '#26262b' : '#6e4222';
-    const so = t === 'tenis_branco' ? '#c9c1b0' : t === 'tenis_preto' ? '#f0ebe0' : '#3a2414';
+    const shoe = t === 'tenis_branco' ? '#ece6d8' : t === 'tenis_preto' ? '#26262b' : t === 'sapato' ? '#241a16' : '#6e4222';
+    const so = t === 'tenis_branco' ? '#c9c1b0' : t === 'tenis_preto' ? '#f0ebe0' : t === 'sapato' ? '#120c0a' : '#3a2414';
     for (const side of [0, 1]) { const X = (x) => (side ? mir(x) : x);
       for (let y = 90; y <= 96; y++) for (let x = s0 + (y < 93 ? 2 : 0); x <= 20; x++) {
         let c = y === 96 || (t === 'tenis_preto' && y === 95) ? so : x === s0 + (y < 93 ? 2 : 0) ? sh(shoe, 0.15) : x >= 19 ? sh(shoe, -0.18) : shoe;
@@ -242,9 +251,9 @@ function body(G, look, skin, civil) {
   }
 
   // calça
-  const SHORT = { bermuda: 74, tactel: 74, short_jeans: 70, saia: 76 }, yEnd = SHORT[calca] || 91;
+  const SHORT = { bermuda: 74, tactel: 74, short_jeans: 70, saia: 76, saia_longa: 88 }, yEnd = SHORT[calca] || 91;
   for (let y = 61; y <= yEnd; y++) {
-    const l = legL(y), r = mir(l), gap = y >= 69 && calca !== 'saia';
+    const l = legL(y), r = mir(l), gap = y >= 69 && calca !== 'saia' && calca !== 'saia_longa';
     for (let x = l; x <= r; x++) {
       if (gap && (x === 21 || x === 22)) continue;
       const left = x <= 21;
@@ -267,16 +276,17 @@ function body(G, look, skin, civil) {
   if (calca === 'cargo') for (const X of [(x) => x, mir]) { const px = legL(75); for (let y = 74; y <= 80; y++) for (let x = px; x <= px + 3; x++) set(X(x), y, y === 74 ? sh(bot, -0.3) : x === px + 3 || y === 80 ? sh(bot, -0.22) : sh(bot, -0.08)); }
   if (yEnd < 91) {
     for (let x = legL(yEnd); x <= mir(legL(yEnd)); x++) if (get(x, yEnd)) set(x, yEnd, calca === 'short_jeans' && x % 2 ? sh(bot, 0.35) : sh(bot, -0.32));
-    if (calca === 'saia') for (let y = 63; y < yEnd; y++) for (let x = legL(y) + 3; x < mir(legL(y)) - 1; x += 4) set(x, y, x > 21 ? sh(bot, -0.3) : sh(bot, -0.18));
+    if (calca === 'saia' || calca === 'saia_longa') for (let y = 63; y < yEnd; y++) for (let x = legL(y) + 3; x < mir(legL(y)) - 1; x += 4) set(x, y, x > 21 ? sh(bot, -0.3) : sh(bot, -0.18));
     if (calca === 'tactel') for (let y = 62; y <= 73; y++) { set(legL(y), y, '#f4efe6'); set(mir(legL(y)), y, '#e8e2d4'); }
     const lw = B.fat ? 6 : B.arm + 3;
-    for (let y = yEnd + 1; y <= (['chinelo', 'slide', 'sandalia'].includes(t) ? 91 : 89); y++) { for (let x = 19 - lw + 1; x <= 19; x++) set(x, y, x === 19 ? skSh : x === 19 - lw + 1 ? skHi : skin); for (let x = 24; x <= 24 + lw - 1; x++) set(x, y, x >= 24 + lw - 2 ? skDk : skSh); }
+    for (let y = yEnd + 1; y <= (['chinelo', 'slide', 'sandalia', 'sapatilha', 'salto'].includes(t) ? 91 : 89); y++) { for (let x = 19 - lw + 1; x <= 19; x++) set(x, y, x === 19 ? skSh : x === 19 - lw + 1 ? skHi : skin); for (let x = 24; x <= 24 + lw - 1; x++) set(x, y, x >= 24 + lw - 2 ? skDk : skSh); }
     set(17, 82, skSh); set(26, 82, skDk);
   }
 
   // cinto
   const bl = legL(61);
-  if (!isMac) { rect(bl, 61, mir(bl), 62, '#1d1410'); for (let x = bl + 2; x <= mir(bl) - 2; x += 3) set(x, 61, '#b9b2a2'); rect(20, 61, 23, 62, '#c9c3b5'); set(21, 62, '#1d1410'); set(22, 62, '#1d1410'); }
+  if (dress) rect(bl, 61, mir(bl), 61, sh(top, -0.28)); // costura da cintura do vestido
+  else if (!isMac) { rect(bl, 61, mir(bl), 62, '#1d1410'); for (let x = bl + 2; x <= mir(bl) - 2; x += 3) set(x, 61, '#b9b2a2'); rect(20, 61, 23, 62, '#c9c3b5'); set(21, 62, '#1d1410'); set(22, 62, '#1d1410'); }
 
   // tronco (camiseta larga cai reto do ombro)
   for (let y = 29; y <= 60; y++) row(y, teeL(y), mir(teeL(y)), top, 4);
@@ -288,6 +298,10 @@ function body(G, look, skin, civil) {
     // gola
     for (let x = 18; x <= 25; x++) set(x, 29, x === 18 || x === 25 ? sh(top, -0.12) : skin);
     for (let x = 19; x <= 24; x++) set(x, 30, sh(top, -0.28)); set(18, 30, sh(top, -0.2)); set(25, 30, sh(top, -0.2));
+    if (fitted) { // decote redondo
+      for (let x = 17; x <= 26; x++) set(x, 29, skin); for (let x = 18; x <= 25; x++) set(x, 30, x > 23 ? skSh : skin); for (let x = 19; x <= 24; x++) set(x, 31, x > 22 ? skSh : skin);
+      set(18, 31, sh(top, -0.25)); set(25, 31, sh(top, -0.35)); for (let x = 19; x <= 24; x++) set(x, 32, sh(top, x > 21 ? -0.32 : -0.2));
+    }
     // mangas caídas: começam no meio do ombro e abrem um pouco
     for (let y = 30; y <= sE; y++) {
       const so = y === 30 ? axAt(y) + 2 : y === 31 ? axAt(y) : axAt(y) - 1 - (y >= 37 && sE < 50 && !B.fat ? 1 : 0);
@@ -452,6 +466,7 @@ function barba(G, look, hc) {
 function acessorios(G, look, info, skin) {
   const { set, mir } = G, acc = look.acess || [];
   const gold = '#e3c15a', goldD = '#a88a2e', f = info.fat ? 1 : 0;
+  if (acc.includes('perolas')) for (const [x, y] of [[18, 30], [19, 31], [20, 32], [21, 33], [22, 33], [23, 32], [24, 31], [25, 30]]) set(x, y, (x + y) % 2 ? '#f4efe6' : '#d8d0c0');
   if (acc.includes('corrente')) { for (const [x, y] of [[18, 30], [19, 31], [20, 32], [23, 32], [24, 31], [25, 30]]) set(x, y, gold); set(21, 33, gold); set(22, 33, goldD); set(21, 34, goldD); }
   if (acc.includes('relogio') && (info.pose || 'idle') === 'idle') { for (let x = info.ax; x < info.ax + info.aw; x++) { set(x, 58, '#2a2a2e'); set(x, 59, '#2a2a2e'); } set(info.ax + (info.aw >> 1), 58, gold); }
   if (acc.includes('tatuagem') && info.sleeveEnd < 48 && (info.pose || 'idle') === 'idle') { const ink = '#2d4a63', x0 = mir(info.ax + info.aw - 1); for (const [dx, y] of [[0, 50], [1, 51], [0, 52], [1, 53], [0, 54]]) set(x0 + Math.min(dx, info.aw - 1), y, ink); }
@@ -462,6 +477,7 @@ function acessorios(G, look, info, skin) {
 function acessoriosFrente(G, look) {
   const { set } = G, acc = look.acess || [];
   if (acc.includes('oculos')) { for (let x = 16; x <= 27; x++) set(x, 17, '#1d1410'); for (let x = 16; x <= 20; x++) set(x, 18, x === 17 ? '#5a6a7a' : '#1d1410'); for (let x = 23; x <= 27; x++) set(x, 18, x === 24 ? '#5a6a7a' : '#1d1410'); set(21, 17, '#1d1410'); set(22, 17, '#1d1410'); }
+  if (acc.includes('lupa')) { for (let x = 15; x <= 28; x++) set(x, 17, '#1d1410'); for (let x = 16; x <= 27; x++) set(x, 18, x === 21 || x === 22 ? '#1d1410' : (x < 19 || (x > 22 && x < 25)) ? '#f1c43c' : '#e0604f'); set(16, 17, '#ffe9a0'); set(23, 17, '#ffe9a0'); } // óculos espelhado esportivo
   if (acc.includes('lapis')) { set(27, 13, '#e3b43a'); set(28, 13, '#e3b43a'); set(29, 13, '#e3b43a'); set(30, 13, '#e88a9a'); set(26, 13, '#3a2e28'); }
 }
 

@@ -1,4 +1,5 @@
 // Arquétipos de clientes (do DESIGN). Dono: lógica.
+import { makeRng } from '../core/rng.js';
 // accept: chance base de aceitar cada faixa de preço; haggle: chance de chorar desconto em vez de recusar;
 // tipChance/tipMult: gorjeta; strict: quanto o cliente liga para a qualidade (multiplica a perda de reputação);
 // minRep: reputação mínima para aparecer; weight: frequência; cars: modelos preferidos.
@@ -85,6 +86,75 @@ export const ARCHETYPES = [
       outfit: ['#009c3b', '#ffdf00', '#b3271e', '#1f2327', '#002776', '#f4efe6'], hat: [null, 'bone', 'bandana'] } },
 ];
 
+// Guarda-roupa de cada tipo de cliente (homem e mulher). Cabelo e chapéu usam o sorteio principal;
+// o resto sai de um sorteio próprio do cliente (não mexe na sequência da economia).
+const C = { branco: '#f4efe6', creme: '#e8d9a8', preto: '#1d1410', cinza: '#4a4a4a', vermelho: '#c7453b', verde: '#009c3b', amarelo: '#ffdf00', azul: '#002776',
+  ciano: '#2ec4d6', rosa: '#ff7aa8', laranja: '#d9622b', menta: '#8fd3c1', roxo: '#7b4bd1', vinho: '#7a2a3a', bege: '#c9b48a', marrom: '#5b4a3a',
+  jeans: '#3d5a80', jeansC: '#6b7fa8', marinho: '#232838', oliva: '#3a5a3a', lilas: '#b9a0d8', caqui: '#8a7a5a' };
+const TEAMS = [[C.amarelo, C.verde], [C.vermelho, C.preto], [C.branco, C.preto], [C.verde, C.branco], [C.azul, C.branco], [C.preto, C.branco], [C.branco, C.vermelho]];
+export const STYLES = {
+  tiozao: {
+    cara: { roupa: ['camiseta', 'botao', 'regata', 'time', 'florida'], shirt: [C.amarelo, C.verde, C.branco, C.vermelho, C.ciano], calca: ['bermuda', 'bermuda', 'tactel', 'reta'], pants: [C.caqui, C.jeans, C.bege, C.marinho],
+      tenis: ['chinelo', 'chinelo', 'tenis_branco', 'slide'], hair: ['careca', 'curto', 'raspado', 'topete'], hat: [null, null, 'bone', 'chapeu_palha'], acess: { relogio: .45, corrente: .35 }, barba: [.6, ['bigode', 'bigode', 'barba_cheia', 'cavanhaque']] },
+    mina: { roupa: ['blusa', 'vestido', 'florida', 'camiseta'], shirt: [C.rosa, C.amarelo, C.menta, C.laranja, C.branco], estampa: ['lisa', 'bolinhas', 'sol'], calca: ['saia', 'reta', 'bermuda'], pants: [C.jeans, C.branco, C.bege],
+      tenis: ['sapatilha', 'chinelo', 'sandalia'], hair: ['chanel', 'ondulado', 'cacheado', 'coque', 'pixie'], hat: [null, null, 'tiara'], acess: { brinco: .7, perolas: .2 } },
+  },
+  motorista_app: {
+    cara: { roupa: ['camiseta', 'botao', 'time', 'moletom'], shirt: [C.azul, C.preto, C.branco, C.cinza, C.ciano], calca: ['reta', 'jogger', 'larga'], pants: [C.marinho, C.jeans, C.preto, C.caqui],
+      tenis: ['tenis_branco', 'tenis_preto', 'slide'], hair: ['curto', 'raspado', 'black', 'topete'], hat: [null, null, 'bone_aba_reta', 'bone_tras'], acess: { relogio: .4, corrente: .2 }, barba: [.4, ['cavanhaque', 'barba_curta']] },
+    mina: { roupa: ['blusa', 'camiseta', 'moletom'], shirt: [C.preto, C.branco, C.rosa, C.lilas, C.azul], calca: ['reta', 'jogger', 'larga'], pants: [C.jeans, C.preto, C.marinho],
+      tenis: ['tenis_branco', 'slide', 'tenis_preto'], hair: ['rabo', 'longo', 'franja', 'trancas', 'cacheado_longo'], hat: [null, null, 'bone_tras'], acess: { brinco: .7, oculos: .2 } },
+  },
+  dona_cida: {
+    mina: { roupa: ['vestido', 'vestido', 'blusa'], shirt: [C.rosa, C.lilas, C.menta, C.creme, C.ciano], estampa: ['bolinhas', 'lisa', 'sol', 'bolinhas'], calca: ['saia_longa', 'saia'], pants: [C.marrom, C.marinho, C.bege],
+      tenis: ['sapatilha', 'sapatilha', 'sandalia', 'chinelo'], hair: ['coque', 'coque', 'chanel', 'cacheado', 'pixie'], hat: [null, null, 'lenco'], acess: { perolas: .5, brinco: .6 } },
+    cara: { roupa: ['botao', 'regata', 'camiseta'], shirt: [C.branco, C.creme, C.azul, C.menta], calca: ['reta', 'bermuda'], pants: [C.caqui, C.marrom, C.bege],
+      tenis: ['chinelo', 'sapato', 'chinelo'], hair: ['careca', 'curto', 'topete'], hat: [null, 'chapeu_palha'], acess: { relogio: .5 }, barba: [.5, ['bigode']] },
+  },
+  patricinha: {
+    mina: { roupa: ['cropped', 'blusa', 'vestido', 'blusa'], shirt: [C.rosa, C.branco, C.lilas, C.creme, C.preto], calca: ['saia', 'reta', 'short_jeans', 'larga'], pants: [C.branco, C.jeansC, C.bege, C.preto],
+      tenis: ['salto', 'tenis_branco', 'sapatilha', 'salto'], hair: ['longo', 'franja', 'ondulado', 'rabo'], hat: [null, null, 'tiara'], acess: { oculos: .5, brinco: .8, perolas: .25 } },
+    cara: { roupa: ['botao', 'florida', 'camiseta'], shirt: [C.branco, C.rosa, C.ciano, C.creme], calca: ['reta', 'bermuda'], pants: [C.bege, C.branco, C.jeansC],
+      tenis: ['tenis_branco', 'sapato'], hair: ['topete', 'curto', 'franja'], hat: [null, null], acess: { relogio: .7, oculos: .4 } },
+  },
+  taxista: {
+    cara: { roupa: ['botao', 'camiseta', 'regata'], shirt: [C.branco, C.creme, C.azul, C.amarelo], calca: ['reta', 'larga'], pants: [C.marinho, C.caqui, C.marrom],
+      tenis: ['sapato', 'tenis_preto', 'chinelo'], hair: ['curto', 'careca', 'topete'], hat: [null, 'bone', 'chapeu_palha'], acess: { relogio: .5 }, barba: [.6, ['bigode', 'bigode', 'barba_curta']] },
+    mina: { roupa: ['blusa', 'botao'], shirt: [C.branco, C.amarelo, C.azul, C.rosa], calca: ['reta', 'saia'], pants: [C.marinho, C.preto],
+      tenis: ['sapatilha', 'tenis_branco'], hair: ['chanel', 'coque', 'rabo', 'pixie'], hat: [null, null], acess: { brinco: .7, oculos: .35 } },
+  },
+  entregador: {
+    cara: { roupa: ['agasalho', 'moletom', 'camiseta', 'time'], shirt: [C.vermelho, C.laranja, C.preto, C.verde, C.amarelo], calca: ['jogger', 'larga', 'bermuda', 'tactel'], pants: [C.preto, C.marinho, C.jeans],
+      tenis: ['tenis_preto', 'tenis_branco', 'slide'], hair: ['raspado', 'black', 'trancas', 'curto'], hat: ['bone_aba_reta', 'bone_tras', 'bone', null], acess: { corrente: .3 } },
+    mina: { roupa: ['agasalho', 'moletom', 'cropped', 'camiseta'], shirt: [C.vermelho, C.laranja, C.preto, C.rosa], calca: ['jogger', 'larga', 'short_jeans'], pants: [C.preto, C.jeans, C.marinho],
+      tenis: ['tenis_branco', 'tenis_preto'], hair: ['rabo', 'trancas', 'maria_chiquinha', 'cacheado_longo'], hat: [null, 'bone_tras', 'bone'], acess: { brinco: .7 } },
+  },
+  fazendeiro: {
+    cara: { roupa: ['botao', 'botao', 'camiseta'], shirt: [C.vermelho, C.creme, C.oliva, C.azul], calca: ['reta', 'larga'], pants: [C.jeans, C.caqui, C.marrom],
+      tenis: ['bota'], hair: ['curto', 'careca', 'topete'], hat: ['chapeu_palha', 'chapeu_palha', 'bone'], acess: { relogio: .4 }, barba: [.5, ['bigode', 'barba_cheia']] },
+    mina: { roupa: ['botao', 'blusa', 'vestido'], shirt: [C.vermelho, C.creme, C.amarelo, C.menta], estampa: ['lisa', 'bolinhas'], calca: ['reta', 'saia_longa'], pants: [C.jeans, C.caqui],
+      tenis: ['bota', 'sapatilha'], hair: ['trancas', 'rabo', 'longo', 'coque'], hat: ['chapeu_palha', null], acess: { brinco: .5 } },
+  },
+  influencer: {
+    cara: { roupa: ['florida', 'agasalho', 'camiseta', 'moletom'], shirt: [C.rosa, C.ciano, C.amarelo, C.preto, C.roxo], calca: ['cargo', 'larga', 'short_jeans'], pants: [C.preto, C.bege, C.jeansC],
+      tenis: ['tenis_branco', 'slide', 'tenis_preto'], hair: ['topete', 'black', 'trancas', 'franja'], hat: [null, 'bone_aba_reta', 'bandana', 'bone_tras'], acess: { oculos: .5, corrente: .4, brinco: .4 } },
+    mina: { roupa: ['cropped', 'blusa', 'vestido', 'moletom'], shirt: [C.rosa, C.lilas, C.ciano, C.branco, C.preto], calca: ['saia', 'short_jeans', 'cargo', 'larga'], pants: [C.preto, C.jeansC, C.branco],
+      tenis: ['tenis_branco', 'salto', 'slide'], hair: ['longo', 'franja', 'ondulado', 'maria_chiquinha', 'cacheado_longo'], hat: [null, 'tiara', 'bone_tras'], acess: { oculos: .5, brinco: .8 } },
+  },
+  pastor: {
+    cara: { roupa: ['botao'], shirt: [C.branco, C.branco, C.azul, C.creme], calca: ['reta'], pants: [C.marinho, C.preto, C.cinza],
+      tenis: ['sapato'], hair: ['curto', 'raspado', 'topete'], hat: [null], acess: { relogio: .6 }, barba: [.25, ['bigode', 'barba_curta']] },
+    mina: { roupa: ['blusa', 'vestido', 'blusa'], shirt: [C.branco, C.lilas, C.rosa, C.creme, C.azul], estampa: ['lisa', 'lisa', 'bolinhas'], calca: ['saia_longa'], pants: [C.marinho, C.preto, C.vinho, C.marrom],
+      tenis: ['sapatilha', 'salto'], hair: ['coque', 'longo', 'ondulado', 'cacheado_longo'], hat: [null], acess: { perolas: .45, brinco: .7 } },
+  },
+  torcedor: {
+    cara: { roupa: ['time', 'time', 'regata'], team: true, calca: ['bermuda', 'tactel', 'jogger'], pants: [C.preto, C.branco, C.jeans],
+      tenis: ['chinelo', 'slide', 'tenis_branco'], hair: ['raspado', 'curto', 'black', 'cacheado'], hat: [null, 'bone', 'bandana', 'bone_aba_reta'], acess: { corrente: .35 }, barba: [.35, ['cavanhaque', 'barba_curta']] },
+    mina: { roupa: ['time', 'time', 'cropped'], team: true, calca: ['short_jeans', 'bermuda', 'jogger'], pants: [C.jeansC, C.preto, C.branco],
+      tenis: ['tenis_branco', 'chinelo', 'slide'], hair: ['rabo', 'longo', 'trancas', 'cacheado_longo'], hat: [null, 'bandana'], acess: { brinco: .6 } },
+  },
+};
+
 export const ARCHETYPE_BY_ID = Object.fromEntries(ARCHETYPES.map(a => [a.id, a]));
 
 const pickArr = (rng, arr) => arr[Math.floor(rng() * arr.length)];
@@ -94,7 +164,8 @@ export function rollCustomerLook(rng, arch) {
   const L = arch.look;
   const body = rng() < (L.body.cara ?? .5) ? 'cara' : 'mina';
   const names = arch.names[body] && arch.names[body].length ? arch.names[body] : arch.names.cara || arch.names.mina;
-  let hair = pickArr(rng, L.hair);
+  const ST = STYLES[arch.id]?.[body];
+  let hair = pickArr(rng, ST?.hair || L.hair);
   if (hair === 'careca' && body === 'mina') hair = 'curto';
   const look = {
     name: pickArr(rng, names),
@@ -103,10 +174,20 @@ export function rollCustomerLook(rng, arch) {
     hair,
     hairColor: pickArr(rng, L.hairColor),
     outfit: pickArr(rng, L.outfit),
-    hat: pickArr(rng, L.hat) ?? null,
+    hat: pickArr(rng, ST?.hat || L.hat) ?? null,
   };
   // tipo de corpo sai do próprio cliente (sem gastar sorteio)
   let hsh = 7; for (const c of look.name + look.skin + look.hair + look.outfit) hsh = (hsh * 31 + c.charCodeAt(0)) >>> 0;
   look.build = ['magro', 'medio', 'medio', 'gordinho', 'forte'][hsh % 5];
+  if (ST) { // roupa do estilo do tipo de cliente (sorteio próprio)
+    const R = makeRng(hsh ^ 0x9e3779b9), pk = (a) => a[Math.floor(R() * a.length)];
+    look.roupa = pk(ST.roupa);
+    if (ST.team) { const [a, b] = pk(TEAMS); look.shirt = a; look.printColor = b; } else look.shirt = pk(ST.shirt);
+    look.estampa = ST.estampa ? pk(ST.estampa) : 'lisa';
+    look.calca = pk(ST.calca); look.pants = pk(ST.pants); look.tenis = pk(ST.tenis);
+    look.hatColor = pk([C.amarelo, C.verde, C.azul, C.vermelho, C.branco, C.preto, C.rosa]);
+    look.acess = Object.entries(ST.acess || {}).filter(([, p]) => R() < p).map(([id]) => id);
+    look.barba = body === 'cara' && ST.barba && R() < ST.barba[0] ? pk(ST.barba[1]) : null;
+  }
   return look;
 }
