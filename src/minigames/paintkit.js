@@ -513,7 +513,10 @@ export function createStage(opts) {
     const hintAfter = o.hint === false ? Infinity : o.hint === 'now' ? 0 : (o.hintAfter ?? 6);
     let t = 0;
     const hl = { list, pulse: false, hover: null }; hls.add(hl);
-    const off = setInput({ down(p) { const h = S.hitAny(list, p); if (h) { S.squash(h); S.sfx('clique'); done(h); } } });
+    let slipped = false; // obstáculo: com dificuldade, a peça às vezes escorrega da mão (uma vez por pegada)
+    const off = setInput({ down(p) { const h = S.hitAny(list, p); if (!h) return;
+      if (!slipped && o.slip !== false && Math.random() < (S.difficulty - 1) * 0.08) { slipped = true; S.wobble(h); S.sfx('erro'); S.pop('Escorregou da mão! Pega de novo', 'bad', 1200); S.penal(0.01); return; }
+      S.squash(h); S.sfx('clique'); done(h); } });
     const offT = S.tick((dt) => { t += dt; hl.pulse = t > hintAfter; hl.hover = S.ptr && S.ptr.in ? S.hitAny(list, S.ptr) : null; });
     return () => { off(); offT(); hls.delete(hl); };
   });
@@ -525,10 +528,25 @@ export function createStage(opts) {
     const comp = !!S.upgrades.compressor && o.gun !== false;
     const mult = comp ? 1.8 : 1, rate = (o.rate || 0.75) * (comp ? 2.6 : 1);
     let prog = 0, wrong = 0, warned = false, prevA = null, lastClick = 0, air = false, toolA = o.toolAngle ?? -0.6, vib = 0;
+    // obstáculo: parafuso enferrujado na hora de SOLTAR (mais comum em carro difícil). Precisa de desengripante; se forçar, espanha.
+    let rusty = dir < 0 && o.rusty !== false && Math.random() < Math.min(0.6, (S.difficulty - 1) * 0.15), force = 0, sprayBtn = null, offRust = null, stripped = false;
+    if (rusty) {
+      S.pop('Ih, tá enferrujado! Passa desengripante antes', 'info', 2000);
+      sprayBtn = S.button('Passar desengripante');
+      sprayBtn.onclick = () => { if (!rusty) return; const c = S.center(obj); S.emit('drop', c.x, c.y - 10, 14, { speed: 140, life: 0.6, color: '#c9b46a' }); S.sfx('ar'); sprayBtn.disabled = true;
+        setTimeout(() => { rusty = false; sprayBtn?.remove(); sprayBtn = null; S.good('Soltou a ferrugem!', 'clique'); }, 600); };
+      offRust = S.overlay((g) => { if (!rusty) return; const c = S.center(obj), r = S.rOf(obj); g.fillStyle = 'rgba(150,70,30,.85)';
+        for (let k = 0; k < 14; k++) { const a = k * 2.4, rr = r * (0.5 + (k % 3) * 0.2); g.fillRect(Math.round(c.x + Math.cos(a) * rr) - 3, Math.round(c.y + Math.sin(a) * rr) - 3, 6, 6); } });
+    }
     const R = Math.max(58, S.rOf(obj) * 1.7);
     S.showHold(o.label || (comp ? 'Segura (parafusadeira)' : dir < 0 ? 'Segura pra soltar' : 'Segura pra apertar'));
     const add = (x) => {
       if (prog >= turns) return;
+      if (rusty) { // forçando parafuso enferrujado
+        force += x; vib = 0.15;
+        if (force > 0.45 && !stripped) { stripped = true; rusty = false; sprayBtn?.remove(); sprayBtn = null; S.oops('Espanou! Forçou sem desengripante', 0.08, 'Espanou um parafuso enferrujado', obj); }
+        return;
+      }
       prog += x; toolA += x * TAU * dir * (comp ? 0 : 1); vib = 0.15;
       onProgress && onProgress(Math.min(1, prog / turns), x);
       if (prog - lastClick > 0.22) { lastClick = prog; if (!comp) { S.sfx('catraca'); if (Math.random() < 0.3) { const c = S.center(obj); S.boom(Math.random() < 0.5 ? 'TREC!' : 'CREC!', c.x + R * 0.9, c.y - R * 0.8, { size: 20, life: 0.6 }); } } }
@@ -576,7 +594,7 @@ export function createStage(opts) {
       const ly = c.y - R - 22 < 24 ? R + 24 : -R - 22;
       label(g, dir < 0 ? '↺ ESQUERDA' : '↻ DIREITA', 0, ly, { size: 16, color: dir < 0 ? '#ffdf00' : '#8fd3c1' });
     });
-    return () => { S.hideHold(); off(); offT(); offO(); };
+    return () => { S.hideHold(); off(); offT(); offO(); sprayBtn?.remove(); offRust && offRust(); };
   });
 
   // torque/tensão: segura pra subir o ponteiro e solta na faixa verde.
@@ -671,7 +689,7 @@ export function createStage(opts) {
   // ---- fim ----
   S.finish = () => new Promise((res) => {
     S.finished = true; S.hideHold(); S.input = null; quit.style.display = 'none'; S.say('');
-    const over = Math.max(0, S.time - par);
+    const over = Math.max(0, S.time - par * (1 - (S.difficulty - 1) * 0.08)); // carro difícil: tempo esperado menor
     const tp = Math.min(0.12, (over / 60) * 0.08);
     if (over > 8) S.remarks.push(`Demorou uns ${Math.round(over)} s a mais que o normal`);
     const q = clamp(S.q - tp, 0.05, 1);

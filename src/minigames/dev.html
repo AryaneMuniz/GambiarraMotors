@@ -28,6 +28,13 @@ for (const id of ['oil', 'spark', 'battery', 'tire', 'belt', 'head', 'lamp', 'ai
     const S = createStage({ container: mg, gfx: o.gfx, emitSfx: o.emitSfx, upgrades: o.upgrades, difficulty: o.difficulty, title: 'Torque', steps: ['Aperta no torque'], par: 30 });
     S.step(0, 'Segura e solta no verde'); const r = await S.torque({ title: 'Torque', at: { x: 640, y: 470 } }); S.destroy?.(); return r; });
   $('btns').append(t); }
+// parafuso pra soltar (testa ferrugem/espanar): use dificuldade 5 pra quase sempre vir enferrujado
+{ const t = document.createElement('button'); t.textContent = 'parafuso'; t.id = 'b-bolt';
+  t.onclick = () => run('parafuso', async () => { const { createStage } = await import('./paintkit.js'); const o = opts();
+    const S = createStage({ container: mg, gfx: o.gfx, emitSfx: o.emitSfx, upgrades: o.upgrades, difficulty: o.difficulty, title: 'Parafuso', steps: ['Solta'], par: 30 });
+    const b = S.add({ x: 640, y: 420, hr: 34, draw(g) { g.fillStyle = '#9aa1a3'; g.beginPath(); g.arc(0, 0, 34, 0, 7); g.fill(); g.fillStyle = '#6c7477'; g.fillRect(-14, -14, 28, 28); } });
+    S.step(0, 'Solta o parafuso'); const r = await S.turn({ obj: b, dir: -1, turns: 1, onProgress: (f, d) => { b.rot -= d * 6.283; } }); return { ok: r, q: S.q }; });
+  $('btns').append(t); }
 const x = document.createElement('button'); x.textContent = 'raio-X'; x.className = 'x'; x.id = 'b-xray';
 x.onclick = () => run('raio-X', () => runDiagnosis({ ...opts(), faults: $('faults').value.split(',').map((s) => s.trim()).filter(Boolean) }));
 $('btns').append(x);
