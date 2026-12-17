@@ -2,7 +2,7 @@
 import { bus } from './core/bus.js';
 import { createGame } from './logic/game.js';
 import { FAULTS } from './data/faults.js';
-import { createGarage } from './scene/garage.js';
+import { createGarage } from './scene/ambiente.js';
 import * as MG from './minigames/index.js';
 const { runMinigame } = MG;
 import { createUI } from './ui/ui.js';
@@ -119,7 +119,12 @@ async function playJob(job) {
     mg.style.display = 'block';
     const r = await runMinigame(faultId, { container: mg, car: job.car, upgrades: game.state.upgrades, gfx: game.state.settings.gfx, emitSfx: (name) => bus.emit('sfx', { name }) });
     mg.style.display = 'none'; mg.replaceChildren();
-    game.completeRepair(job, faultId, r.cancelled ? 0 : r.quality);
+    if (r.cancelled) {
+      if (station(faultId) === 'capo') await garage.closeHood();
+      await say(job, 'Largou no meio?! Vou levar pra outra oficina, viu.', null, 'bravo');
+      return leave();
+    }
+    game.completeRepair(job, faultId, r.quality);
     if (station(faultId) === 'capo') await garage.closeHood();
   }
   garage.setCarState({ smoke: null, shaking: false });

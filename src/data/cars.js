@@ -2,6 +2,12 @@
 // weight: frequência relativa; minRep: reputação mínima; needs: upgrade exigido para aparecer;
 // diff: bônus de dificuldade (carro grande/chique = serviço mais caro).
 export const CARS = [
+  { model: 'besouro', name: 'Besouro', weight: 9, minRep: 0, diff: 0,
+    nicknames: ['o besourinho', 'a Joaninha', 'o Bicho', 'o véio de guerra', 'a Tartaruga'] },
+  { model: 'perua', name: 'Perua', weight: 7, minRep: 0, diff: 0,
+    nicknames: ['a perua do Tio', 'a Lotação', 'o Pão de Forma', 'a Kombosa', 'a Saia e Blusa'] },
+  { model: 'quadradinho', name: 'Quadradinho', weight: 9, minRep: 0, diff: 0,
+    nicknames: ['o quadradinho', 'o Caixote', 'o Tijolinho', 'o Bolinha (não é bolinha)', 'o Guerreiro'] },
   { model: 'sedan', name: 'Sedã', weight: 10, minRep: 0, diff: 0,
     nicknames: ['a possante', 'o sedanzão', 'a Belinha', 'minha nave', 'o Tubarão', 'a véia de guerra'] },
   { model: 'hatchback-sports', name: 'Hatch esportivo', weight: 7, minRep: 0, diff: 0,

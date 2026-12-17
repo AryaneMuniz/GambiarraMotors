@@ -2,6 +2,7 @@
 // Enquadramento: câmera parada na frente (ref "garagem com o carro de frente"),
 // traço pintado quente de fim de tarde (ref "morro ilustrado"). Original.
 import { makeRng } from '../core/rng.js';
+import { renderFullBody } from '../ui/portrait.js';
 
 const W = 1280, H = 720;
 const VP = { x: 640, y: 330 };
@@ -595,6 +596,39 @@ function drawClassic(ctx, rng, color, kind, plate) {
   plateAt(ctx, cx, base - 47, plate);
 }
 
+// modelo do jogo (src/data/cars.js) -> formato desenhado
+const KIND_BY_MODEL = { besouro: 'besouro', perua: 'perua', quadradinho: 'quadradinho', sedan: 'sedan', 'hatchback-sports': 'hatch', taxi: 'sedan', van: 'van', delivery: 'van', suv: 'suv', 'suv-luxury': 'suv', truck: 'pickup', police: 'sedan', ambulance: 'van', 'garbage-truck': 'van', firetruck: 'van' };
+// câmera: centro (cena) e zoom por estação
+const STATIONS = { porta: [640, 360, 1], carro: [700, 470, 1.15], capo: [640, 545, 1.9], roda: [535, 630, 2.2], bancada: [410, 330, 1.9], balcao: [870, 300, 1.7], radio: [375, 360, 2.6] };
+const HOTSPOTS = [ ['radio', 346, 340, 402, 380], ['bancada', 336, 240, 478, 520], ['balcao', 820, 250, 950, 520], ['porta', 480, 250, 800, 470] ];
+
+// cofre do motor (coordenadas do desenho do carro), h = 0..1 abertura do capô
+function drawEngineBay(ctx, color, h) {
+  ctx.save();
+  // vão do motor
+  ctx.beginPath(); ctx.roundRect(140, 206, 220, 92, 14); ctx.fillStyle = '#2a1f1a'; ctx.fill(); ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.stroke();
+  // bloco + tampa de válvulas vermelha
+  ctx.beginPath(); ctx.roundRect(185, 222, 130, 60, 8); let g = ctx.createLinearGradient(185, 0, 315, 0); g.addColorStop(0, '#5f6668'); g.addColorStop(0.6, '#a9b0b2'); g.addColorStop(1, '#6a7173'); ctx.fillStyle = g; ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.roundRect(195, 214, 110, 22, 8); g = ctx.createLinearGradient(0, 214, 0, 236); g.addColorStop(0, '#e0554a'); g.addColorStop(1, '#8e2a22'); ctx.fillStyle = g; ctx.fill(); ctx.stroke();
+  // tampa do óleo amarela, velas com cabos
+  ctx.fillStyle = '#f1c43c'; ctx.beginPath(); ctx.arc(286, 225, 6, 0, 7); ctx.fill(); ctx.stroke();
+  for (let i = 0; i < 4; i++) { ctx.strokeStyle = '#1b1411'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(208 + i * 20, 236); ctx.quadraticCurveTo(205 + i * 20, 250, 196 + i * 6, 262); ctx.stroke(); }
+  // bateria
+  ctx.lineWidth = 2; ctx.strokeStyle = C.ink; ctx.beginPath(); ctx.roundRect(322, 228, 32, 30, 4); ctx.fillStyle = '#2d2a28'; ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#c7453b'; ctx.fillRect(326, 223, 8, 6); ctx.fillStyle = '#1b1411'; ctx.fillRect(342, 223, 8, 6);
+  // polias e correia
+  ctx.strokeStyle = '#1b1411'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(160, 238); ctx.lineTo(172, 278); ctx.moveTo(176, 234); ctx.lineTo(184, 280); ctx.stroke();
+  for (const [x, y, r] of [[168, 236, 9], [178, 280, 12]]) { ctx.fillStyle = '#9aa1a3'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; ctx.stroke(); }
+  // reservatório de água
+  ctx.beginPath(); ctx.roundRect(150, 252, 22, 34, 5); ctx.fillStyle = 'rgba(240,235,220,.85)'; ctx.fill(); ctx.stroke(); ctx.fillStyle = '#7fc3d8'; ctx.fillRect(152, 268, 18, 16);
+  // capô levantado (vista de baixo, cobrindo o para-brisa)
+  const lift = 120 * h;
+  ctx.beginPath(); ctx.moveTo(128, 210); ctx.lineTo(372, 210); ctx.lineTo(356, 210 - lift); ctx.lineTo(144, 210 - lift); ctx.closePath();
+  g = ctx.createLinearGradient(0, 210 - lift, 0, 210); g.addColorStop(0, shade(color, -0.1)); g.addColorStop(1, shade(color, -0.45)); ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = C.ink; ctx.lineWidth = 2.2; ctx.stroke();
+  if (h > 0.3) { ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 2; ctx.strokeRect(170, 210 - lift * 0.85, 160, lift * 0.65); line(ctx, 330, 210, 318, 210 - lift * 0.9, 3, '#d6dcde', 1); }
+  ctx.restore();
+}
+
 // ---------- API ----------
 export function createAmbiente(canvas, { gfx = 'high' } = {}) {
   const ctx = canvas.getContext('2d');
@@ -602,7 +636,11 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
   const carCv = document.createElement('canvas'); carCv.width = 500; carCv.height = 360;
   let upgrades = {};
   let car = null; // { t, from, to, dur, state:'in'|'parked'|'out', resolve }
-  let time = 0;
+  let time = 0, dtLast = 1 / 60, currentStation = 'porta';
+  const cam = { x: 640, y: 360, z: 1 }; let camAnim = null;
+  let hood = 0, hoodTarget = 0, hoodResolve = null;
+  let customer = null; // { img, look }
+  let pickCb = null; let view = { k: 1, ox: 0, oy: 0 };
   const motes = Array.from({ length: gfx === 'low' ? 25 : 70 }, (_, i) => ({ x: Math.random(), y: Math.random(), s: Math.random() }));
 
   function buildBg() {
@@ -621,7 +659,7 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
   }
   function buildCar(c) {
     const k = carCv.getContext('2d'); k.clearRect(0, 0, carCv.width, carCv.height);
-    drawCarFront(k, makeRng(11), c.color || '#5aa0c8', c.kind, c.plate);
+    drawCarFront(k, makeRng(11), c.color || '#5aa0c8', c.kind || KIND_BY_MODEL[c.model] || 'sedan', c.plate);
   }
 
   function lampSwing(x, y, len, phase) {
@@ -639,7 +677,18 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
 
   function render() {
     const k = Math.max(canvas.width / W, canvas.height / H);
-    ctx.setTransform(k, 0, 0, k, (canvas.width - W * k) / 2, (canvas.height - H * k) * 0.85);
+    if (camAnim) {
+      camAnim.t = Math.min(1, camAnim.t + dtLast / camAnim.dur); const e = camAnim.t < .5 ? 2 * camAnim.t ** 2 : 1 - (-2 * camAnim.t + 2) ** 2 / 2;
+      cam.x = camAnim.a[0] + (camAnim.b[0] - camAnim.a[0]) * e; cam.y = camAnim.a[1] + (camAnim.b[1] - camAnim.a[1]) * e; cam.z = camAnim.a[2] + (camAnim.b[2] - camAnim.a[2]) * e;
+      if (camAnim.t >= 1) { const r = camAnim.resolve; camAnim = null; r(); }
+    }
+    const kz = k * cam.z;
+    let ox = canvas.width / 2 - cam.x * kz, oy = canvas.height / 2 - cam.y * kz;
+    // não deixar ver fora do desenho
+    ox = Math.min(0, Math.max(canvas.width - W * kz, ox)); oy = Math.min(0, Math.max(canvas.height - H * kz, oy));
+    if (cam.z === 1 && !camAnim) oy = (canvas.height - H * k) * 0.85;
+    view = { k: kz, ox, oy };
+    ctx.setTransform(kz, 0, 0, kz, ox, oy);
     ctx.drawImage(bg, 0, 0);
     // pipa lá fora balançando
     const kx = 700 + Math.sin(time * 0.7) * 14, ky = 275 + Math.sin(time * 1.1) * 6;
@@ -659,7 +708,7 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
     // carro
     if (car) {
       let p = 1;
-      if (car.state !== 'parked') { car.t += 1 / 60; p = Math.min(1, car.t / car.dur); }
+      if (car.state !== 'parked') { car.t += dtLast; p = Math.min(1, car.t / car.dur); }
       const e = car.state === 'out' ? p * p : 1 - (1 - p) ** 3;
       const k = car.state === 'out' ? 1 - e : e;
       const s = 0.26 + 0.62 * k, y = 505 + (672 - 505) * k;
@@ -667,8 +716,16 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
       const squash = car.state === 'in' && p > 0.9 ? 1 + Math.sin((p - 0.9) * 31) * 0.04 : 1;
       const dw = carCv.width * s, dh = carCv.height * s / squash;
       ctx.drawImage(carCv, 640 - dw / 2, y - dh + bounce, dw, dh);
+      if (hood > 0.001) { ctx.save(); ctx.translate(640 - dw / 2, y - dh + bounce); ctx.scale(s, s / squash); drawEngineBay(ctx, car.color, hood); ctx.restore(); }
+      car.box = [640 - dw / 2, y - dh, 640 + dw / 2, y];
       if (car.smoke) smoke(640, y - dh * 0.5, s, car.smoke);
       if (p >= 1 && car.state !== 'parked') { const r = car.resolve; if (car.state === 'out') car = null; else car.state = 'parked'; r && r(); }
+    }
+    // cliente do lado do carro, respirando
+    if (customer?.img?.complete && customer.img.naturalWidth) {
+      const hgt = 300, wdt = hgt * customer.img.naturalWidth / customer.img.naturalHeight, br = 1 + Math.sin(time * 2.2) * 0.008;
+      contact(ctx, 905, 690, 70, 12, 0.45);
+      ctx.drawImage(customer.img, 905 - wdt / 2, 694 - hgt * br, wdt, hgt * br);
     }
     // luminárias penduradas
     lampSwing(470, 0, 120, 0); lampSwing(810, 0, 105, 1.7);
@@ -686,14 +743,47 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
     for (let i = puffs.length - 1; i >= 0; i--) if (puffs[i].a <= 0) puffs.splice(i, 1);
   }
 
+  function tickHood(dt) {
+    if (hood === hoodTarget) return;
+    hood += Math.sign(hoodTarget - hood) * dt / 0.6; hood = Math.max(0, Math.min(1, hood));
+    if ((hoodTarget === 1 && hood >= 1) || (hoodTarget === 0 && hood <= 0)) { hood = hoodTarget; const r = hoodResolve; hoodResolve = null; r && r(); }
+  }
+  canvas.addEventListener('pointerdown', (ev) => {
+    if (!pickCb) return;
+    const r = canvas.getBoundingClientRect(), px = (ev.clientX - r.left) * canvas.width / r.width, py = (ev.clientY - r.top) * canvas.height / r.height;
+    const x = (px - view.ox) / view.k, y = (py - view.oy) / view.k;
+    let name = null;
+    if (car?.box && x > car.box[0] && x < car.box[2] && y > car.box[1] && y < car.box[3]) name = y < car.box[1] + (car.box[3] - car.box[1]) * 0.6 ? 'capo' : 'roda';
+    else for (const [n, x0, y0, x1, y1] of HOTSPOTS) if (x > x0 && x < x1 && y > y0 && y < y1) { name = n; break; }
+    if (name) pickCb(name);
+  });
+
   buildBg();
   return {
-    update(dt) { time += dt; },
+    get station() { return currentStation; },
+    update(dt) { time += dt; dtLast = dt; tickHood(dt); },
     render,
     resize(w, h) { const r = gfx === 'low' ? 0.6 : Math.min(devicePixelRatio || 1, 1.5); canvas.width = Math.round(w * r); canvas.height = Math.round(h * r); },
     setUpgrades(u) { upgrades = { ...(u || {}) }; buildBg(); },
-    carArrive(c) { buildCar(c); return new Promise((resolve) => { car = { t: 0, dur: 2.6, state: 'in', resolve, smoke: c.smoke || null, shaking: false }; }); },
-    carLeave() { if (!car) return Promise.resolve(); return new Promise((resolve) => { car.state = 'out'; car.t = 0; car.dur = 2.2; car.resolve = resolve; }); },
+    carArrive(c) { hood = hoodTarget = 0; buildCar(c); return new Promise((resolve) => { car = { t: 0, dur: 2.6, state: 'in', resolve, smoke: c.smoke || null, shaking: false, color: c.color || '#5aa0c8' }; }); },
+    carLeave() { if (!car) return Promise.resolve(); hood = hoodTarget = 0; return new Promise((resolve) => { car.state = 'out'; car.t = 0; car.dur = 2.2; car.resolve = resolve; }); },
     setCarState(st) { if (car) { car.smoke = st?.smoke || null; car.shaking = !!st?.shaking; } },
+    goTo(name) {
+      const st = STATIONS[name] || STATIONS.porta; currentStation = STATIONS[name] ? name : 'porta';
+      return new Promise((resolve) => { camAnim = { a: [cam.x, cam.y, cam.z], b: st, t: 0, dur: 0.8, resolve }; });
+    },
+    openHood() { if (!car) return Promise.resolve(); hoodTarget = 1; return new Promise((r) => { hoodResolve = r; }); },
+    closeHood() { if (hood <= 0) return Promise.resolve(); hoodTarget = 0; return new Promise((r) => { hoodResolve = r; }); },
+    setCustomer(look) {
+      if (!look) { customer = null; return; }
+      const el = renderFullBody(look, { height: 600, animated: false, mood: 'neutro' });
+      const svg = el.tagName?.toLowerCase() === 'svg' ? el : el.querySelector('svg');
+      if (!svg.getAttribute('xmlns')) svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+      const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.outerHTML);
+      customer = { img, look };
+    },
+    onPick(cb) { pickCb = cb; return () => { if (pickCb === cb) pickCb = null; }; },
   };
 }
+
+export async function createGarage(canvas, opts = {}) { return createAmbiente(canvas, opts); }
