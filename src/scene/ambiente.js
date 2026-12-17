@@ -748,18 +748,11 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
     const gx0 = view.ox / view.k, gy0 = view.oy / view.k, gx1 = (cw - view.ox) / view.k - W, gy1 = (chh - view.oy) / view.k - BH;
     // sobras da tela (tela mais larga/alta que a cena): repete uma faixa de parede/chão com textura, espelhada, e escurece de leve.
     // nada de esticar a beirada (ficava borrado)
-    // sobras dos lados: "outro cômodo" com linhas retas (teto, parede com rodapé, chão) e uma quina separando da oficina
-    const sideRoom = (x0, w) => {
-      const top = -gy0 - 2, bot = BH + gy1 + 2;
-      ctx.fillStyle = '#3b261c'; ctx.fillRect(x0, top, w, 24 - top);            // teto
-      ctx.fillStyle = '#a97650'; ctx.fillRect(x0, 24, w, 696 - 24);             // parede
-      ctx.fillStyle = '#9b6a47'; for (let y = 60; y < 690; y += 90) ctx.fillRect(x0, y, w, 3); // marquinhas de reboco (linhas retas)
-      ctx.fillStyle = '#5f3a25'; ctx.fillRect(x0, 682, w, 14);                  // rodapé
-      ctx.fillStyle = '#8a6a55'; ctx.fillRect(x0, 696, w, bot - 696);           // chão
-      ctx.fillStyle = 'rgba(30,18,12,.35)'; ctx.fillRect(x0, top, w, bot - top); // um pouco mais escuro que a oficina
-    };
-    if (gx0 > 0) { sideRoom(-gx0 - 2, gx0 + 2); ctx.fillStyle = '#2b1a12'; ctx.fillRect(-6, -gy0 - 2, 6, BH + gy0 + gy1 + 4); } // quina
-    if (gx1 > 0) { sideRoom(W, gx1 + 2); ctx.fillStyle = '#2b1a12'; ctx.fillRect(W, -gy0 - 2, 6, BH + gy0 + gy1 + 4); }
+    // sobras dos lados: continuação da oficina — a beirada espelhada UMA vez e esticada até a borda (pixel nítido, sem borrar)
+    const SL = 36, SR = 24; // faixa fininha da beirada: só parede, teto e chão (sem pegar pneu, janela ou banquinho)
+    if (gx0 > 0) { ctx.save(); ctx.scale(-1, 1); ctx.drawImage(bg, 0, 0, SL, BH, 0, 0, gx0 + 2, BH); ctx.restore(); }
+    if (gx1 > 0) { ctx.save(); ctx.translate(2 * W, 0); ctx.scale(-1, 1); ctx.drawImage(bg, W - SR, 0, SR, BH, W - gx1 - 2, 0, gx1 + 2, BH); ctx.restore(); }
+    if (gx0 > 0 || gx1 > 0) { ctx.fillStyle = 'rgba(30,18,12,.25)'; if (gx0 > 0) ctx.fillRect(-gx0 - 2, -gy0 - 2, gx0 + 2, BH + gy0 + gy1 + 4); if (gx1 > 0) ctx.fillRect(W, -gy0 - 2, gx1 + 2, BH + gy0 + gy1 + 4); }
     if (gy0 > 0) { ctx.fillStyle = '#3b261c'; ctx.fillRect(-gx0 - 2, -gy0 - 2, W + gx0 + gx1 + 4, gy0 + 3); } // acima do teto: cor de teto lisa (sem esticar)
     if (gy1 > 0) ctx.drawImage(bg, 0, BH - 3, W, 3, -gx0 - 2, BH - 1, W + gx0 + gx1 + 4, gy1 + 2);
     ctx.drawImage(bg, 0, 0);
