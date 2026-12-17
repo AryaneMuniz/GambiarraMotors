@@ -21,5 +21,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1d1410}
 <div id="mg"></div>
 <div id="boot">Abrindo a oficina…</div>
 <script type="module" src="src/main.js"></script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});</script>
 </body>
 </html>
