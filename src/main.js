@@ -35,6 +35,14 @@ syncState();
 const loadStart = performance.now();
 const garage = await createGarage(canvas, { gfx: game.state.settings.gfx });
 ui.showLoading(0.9);
+// a câmera enquadra o carro no espaço que sobra entre o painel da OS (esquerda) e o diálogo (embaixo)
+garage.setSafeArea?.(() => {
+  const dlg = document.querySelector('.gm-dlg'), job = document.querySelector('.gm-job');
+  const bottom = dlg ? Math.max(0, innerHeight - dlg.getBoundingClientRect().top + 8) : 0;
+  const jr = job?.getBoundingClientRect();
+  const left = jr && jr.width && innerWidth > 900 ? jr.right + 8 : 0;
+  return { bottom, left, top: 70 };
+});
 addEventListener('pointerdown', () => audio.unlock(), { once: true });
 addEventListener('keydown', () => audio.unlock(), { once: true });
 

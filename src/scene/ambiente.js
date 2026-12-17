@@ -599,7 +599,7 @@ function drawClassic(ctx, rng, color, kind, plate) {
 // modelo do jogo (src/data/cars.js) -> formato desenhado
 const KIND_BY_MODEL = { besouro: 'besouro', perua: 'perua', quadradinho: 'quadradinho', sedan: 'sedan', 'hatchback-sports': 'hatch', taxi: 'sedan', van: 'van', delivery: 'van', suv: 'suv', 'suv-luxury': 'suv', truck: 'pickup', police: 'sedan', ambulance: 'van', 'garbage-truck': 'van', firetruck: 'van' };
 // câmera: centro (cena) e zoom por estação
-const STATIONS = { porta: [640, 360, 1], carro: [700, 470, 1.15], capo: [640, 545, 1.9], roda: [535, 630, 2.2], bancada: [410, 330, 1.9], balcao: [870, 300, 1.7], radio: [375, 360, 2.6] };
+const STATIONS = { porta: [640, 360, 1, [0, 120, 1280, 720]], carro: [700, 470, 1.3, [440, 380, 1000, 705]], capo: [640, 545, 2, [470, 470, 810, 640]], roda: [535, 630, 2.4, [470, 580, 600, 700]], bancada: [410, 330, 1.9], balcao: [870, 300, 1.7], radio: [375, 360, 2.6] };
 const HOTSPOTS = [ ['radio', 346, 340, 402, 380], ['bancada', 336, 240, 478, 520], ['balcao', 820, 250, 950, 520], ['porta', 480, 250, 800, 470] ];
 
 // cofre do motor (coordenadas do desenho do carro), h = 0..1 abertura do capô
@@ -637,10 +637,9 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
   let upgrades = {};
   let car = null; // { t, from, to, dur, state:'in'|'parked'|'out', resolve }
   let time = 0, dtLast = 1 / 60, currentStation = 'porta';
-  const cam = { x: 640, y: 360, z: 1 }; let camAnim = null;
-  let hood = 0, hoodTarget = 0, hoodResolve = null;
+    let hood = 0, hoodTarget = 0, hoodResolve = null;
   let customer = null; // { img, look }
-  let pickCb = null; let view = { k: 1, ox: 0, oy: 0 };
+  let pickCb = null; let view = { k: 1, ox: 0, oy: 0 }; let safeFn = null;
   const motes = Array.from({ length: gfx === 'low' ? 25 : 70 }, (_, i) => ({ x: Math.random(), y: Math.random(), s: Math.random() }));
 
   function buildBg() {
@@ -677,18 +676,25 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
 
   function render() {
     const k = Math.max(canvas.width / W, canvas.height / H);
-    if (camAnim) {
-      camAnim.t = Math.min(1, camAnim.t + dtLast / camAnim.dur); const e = camAnim.t < .5 ? 2 * camAnim.t ** 2 : 1 - (-2 * camAnim.t + 2) ** 2 / 2;
-      cam.x = camAnim.a[0] + (camAnim.b[0] - camAnim.a[0]) * e; cam.y = camAnim.a[1] + (camAnim.b[1] - camAnim.a[1]) * e; cam.z = camAnim.a[2] + (camAnim.b[2] - camAnim.a[2]) * e;
-      if (camAnim.t >= 1) { const r = camAnim.resolve; camAnim = null; r(); }
-    }
-    const kz = k * cam.z;
-    let ox = canvas.width / 2 - cam.x * kz, oy = canvas.height / 2 - cam.y * kz;
-    // não deixar ver fora do desenho
-    ox = Math.min(0, Math.max(canvas.width - W * kz, ox)); oy = Math.min(0, Math.max(canvas.height - H * kz, oy));
-    if (cam.z === 1 && !camAnim) oy = (canvas.height - H * k) * 0.85;
-    view = { k: kz, ox, oy };
-    ctx.setTransform(kz, 0, 0, kz, ox, oy);
+    // câmera: enquadra a estação dentro da área livre (sem diálogo/painel por cima) e suaviza
+    const cw = canvas.width, chh = canvas.height, px = cw / (canvas.clientWidth || cw);
+    const sa = safeFn ? safeFn() : null;
+    const sl = (sa?.left || 0) * px, sb = (sa?.bottom || 0) * px, st = (sa?.top || 0) * px;
+    const aw = Math.max(50, cw - sl), ah = Math.max(50, chh - sb - st);
+    const tg = STATIONS[currentStation] || STATIONS.porta;
+    let z = tg[2];
+    const box = tg[3];
+    if (box) z = Math.max(1, Math.min(z, aw / ((box[2] - box[0]) * k), ah / ((box[3] - box[1]) * k)));
+    const tx = box ? (box[0] + box[2]) / 2 : tg[0], ty = box ? (box[1] + box[3]) / 2 : tg[1];
+    const kz = k * z;
+    let ox = sl + aw / 2 - tx * kz, oy = st + ah / 2 - ty * kz;
+    ox = Math.min(0, Math.max(cw - W * kz, ox));
+    oy = Math.min(0, Math.max(chh - sb - H * kz, oy));
+    if (!view.init) view = { k: kz, ox, oy, init: true };
+    const f = Math.min(1, dtLast * 5);
+    view.k += (kz - view.k) * f; view.ox += (ox - view.ox) * f; view.oy += (oy - view.oy) * f;
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#6e5040'; ctx.fillRect(0, 0, cw, chh);
+    ctx.setTransform(view.k, 0, 0, view.k, view.ox, view.oy);
     ctx.drawImage(bg, 0, 0);
     // pipa lá fora balançando
     const kx = 700 + Math.sin(time * 0.7) * 14, ky = 275 + Math.sin(time * 1.1) * 6;
@@ -769,9 +775,10 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
     carLeave() { if (!car) return Promise.resolve(); hood = hoodTarget = 0; return new Promise((resolve) => { car.state = 'out'; car.t = 0; car.dur = 2.2; car.resolve = resolve; }); },
     setCarState(st) { if (car) { car.smoke = st?.smoke || null; car.shaking = !!st?.shaking; } },
     goTo(name) {
-      const st = STATIONS[name] || STATIONS.porta; currentStation = STATIONS[name] ? name : 'porta';
-      return new Promise((resolve) => { camAnim = { a: [cam.x, cam.y, cam.z], b: st, t: 0, dur: 0.8, resolve }; });
+      currentStation = STATIONS[name] ? name : 'porta';
+      return new Promise((resolve) => setTimeout(resolve, 700));
     },
+    setSafeArea(fn) { safeFn = typeof fn === 'function' ? fn : null; },
     openHood() { if (!car) return Promise.resolve(); hoodTarget = 1; return new Promise((r) => { hoodResolve = r; }); },
     closeHood() { if (hood <= 0) return Promise.resolve(); hoodTarget = 0; return new Promise((r) => { hoodResolve = r; }); },
     setCustomer(look) {

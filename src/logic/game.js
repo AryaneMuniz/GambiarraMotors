@@ -195,6 +195,9 @@ export function createGame(saved, opts = {}) {
     },
 
     startDay() {
+      // recarregou a página no meio do expediente: continua o mesmo dia
+      if (state.dayOpen) { changed(); return; }
+      state.dayOpen = true;
       state.day++;
       state.jobsToday = 0; state.dayIncome = 0; state.dayParts = 0;
       state.clientsToday = clientsForToday();
@@ -321,6 +324,7 @@ export function createGame(saved, opts = {}) {
     },
 
     endDay() {
+      state.dayOpen = false;
       const d = Math.max(1, state.day);
       const expenses = [
         { label: 'Aluguel', value: BALANCE.rent + BALANCE.rentStep * Math.floor((d - 1) / BALANCE.rentEvery) },
