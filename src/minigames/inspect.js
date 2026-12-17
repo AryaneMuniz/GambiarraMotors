@@ -217,3 +217,6 @@ export async function runInspect(opts = {}) {
     S.dispose();
   }
 }
+
+// o passo do óleo novo (troca de óleo) usa o mesmo desenho do motor visto de cima
+export { scene as inspectScene, GW as INSPECT_GW };

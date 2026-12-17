@@ -2,9 +2,10 @@
 import { W, H, TAU, shade, rr, hgrad, vgrad, ink, slab, metal, hexNut, backdrop, grime, warmLight, hose, label, brushIn, fillShaded, rect, contact, eIn, eOut, clamp, lerp } from './paintkit.js';
 import { drawEngineBay, chromeBar, roundLamp } from '../scene/ambiente.js';
 import { text } from '../scene/oficina-pixel.js';
+import { inspectScene, INSPECT_GW } from './inspect.js';
 
 const OIL = '#2a1806', NEW_OIL = '#d29a2a';
-const PLUG = { x: 760, y: 336 }, MOUNT = { x: 380, y: 262 }, CAP = { x: 734, y: 355 };
+const PLUG = { x: 760, y: 336 }, MOUNT = { x: 380, y: 262 }, CAP = { x: 742, y: 382 }; // CAP = tampa amarela do desenho da inspeção
 
 // ---------- pixel art nativa (grade 320x180; 1 pixel = 4 pontos da cena) ----------
 const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
@@ -54,35 +55,9 @@ function underside(S, color) { // por baixo do carro: assoalho, motor, cárter, 
     P.box(84, 59, 106, 65, '#5f6668');
   });
 }
-function engineTop(S, color) { // por cima: carro de frente com o CAPÔ ABERTO (capô levantado, para-brisa atrás, para-lamas, rodas, faróis)
-  return S.pixBg((P) => {
-    const WALL = ['#a8744c', '#b88458', '#c98f66', '#d29a66'];
-    for (let y = 0; y < 180; y++) for (let x = 0; x < 320; x++) P.set(x, y, y < 128 ? dither(WALL, 1 - y / 128 * 0.7, x, y) : (x * 5 + y * 3) % 13 === 0 ? '#97705a' : '#a5806a'); // oficina
-    const c = color, hi = shade(c, 0.18), lo = shade(c, -0.25);
-    // capô aberto lá em cima (painel em perspectiva) e a varetinha segurando
-    P.poly([[70, 4], [250, 4], [238, 34], [82, 34]], (x, y) => (y < 8 ? hi : x < 90 ? hi : x > 230 ? lo : c));
-    P.poly([[86, 30], [234, 30], [230, 34], [90, 34]], lo); P.line(232, 32, 214, 78, '#c9cfd1', 1);
-    // para-brisa (vidro escuro com reflexo) logo atrás do motor
-    P.poly([[78, 36], [242, 36], [256, 62], [64, 62]], '#2b2f38'); P.line(100, 58, 120, 40, '#55606e', 2); P.line(140, 58, 152, 46, '#55606e', 1);
-    // carroceria / para-lamas em volta do cofre
-    P.poly([[44, 62], [276, 62], [286, 150], [34, 150]], (x, y) => (x < 56 ? hi : x > 266 ? lo : c));
-    P.rect(70, 70, 250, 146, '#2b2826');                                                             // cofre aberto (escuro)
-    // rodas aparecendo embaixo dos para-lamas
-    for (const cx of [58, 262]) { P.ellipse(cx, 160, 22, 16, '#1d1714'); P.ellipse(cx, 160, 11, 8, '#9aa0a6'); }
-    // motor: tampa de válvulas, bocal do óleo, bateria, radiador, reservatório, mangueiras
-    P.box(120, 78, 230, 114, '#8d9496'); for (let x = 126; x < 228; x += 10) P.rect(x, 82, x + 4, 84, '#6c7477');
-    P.box(176, 82, 192, 98, '#2b2826'); P.rect(178, 84, 190, 96, '#3a3634');
-    P.box(78, 80, 112, 112, '#3a3634'); P.rect(80, 82, 110, 86, '#c7453b'); P.rect(84, 78, 88, 80, '#c7453b'); P.rect(102, 78, 106, 80, '#2b2b2b');
-    P.box(80, 118, 240, 140, '#4a4e52'); for (let x = 84; x < 238; x += 3) P.rect(x, 120, x, 138, '#3a3e42');
-    P.box(236, 80, 248, 106, '#e8e0cf'); P.rect(238, 94, 246, 104, '#7fc3d8');
-    P.line(112, 100, 150, 116, '#1d1410', 2); P.line(230, 98, 238, 112, '#1d1410', 2);
-    // frente: faróis, grade, para-choque
-    for (const cx of [62, 258]) { P.ellipse(cx, 140, 10, 8, '#f4efe6'); P.ellipse(cx, 140, 6, 5, '#fff6c8'); }
-    P.rect(76, 144, 244, 150, '#1d1714'); for (let x = 78; x < 244; x += 4) P.rect(x, 145, x + 1, 149, '#3a3634'); // grade
-    P.box(30, 150, 290, 157, '#c9cfd1'); P.rect(30, 150, 290, 150, '#eef2f3');                              // para-choque
-    // pano no canto
-    P.poly([[284, 116], [312, 112], [316, 130], [288, 134]], (x, y) => ((x + y) % 4 ? '#e8dcc4' : '#d8cbb0'));
-  });
+function engineTop(S, color) { // por cima: o MESMO desenho do motor da inspeção com lanterna (sem as pistas de defeito)
+  const src = inspectScene(color, new Set(), {}).toCanvas(), c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(src, 0, 0, W, H * (src.height / src.width) / (H / W)); c.lw = W; c.lh = H; return c;
 }
 
 export default {
