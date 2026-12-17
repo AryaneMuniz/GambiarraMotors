@@ -76,9 +76,9 @@ async function playJob(job) {
   await say(job, job.complaint, null, 'pensando');
   await garage.goTo('carro');
 
-  // diagnóstico: raio-X (se existir) ou escolha na lista
+  // diagnóstico: inspeção com lanterna (ou escolha na lista, se não houver)
   if (MG.runDiagnosis) {
-    await me('Bora passar o raio-X nesse carro…', null, 'pensando');
+    await me('Deixa eu abrir o capô e dar uma olhada com a lanterna…', null, 'pensando');
     mg.style.display = 'block';
     const dx = await MG.runDiagnosis({ container: mg, car: job.car, faults: job.faults, upgrades: game.state.upgrades, gfx: game.state.settings.gfx, emitSfx: (name) => bus.emit('sfx', { name }) });
     mg.style.display = 'none'; mg.replaceChildren();

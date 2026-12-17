@@ -1,6 +1,6 @@
 // Minigames de conserto em 2D pintado (dono: consertos). Contrato em docs/ARCHITECTURE.md.
 // runMinigame(faultId, opts) -> { quality, cancelled, used? }
-// runDiagnosis(opts) -> { found, wrong, cancelled }  (raio-X)
+// runDiagnosis(opts) -> { found, wrong, cancelled }  (inspeção com lanterna)
 import { createStage, Cancelled } from './paintkit.js';
 
 const GAMES = {
@@ -48,6 +48,7 @@ export async function runMinigame(faultId, opts = {}) {
 }
 
 export async function runDiagnosis(opts = {}) {
-  const { runXray } = await import('./xray.js');
-  return runXray(opts);
+  // inspeção com lanterna em pixel art (o raio-X antigo ficou em xray.js, sem uso)
+  const { runInspect } = await import('./inspect.js');
+  return runInspect(opts);
 }
