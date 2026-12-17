@@ -50,7 +50,7 @@ export const UPGRADES = [
     desc: 'Pra saber a hora de fechar a porta. Você escolhe a cor da borda.',
     stats: { rapidez: 0, conforto: 1, reputacao: 0 }, effect: { comfort: 1 } },
   { id: 'calendario', name: 'Calendário da autopeças', price: 90, type: 'decor', color: true,
-    desc: 'Calendário grandão de brinde. Você escolhe a cor do cabeçalho.',
+    desc: 'Calendário de brinde. Libera o calendário de eventos: você fica sabendo do que vem por aí. Você escolhe a cor do cabeçalho.',
     stats: { rapidez: 0, conforto: 0, reputacao: 1 }, effect: { comfort: 1 } },
   { id: 'cafezinho', name: 'Cafezinho', price: 110, type: 'decor', color: true,
     desc: 'Garrafa térmica e copinho: café passado pro cliente que espera. Você escolhe a cor da garrafa.',

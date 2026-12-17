@@ -3,6 +3,7 @@ import { bus } from './core/bus.js';
 import { createGame } from './logic/game.js';
 import { FAULTS } from './data/faults.js';
 import { UPGRADES } from './data/upgrades.js';
+import { SPECIALS } from './data/specials.js';
 import { DECOR_PIECES, PIECE_BY_ID, GUARDADO, owns, placement, freeSlotsFor, SIGN_COLORS } from './data/decor.js';
 import { createGarage } from './scene/ambiente.js';
 import * as MG from './minigames/index.js';
@@ -206,6 +207,17 @@ async function decorate() {
   game.save();
 }
 
+// calendário de eventos: liberado com o calendário na parede. Mostra o que vem por aí (e o que já passou).
+async function showAgenda() {
+  const d = game.state.day, lines = [];
+  for (const sp of [...SPECIALS].sort((a, b) => a.day - b.day)) {
+    if (!sp.calendar) continue;
+    if (game.state.specials?.[sp.id]) lines.push(`Dia ${sp.day} · ${sp.calendar.title}: já passou${sp.gift && game.state.upgrades[sp.gift] ? ' (ganhou presente!)' : ''}.`);
+    else { const n = sp.day - d; lines.push(`Dia ${sp.day} · ${sp.calendar.title} (${n <= 0 ? 'hoje!' : n === 1 ? 'amanhã' : `daqui a ${n} dias`}): ${sp.calendar.hint}`); }
+  }
+  await me(lines.length ? lines.join(' ') : 'Nada marcado no calendário por enquanto.', [{ id: 'ok', label: 'Fechar o calendário' }]);
+}
+
 async function playDay() {
   game.startDay(); game.save();
   if (game.state.newFaults?.length) {
@@ -214,6 +226,7 @@ async function playDay() {
   }
   garage.setUpgrades(game.state.upgrades, game.state.decor);
   ui.showHUD(game.state);
+  if (game.state.upgrades.calendario) { const sp = SPECIALS.find((x) => x.calendar && x.day === game.state.day && !game.state.specials?.[x.id]); if (sp) ui.toast?.(`Hoje tem ${sp.calendar.title} marcado no calendário!`, 'ok'); }
   bus.emit('sfx', { name: 'porta' });
   let job;
   while ((job = game.nextJob())) await playJob(job);
@@ -222,9 +235,10 @@ async function playDay() {
   await ui.showDaySummary(sum);
   game.save(); await ui.showSaving();
   for (;;) {
-    const c = await me('Fim do expediente. E agora?', [{ id: 'pecas', label: 'Comprar peças' }, { id: 'melhorias', label: 'Melhorar a oficina' }, ...(DECOR_PIECES.some(p => p.upgrade && owns(game.state.upgrades, p)) ? [{ id: 'decorar', label: 'Arrumar a decoração' }] : []), { id: 'dormir', label: 'Fechar a porta e ir pra casa' }]);
+    const c = await me('Fim do expediente. E agora?', [{ id: 'pecas', label: 'Comprar peças' }, { id: 'melhorias', label: 'Melhorar a oficina' }, ...(DECOR_PIECES.some(p => p.upgrade && owns(game.state.upgrades, p)) ? [{ id: 'decorar', label: 'Arrumar a decoração' }] : []), ...(game.state.upgrades.calendario ? [{ id: 'agenda', label: 'Olhar o calendário' }] : []), { id: 'dormir', label: 'Fechar a porta e ir pra casa' }]);
     if (c === 'dormir' || c == null) break;
     if (c === 'decorar') { await decorate(); continue; }
+    if (c === 'agenda') { await showAgenda(); continue; }
     await ui.showShop(c);
     await afterShop();
   }

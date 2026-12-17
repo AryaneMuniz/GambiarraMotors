@@ -6,15 +6,17 @@ export const SPECIALS = [
     look: { name: 'Neyrio', body: 'cara', skin: 3, hair: 'topete', hairColor: '#e8c060', outfit: '#f1c43c', hat: null },
     car: { model: 'hatchback-sports', kind: 'sport', color: '#2b2724', nickname: 'Vizinha' },
     faults: ['brake', 'spark'],
-    greeting: 'E aí, mestre! Ouvi falar que aqui conserta de tudo. Trouxe a Vizinha, minha xodó, ela tá dando uns sustos.',
-    complaint: 'A Vizinha tá freando meio torta e engasgando quando eu piso. Já levei em concessionária chique e ninguém resolveu.',
+    // a graça: ele precisa da Vizinha pronta pra fugir pro carnaval antes que o time perceba
+    calendar: { title: 'Carnaval', hint: 'Um famoso vai aparecer de fininho precisando de ajuda pra fugir pro carnaval…' },
+    greeting: 'Psiu! Fecha esse portão, mestre! Ninguém pode saber que eu tô aqui. Preciso da Vizinha zerada hoje: vou fugir pro carnaval antes que o time perceba!',
+    complaint: 'Ela tá freando torta e engasgando quando eu piso. Se ela me deixar na mão na estrada, me acham no bloco e acabou a fantasia!',
     service: {
-      otimo: 'Que isso, mestre! A Vizinha tá voando! Melhor que qualquer oficina de famoso.',
-      ok: 'Tá rodando, valeu demais! Vou indicar pros parças.',
-      ruim: 'Hmm… ela ainda tá estranha, mas valeu pela força, mestre.',
+      otimo: 'Isso, mestre! A Vizinha tá voando! Ninguém me pega até a Quarta-feira de Cinzas!',
+      ok: 'Tá rodando… vou ter que ir devagarinho pra não chamar atenção. Valeu, mestre!',
+      ruim: 'Ih, ela ainda tá engasgando… vão me pegar na primeira esquina. Tchau, mestre!',
     },
     // presente só quando ele gosta (serviço ótimo); senão vai embora sem dar
-    giftLine: 'Pô, você salvou a Vizinha! Toma, minha camisa da seleção, autografada e emoldurada. Pendura aí na parede!',
+    giftLine: 'Você salvou meu carnaval! Toma, minha camisa da seleção autografada, já na moldura. Mas ó: você não me viu aqui, hein!',
   },
 ];
 export const SPECIAL_BY_ID = Object.fromEntries(SPECIALS.map(s => [s.id, s]));

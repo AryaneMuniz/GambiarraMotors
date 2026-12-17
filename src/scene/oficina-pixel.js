@@ -386,7 +386,6 @@ const DECOR_DRAW = {
     T.rect(cx - 8, y0 + 10, cx - 6, y0 + 10, G); T.rect(cx + 6, y0 + 10, cx + 8, y0 + 10, G); // punho verde
     T.rect(cx - 3, y0 + 5, cx + 3, y0 + 5, Y); T.set(cx - 2, y0 + 6, G); T.set(cx + 2, y0 + 6, G); T.set(cx - 1, y0 + 7, G); T.set(cx + 1, y0 + 7, G); T.set(cx, y0 + 7, G); // gola em V verde
     text(T, '10', cx - 3, y0 + 9, '#24408a');                                                           // número nas costas
-    for (let i = 0; i <= 10; i++) T.set(cx - 5 + i, y0 + 20 - Math.round(i * 0.45) + (i % 3 === 1 ? -1 : 0), '#2b2422'); T.set(cx - 4, y0 + 21, '#2b2422'); T.set(cx + 4, y0 + 14, '#2b2422'); // autógrafo corrido, subindo
     for (let i = 0; i < 6; i++) { T.set(x0 + 4 + i, y0 + 3 + i, '#e8f0f0'); T.set(x0 + 13 + i, y0 + 15 + i, '#e8f0f0'); } // reflexo do vidro
     wallPlace(L, T, s, x0 + w / 2 - 0.5, y0 + h / 2 - 0.5, 0.6, 0.75);
   },
