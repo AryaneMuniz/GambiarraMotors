@@ -46,7 +46,7 @@ const ICON = {
 };
 
 const MODEL_NAMES = { sedan: 'Sedã', 'hatchback-sports': 'Hatch esportivo', suv: 'SUV', 'suv-luxury': 'SUV de luxo', taxi: 'Táxi', van: 'Van', delivery: 'Furgão de entrega', truck: 'Caminhonete', police: 'Viatura', ambulance: 'Ambulância' };
-const ARCH_NAMES = { tiozao: 'Tiozão do churrasco', app: 'Motorista de app', motorista_app: 'Motorista de app', uber: 'Motorista de app', dona_cida: 'Vó que dirige devagar', vo: 'Vó que dirige devagar', cida: 'Vó que dirige devagar', patricinha: 'Patricinha do condomínio', taxista: 'Taxista contador de causo', entregador: 'Entregador apressado', fazendeiro: 'Fazendeiro', influencer: 'Influencer', pastor: 'Pastor da esquina', torcedor: 'Torcedor fanático' };
+const ARCH_NAMES = { tiozao: 'Tiozão do churrasco', app: 'Motorista de app', motorista_app: 'Motorista de app', uber: 'Motorista de app', dona_cida: 'Vó que dirige devagar', vo: 'Vó que dirige devagar', cida: 'Vó que dirige devagar', patricinha: 'Patricinha do condomínio', taxista: 'Taxista contador de causo', entregador: 'Entregador apressado', fazendeiro: 'Fazendeiro', influencer: 'Influencer', pastor: 'Pastor da esquina', torcedor: 'Torcedor fanático', drag: 'Drag queen', vovo_hidro: 'Vovó da hidroginástica', funkeiro: 'Funkeiro de lupa', estatua: 'Estátua viva do centro', marombeiro: 'Marombeiro', roqueiro: 'Roqueiro das antigas', palhaco: 'Palhaço do semáforo', noiva: 'Noiva fugida', surfista: 'Surfista parafinado' };
 const pretty = (s) => String(s || '').replace(/[_-]+/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
 
 const STEPS = ['Chegada', 'Diagnóstico', 'Orçamento', 'Conserto', 'Entrega'];

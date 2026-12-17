@@ -21,6 +21,8 @@ export const BRECHO = [
   { key: 'tenis', id: 'salto', price: 90, phase: 2 },
   { key: 'acess', id: 'perolas', price: 120, phase: 2 },
   { key: 'acess', id: 'lupa', price: 150, phase: 2 },
+  { key: 'acess', id: 'nariz', price: 20, phase: 2 },
+  { key: 'hat', id: 'veu', price: 200, phase: 3 },
   { key: 'roupa', id: 'agasalho', price: 140, phase: 2 },
   { key: 'roupa', id: 'florida', price: 120, phase: 2 },
   { key: 'roupa', id: 'botao', price: 100, phase: 2 },

@@ -98,6 +98,10 @@ function hat(G, id, c) {
       rect(15, 10, 28, 11, d); for (let x = 16; x <= 27; x++) set(x, 12, null);
       break;
     }
+    case 'veu': { const w = '#f8f4ec', w2 = '#e4dccd'; // véu de noiva: tiara + tule caindo pelos lados
+      for (let x = 15; x <= 28; x++) { set(x, 7, x > 26 ? w2 : w); set(x, 8, (x % 3) ? '#e3c15a' : '#fff6c8'); }
+      for (let y = 8; y <= 50; y++) { const o = Math.floor((y - 8) / 9); for (let x = 12 - o; x <= 15; x++) if ((x + y) % 3 && G.get(x, y) !== '#1d1410') set(x, y, (x + y) % 2 ? w : w2); for (let x = 28; x <= 31 + o; x++) if ((x + y) % 3) set(x, y, (x + y) % 2 ? w2 : '#d6cdbd'); }
+      break; }
     case 'tiara': for (let x = 16; x <= 27; x++) { set(x, 8, x > 25 ? d : c); set(x, 9, x > 25 ? d : x % 3 ? c : l); } set(15, 10, d); set(28, 10, d); break;
     case 'bone_tras': crown(2, 10, c, d); rect(19, 8, 24, 10, sh(c, -0.45)); rect(19, 8, 24, 8, '#c9c3b5'); rect(25, 1, 31, 2, d); rect(25, 1, 30, 1, c); break;
     case 'bone_aba_reta': crown(2, 10, c, d); set(18, 4, l); set(19, 4, l); rect(13, 10, 30, 11, d); rect(13, 10, 30, 10, c); set(26, 10, '#e8c77a'); set(27, 10, '#e8c77a'); break;
@@ -157,8 +161,8 @@ export const TENIS = ['tenis_branco', 'tenis_preto', 'bota', 'chinelo', 'slide',
 export const TENIS_NAMES = { tenis_branco: 'Tênis branco', tenis_preto: 'Tênis preto', bota: 'Bota', chinelo: 'Chinelo', slide: 'Chinelo slide', sandalia: 'Sandália', sapatilha: 'Sapatilha', salto: 'Salto', sapato: 'Sapato social' };
 export const BARBAS = [null, 'bigode', 'cavanhaque', 'barba_curta', 'barba_cheia'];
 export const BARBA_NAMES = { null: 'Nada', bigode: 'Bigode', cavanhaque: 'Cavanhaque', barba_curta: 'Barba rala', barba_cheia: 'Barba cheia' };
-export const ACESSORIOS = ['corrente', 'perolas', 'oculos', 'lupa', 'brinco', 'relogio', 'pano', 'lapis', 'tatuagem', 'curativo'];
-export const ACESSORIO_NAMES = { corrente: 'Correntinha', perolas: 'Colar de pérolas', lupa: 'Óculos espelhado', oculos: 'Óculos escuro', brinco: 'Brinco', relogio: 'Relógio', pano: 'Pano no ombro', lapis: 'Lápis na orelha', tatuagem: 'Tatuagem', curativo: 'Curativo' };
+export const ACESSORIOS = ['corrente', 'perolas', 'oculos', 'lupa', 'maquiagem', 'nariz', 'brinco', 'relogio', 'pano', 'lapis', 'tatuagem', 'curativo'];
+export const ACESSORIO_NAMES = { corrente: 'Correntinha', perolas: 'Colar de pérolas', lupa: 'Óculos espelhado', maquiagem: 'Maquiagem', nariz: 'Nariz de palhaço', oculos: 'Óculos escuro', brinco: 'Brinco', relogio: 'Relógio', pano: 'Pano no ombro', lapis: 'Lápis na orelha', tatuagem: 'Tatuagem', curativo: 'Curativo' };
 export const SHIRT_COLORS = ['#f4efe6', '#e8d9a8', '#1d1410', '#4a4a4a', '#c7453b', '#009c3b', '#ffdf00', '#002776', '#2ec4d6', '#ff7aa8', '#d9622b', '#8fd3c1', '#7b4bd1'];
 export const PANTS_COLORS = ['#232838', '#3d5a80', '#6b7fa8', '#1d1410', '#5b4a3a', '#8a7a5a', '#c9b48a', '#3a5a3a', '#e8e2d4'];
 
@@ -213,7 +217,7 @@ function body(G, look, skin, civil) {
   const flareAt = (y) => calca === 'larga' ? Math.max(0, Math.min(3, Math.floor((y - 66) / 8))) : calca === 'cargo' ? Math.max(0, Math.min(2, Math.floor((y - 66) / 10))) : 0;
   const legL = (y) => B.hp - 1 - flareAt(y) + (calca === 'reta' ? 1 : 0) + (calca === 'jogger' ? (y >= 84 ? 1 : 0) + (y >= 87 ? 1 : 0) : 0) - (calca === 'saia' ? Math.floor((y - 61) / 4) : 0) - (calca === 'saia_longa' ? Math.floor((y - 61) / 7) : 0);
   const t = look.tenis || (civil ? 'tenis_branco' : 'bota');
-  const s0 = Math.min(legL(91), 12) - 1;
+  const s0 = Math.min(B.hp - 1 - flareAt(91) + (calca === 'reta' ? 1 : 0), 12) - 1; // tamanho do pé pelo corpo (saia/short não mudam o pé)
   const feet = () => { for (let y = 92; y <= 95; y++) { for (let x = s0 + 2; x <= 19; x++) set(x, y, x === 19 ? skSh : skin); for (let x = 24; x <= mir(s0 + 2); x++) set(x, y, x >= mir(s0 + 2) - 1 ? skSh : skin); } for (const sx of [s0 + 2, 24]) for (let k = 0; k < 4; k++) set(sx + 1 + k, 95, skDk); };
   if (t === 'slide') { // chinelo slide: tira larga e sola grossa
     feet(); for (const side of [0, 1]) { const X = (x) => (side ? mir(x) : x), a = side ? '#cfc8b8' : '#f0ebe0';
@@ -222,12 +226,19 @@ function body(G, look, skin, civil) {
     feet(); for (const side of [0, 1]) { const X = (x) => (side ? mir(x) : x);
       for (let x = s0 + 1; x <= 20; x++) set(X(x), 96, '#1d1410');
       for (let x = s0 + 2; x <= 19; x++) { set(X(x), 92, side ? '#2a2a2e' : '#3a3a40'); if ((x - s0) % 3 === 0) { set(X(x), 93, '#2a2a2e'); set(X(x), 94, '#2a2a2e'); } } }
-  } else if (t === 'sapatilha' || t === 'salto') { // sapatilha baixinha / salto: pé de fora em cima
+  } else if (t === 'sapatilha' || t === 'salto') { // sapato fechado cobrindo o pé; só o tornozelo aparece
     const sc = t === 'salto' ? '#b0262b' : '#1d1410';
-    for (const side of [0, 1]) { const X = (x) => (side ? mir(x) : x), c2 = side ? sh(sc, -0.15) : sc;
-      for (let y = 91; y <= 95; y++) for (let x = s0 + 3; x <= 19; x++) set(X(x), y, side ? skSh : x === 19 ? skSh : skin);
-      if (t === 'sapatilha') { for (let x = s0 + 2; x <= 20; x++) { set(X(x), 94, c2); set(X(x), 95, c2); set(X(x), 96, sh(sc, -0.35)); } set(X(s0 + 2), 94, null); }
-      else { for (let x = s0 + 3; x <= 19; x++) set(X(x), 95, c2); set(X(s0 + 4), 94, c2); set(X(s0 + 4), 93, c2); for (let x = s0 + 3; x <= s0 + 6; x++) set(X(x), 96, sh(sc, -0.3)); set(X(19), 96, sh(sc, -0.35)); }
+    for (const side of [0, 1]) { const X = (x) => (side ? mir(x) : x), c1 = side ? sh(sc, -0.15) : sc, hi = sh(sc, 0.25), dk = sh(sc, -0.4);
+      if (t === 'sapatilha') {
+        for (let x = s0 + 3; x <= 19; x++) set(X(x), 93, x === s0 + 3 || x === 19 ? c1 : dk); // boca da sapatilha
+        for (let y = 94; y <= 95; y++) for (let x = s0 + 2; x <= 20; x++) set(X(x), y, x === s0 + 2 && !side ? hi : c1);
+        for (let x = s0 + 2; x <= 20; x++) set(X(x), 96, sh(sc, -0.5));
+      } else {
+        for (let x = s0 + 3; x <= 19; x++) set(X(x), 93, c1); set(X(s0 + 6), 93, dk);
+        for (let y = 94; y <= 95; y++) for (let x = s0 + 1; x <= 19; x++) set(X(x), y, x === s0 + 1 && !side ? hi : c1);
+        for (let x = s0 + 1; x <= s0 + 5; x++) set(X(x), 96, dk); // sola da ponta
+        set(X(19), 96, dk); set(X(18), 96, dk); // saltinho
+      }
     }
   } else if (t === 'chinelo') {
     for (let y = 92; y <= 95; y++) { for (let x = s0 + 2; x <= 19; x++) set(x, y, x === 19 ? skSh : skin); for (let x = 24; x <= mir(s0 + 2); x++) set(x, y, x >= mir(s0 + 2) - 1 ? skSh : skin); }
@@ -279,7 +290,7 @@ function body(G, look, skin, civil) {
     if (calca === 'saia' || calca === 'saia_longa') for (let y = 63; y < yEnd; y++) for (let x = legL(y) + 3; x < mir(legL(y)) - 1; x += 4) set(x, y, x > 21 ? sh(bot, -0.3) : sh(bot, -0.18));
     if (calca === 'tactel') for (let y = 62; y <= 73; y++) { set(legL(y), y, '#f4efe6'); set(mir(legL(y)), y, '#e8e2d4'); }
     const lw = B.fat ? 6 : B.arm + 3;
-    for (let y = yEnd + 1; y <= (['chinelo', 'slide', 'sandalia', 'sapatilha', 'salto'].includes(t) ? 91 : 89); y++) { for (let x = 19 - lw + 1; x <= 19; x++) set(x, y, x === 19 ? skSh : x === 19 - lw + 1 ? skHi : skin); for (let x = 24; x <= 24 + lw - 1; x++) set(x, y, x >= 24 + lw - 2 ? skDk : skSh); }
+    for (let y = yEnd + 1; y <= (['chinelo', 'slide', 'sandalia'].includes(t) ? 91 : ['sapatilha', 'salto'].includes(t) ? 92 : 89); y++) { for (let x = 19 - lw + 1; x <= 19; x++) set(x, y, x === 19 ? skSh : x === 19 - lw + 1 ? skHi : skin); for (let x = 24; x <= 24 + lw - 1; x++) set(x, y, x >= 24 + lw - 2 ? skDk : skSh); }
     set(17, 82, skSh); set(26, 82, skDk);
   }
 
@@ -475,8 +486,12 @@ function acessorios(G, look, info, skin) {
   if (acc.includes('brinco')) { set(15 - f, 21, gold); set(28 + f, 21, goldD); }
 }
 function acessoriosFrente(G, look) {
-  const { set } = G, acc = look.acess || [];
+  const { set, mir } = G, acc = look.acess || [];
   if (acc.includes('oculos')) { for (let x = 16; x <= 27; x++) set(x, 17, '#1d1410'); for (let x = 16; x <= 20; x++) set(x, 18, x === 17 ? '#5a6a7a' : '#1d1410'); for (let x = 23; x <= 27; x++) set(x, 18, x === 24 ? '#5a6a7a' : '#1d1410'); set(21, 17, '#1d1410'); set(22, 17, '#1d1410'); }
+  if (acc.includes('maquiagem')) { const sombra = '#c84aa0'; // sombra, cílio postiço, batom e blush
+    for (const X of [(x) => x, mir]) { for (const x of [17, 18, 19, 20]) set(X(x), 16, sombra); set(X(16), 16, '#1d1410'); set(X(16), 17, '#1d1410'); set(X(15), 16, '#1d1410'); set(X(17), 21, '#e88a9a'); }
+    for (let x = 20; x <= 23; x++) set(x, 23, '#b0203a'); set(21, 24, '#d8405a'); set(22, 24, '#d8405a'); }
+  if (acc.includes('nariz')) { for (const [x, y] of [[21, 20], [22, 20], [20, 21], [21, 21], [22, 21], [23, 21], [21, 22], [22, 22]]) set(x, y, '#d81e1e'); set(21, 20, '#ff8a8a'); } // nariz de palhaço
   if (acc.includes('lupa')) { for (let x = 15; x <= 28; x++) set(x, 17, '#1d1410'); for (let x = 16; x <= 27; x++) set(x, 18, x === 21 || x === 22 ? '#1d1410' : (x < 19 || (x > 22 && x < 25)) ? '#f1c43c' : '#e0604f'); set(16, 17, '#ffe9a0'); set(23, 17, '#ffe9a0'); } // óculos espelhado esportivo
   if (acc.includes('lapis')) { set(27, 13, '#e3b43a'); set(28, 13, '#e3b43a'); set(29, 13, '#e3b43a'); set(30, 13, '#e88a9a'); set(26, 13, '#3a2e28'); }
 }

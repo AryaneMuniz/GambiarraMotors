@@ -5,7 +5,7 @@ import { BRECHO } from '../src/data/brecho.js';
 import { ROUPAS, CALCAS, TENIS, ACESSORIOS, ESTAMPAS } from '../src/ui/pixel.js';
 
 test('brechó: toda peça existe no catálogo do boneco', () => {
-  const cat = { roupa: ROUPAS, calca: CALCAS, tenis: TENIS, acess: ACESSORIOS, estampa: ESTAMPAS, hat: ['bone', 'bone_tras', 'bone_aba_reta', 'touca', 'bandana', 'lenco', 'chapeu_palha', 'tiara'] };
+  const cat = { roupa: ROUPAS, calca: CALCAS, tenis: TENIS, acess: ACESSORIOS, estampa: ESTAMPAS, hat: ['bone', 'bone_tras', 'bone_aba_reta', 'touca', 'bandana', 'lenco', 'chapeu_palha', 'tiara', 'veu'] };
   for (const c of BRECHO) assert.ok(cat[c.key]?.includes(c.id), `${c.key}:${c.id}`);
 });
 

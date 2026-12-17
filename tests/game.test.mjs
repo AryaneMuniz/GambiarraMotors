@@ -126,7 +126,7 @@ test('catálogos seguem o contrato', () => {
   assert.deepEqual(PARTS.map((p) => p.id).sort(), ['aditivo', 'alternador', 'amortecedor', 'bateria', 'correia', 'filtro', 'filtro_ar', 'fusivel', 'junta', 'lampada', 'mangueira', 'oleo', 'pastilha', 'pneu', 'remendo', 'vela']);
   const ids = ['elevador', 'scanner', 'compressor', 'estoque', 'multimetro', 'torquimetro', 'luz', 'pintura', 'piso', 'azulejo', 'placa', 'letreiro', 'mural', 'bandeirinhas', 'comigo', 'espada', 'samambaia', 'geladeira', 'ventilador', 'sofa', 'radio', 'relogio', 'calendario', 'cafezinho', 'camisa', 'filtro_plastico', 'filtro_barro', 'sao_cristovao', 'toldo', 'picole', 'cadeira_bar', 'poltrona'];
   assert.deepEqual(UPGRADES.map((u) => u.id).sort(), [...ids].sort());
-  assert.equal(ARCHETYPES.length, 10);
+  assert.equal(ARCHETYPES.length, 19);
   for (const a of ARCHETYPES) {
     const d = DIALOGUES[a.id];
     assert.ok(d, a.id);

@@ -84,6 +84,58 @@ export const ARCHETYPES = [
     names: { cara: ['Marcão', 'Bigode', 'Serginho', 'Juninho', 'Fabão'], mina: ['Cris', 'Fernandinha', 'Rose', 'Michele'] },
     look: { body: { cara: .7, mina: .3 }, hair: ['raspado', 'curto', 'black', 'rabo', 'cacheado'], hairColor: [H.preto, H.castanho, H.loiro],
       outfit: ['#009c3b', '#ffdf00', '#b3271e', '#1f2327', '#002776', '#f4efe6'], hat: [null, 'bone', 'bandana'] } },
+{ id: 'drag', name: 'Drag queen', desc: 'Chega de peruca, cílio postiço e salto 15. Exigente, mas se o serviço for babado, a gorjeta é de diva.',
+    minRep: 1, weight: 5, accept: { barato: .92, justo: .92, caro: .6 }, haggle: .2, tipChance: .55, tipMult: 1.8, strict: 1.4,
+    cars: ['brasa', 'hatchback-sports', 'bolinha', 'suv'],
+    names: { cara: ['Kiara Diamante', 'Penélope Purpurina', 'Sasha Lantejoula', 'Duda Babado', 'Valéria Paetê'], mina: ['Jade Glitter', 'Mel Paetê', 'Lola Strass'] },
+    look: { body: { cara: .8, mina: .2 }, hair: ['cacheado_longo'], hairColor: [H.rosa, '#f2e6b0', '#7b4bd1', '#c0392b', H.preto], outfit: ['#ff7aa8'], hat: [null] } },
+
+  { id: 'vovo_hidro', name: 'Vovó da hidroginástica', desc: 'Acorda às cinco, faz hidro, zumba e academia da praça. Tem mais energia que a oficina inteira.',
+    minRep: 0, weight: 6, accept: { barato: .99, justo: .9, caro: .4 }, haggle: .45, tipChance: .45, tipMult: 1, strict: 1,
+    cars: ['bolinha', 'besouro', 'quadradinho', 'sedan'],
+    names: { mina: ['Dona Glória', 'Vó Nair', 'Dona Zezé', 'Dona Lourdinha', 'Dona Filó'], cara: ['Seu Afonso', 'Vô Brito'] },
+    look: { body: { cara: .15, mina: .85 }, hair: ['coque'], hairColor: [H.branco, H.grisalho, '#b9a0d8', H.grisalho], outfit: ['#ff7aa8'], hat: [null] } },
+
+  { id: 'funkeiro', name: 'Funkeiro de lupa', desc: 'Lupa no rosto, corrente no peito, bermuda tactel e o grave no talo. Quer o carro brabo pro baile.',
+    minRep: 0.5, weight: 7, accept: { barato: .97, justo: .85, caro: .5 }, haggle: .5, tipChance: .4, tipMult: 1.3, strict: 1.1,
+    cars: ['hatchback-sports', 'brasa', 'sedan', 'suv'],
+    names: { cara: ['MC Biscoito', 'MC Parafuso', 'DJ Torradinha', 'MC Pezinho', 'Mano Brisa'], mina: ['MC Lorinha', 'Mina Brisa', 'DJ Kamilly', 'MC Pantera'] },
+    look: { body: { cara: .7, mina: .3 }, hair: ['raspado'], hairColor: ['#f2e6b0', '#f2e6b0', H.preto, H.loiro], outfit: ['#1d1410'], hat: [null] } },
+
+  { id: 'estatua', name: 'Estátua viva do centro', desc: 'Pintado de prata (ou dourado) da cabeça aos pés. Fica imóvel… até ouvir o preço.',
+    minRep: 1, weight: 3, accept: { barato: .97, justo: .8, caro: .3 }, haggle: .55, tipChance: .3, tipMult: .9, strict: .8,
+    cars: ['besouro', 'perua', 'furgaozinho'],
+    names: { cara: ['O Prateado', 'Seu Bronze', 'Homem de Lata', 'O Dourado'], mina: ['Dama de Prata', 'Dona Dourada', 'A Bailarina de Bronze'] },
+    look: { body: { cara: .6, mina: .4 }, hair: ['curto'], hairColor: ['#9a9a9a'], outfit: ['#b8bcc4'], hat: [null] } },
+{ id: 'marombeiro', name: 'Marombeiro', desc: 'Regata cavada, shake na mão e conta as séries até na fila do banco.',
+    minRep: 0, weight: 6, accept: { barato: .97, justo: .85, caro: .4 }, haggle: .4, tipChance: .3, tipMult: 1, strict: 1.1,
+    cars: ['hatchback-sports', 'suv', 'brasa'],
+    names: { cara: ['Rodrigão', 'Thiagão Monstro', 'Paulão Shape', 'Bombadinho', 'Leleco Supino'], mina: ['Fran Fit', 'Jéssica Shape', 'Bia Maromba', 'Kel Agachamento'] },
+    look: { body: { cara: .7, mina: .3 }, hair: ['raspado'], hairColor: [H.preto, H.castanho, H.loiro], outfit: ['#1d1410'], hat: [null] } },
+
+  { id: 'roqueiro', name: 'Roqueiro das antigas', desc: 'Camiseta preta de banda que ninguém conhece, cabelão e um carro que só toca rock dos anos 80.',
+    minRep: 0.5, weight: 5, accept: { barato: .96, justo: .88, caro: .45 }, haggle: .35, tipChance: .35, tipMult: 1.1, strict: 1,
+    cars: ['besouro', 'perua', 'brasa', 'quadradinho'],
+    names: { cara: ['Seu Lemos', 'Tio Rocha', 'Dinho Distorção', 'Marcão Metaleiro', 'Zé Guitarra'], mina: ['Rita Roqueira', 'Tati Distorção', 'Dona Cássia do Baixo'] },
+    look: { body: { cara: .7, mina: .3 }, hair: ['longo'], hairColor: [H.preto, H.grisalho, H.castanho, H.branco], outfit: ['#1d1410'], hat: [null] } },
+
+  { id: 'palhaco', name: 'Palhaço do semáforo', desc: 'Faz malabares no sinal, nunca tira o nariz vermelho e paga com notas amassadas.',
+    minRep: 0, weight: 3, accept: { barato: .97, justo: .8, caro: .3 }, haggle: .6, tipChance: .35, tipMult: .8, strict: .8,
+    cars: ['besouro', 'bolinha', 'furgaozinho'],
+    names: { cara: ['Palhaço Pipoca', 'Palhaço Torresmo', 'Tio Bolinha', 'Palhaço Pirulito'], mina: ['Palhaça Paçoca', 'Palhaça Jujuba', 'Dona Risadinha'] },
+    look: { body: { cara: .6, mina: .4 }, hair: ['black'], hairColor: [H.rosa, H.azul, '#d9622b', '#009c3b', '#7b4bd1'], outfit: ['#ffdf00'], hat: [null] } },
+
+  { id: 'noiva', name: 'Noiva fugida', desc: 'Saiu correndo do altar de vestido e véu, e o carro resolveu dar defeito justo agora.',
+    minRep: 1.5, weight: 2, accept: { barato: .99, justo: .96, caro: .75 }, haggle: .1, tipChance: .6, tipMult: 1.6, strict: .7,
+    cars: ['sedan', 'perua', 'bolinha'],
+    names: { mina: ['Noiva Jaqueline', 'Noiva Suellen', 'Noiva Rosimeire', 'Noiva Kátia', 'Noiva Daiane'], cara: ['Noivo Edvaldo', 'Noivo Cléber'] },
+    look: { body: { cara: .2, mina: .8 }, hair: ['coque'], hairColor: [H.preto, H.castanho, H.loiro, H.ruivo], outfit: ['#f8f4ec'], hat: [null] } },
+
+  { id: 'surfista', name: 'Surfista parafinado', desc: 'Cabelo queimado de sol, chinelo e zero pressa. Fala "irado" a cada três palavras.',
+    minRep: 0, weight: 5, accept: { barato: .96, justo: .85, caro: .4 }, haggle: .35, tipChance: .35, tipMult: 1, strict: .8,
+    cars: ['perua', 'furgaozinho', 'van', 'besouro'],
+    names: { cara: ['Kadu', 'Rafinha Swell', 'Dudu Prancha', 'Bruninho', 'Guga Maré'], mina: ['Nina Onda', 'Manu Praia', 'Isa Parafina', 'Lua Maré'] },
+    look: { body: { cara: .65, mina: .35 }, hair: ['longo'], hairColor: ['#e8c77a', '#c98f3e', H.loiro, '#e8c77a'], outfit: ['#2ec4d6'], hat: [null] } },
 ];
 
 // Guarda-roupa de cada tipo de cliente (homem e mulher). Cabelo e chapéu usam o sorteio principal;
@@ -153,6 +205,56 @@ export const STYLES = {
     mina: { roupa: ['time', 'time', 'cropped'], team: true, calca: ['short_jeans', 'bermuda', 'jogger'], pants: [C.jeansC, C.preto, C.branco],
       tenis: ['tenis_branco', 'chinelo', 'slide'], hair: ['rabo', 'longo', 'trancas', 'cacheado_longo'], hat: [null, 'bandana'], acess: { brinco: .6 } },
   },
+  drag: {
+    cara: { roupa: ['vestido', 'vestido', 'cropped'], shirt: ['#ff7aa8', '#7b4bd1', '#e3c15a', '#c7453b', '#2ec4d6', '#1d1410'], estampa: ['bolinhas', 'lisa', 'bolinhas'], print: ['#e3c15a', '#f4efe6'], calca: ['saia', 'short_jeans'], pants: ['#1d1410', '#e3c15a'],
+      tenis: ['salto'], hair: ['cacheado_longo', 'black', 'cacheado_longo', 'ondulado'], hat: [null, 'tiara', 'tiara'], acess: { maquiagem: 1, brinco: 1, perolas: .5 } },
+    mina: { roupa: ['vestido', 'cropped'], shirt: ['#ff7aa8', '#7b4bd1', '#e3c15a', '#2ec4d6'], estampa: ['bolinhas', 'lisa'], print: ['#e3c15a', '#f4efe6'], calca: ['saia'], pants: ['#1d1410'],
+      tenis: ['salto'], hair: ['cacheado_longo', 'black', 'ondulado'], hat: ['tiara', null], acess: { maquiagem: 1, brinco: 1, perolas: .5 } },
+  },
+  vovo_hidro: {
+    mina: { roupa: ['agasalho', 'regata', 'camiseta'], shirt: [C.rosa, C.roxo, C.ciano, C.menta, C.laranja], calca: ['jogger', 'bermuda'], pants: [C.preto, C.rosa, C.roxo, C.marinho],
+      tenis: ['tenis_branco'], hair: ['coque', 'cacheado', 'chanel', 'coque'], hat: [null, 'tiara', 'tiara'], acess: { brinco: 1, pano: .6, oculos: .3, relogio: .5 } },
+    cara: { roupa: ['regata', 'agasalho'], shirt: [C.azul, C.verde, C.branco, C.laranja], calca: ['bermuda', 'tactel'], pants: [C.marinho, C.preto, C.azul],
+      tenis: ['tenis_branco'], hair: ['careca', 'curto'], hat: ['bone', null], acess: { pano: .6, relogio: .5 }, barba: [.35, ['bigode']] },
+  },
+  funkeiro: {
+    cara: { roupa: ['regata', 'time', 'camiseta', 'agasalho'], shirt: [C.preto, C.branco, C.vermelho, C.azul, C.amarelo], calca: ['tactel', 'tactel', 'bermuda', 'cargo'], pants: ['#3d6fd0', C.preto, C.branco, C.vermelho],
+      tenis: ['slide', 'tenis_preto', 'chinelo'], hair: ['raspado', 'raspado', 'curto', 'trancas'], hat: [null, 'bone_aba_reta', 'bone_aba_reta', 'bone_tras'], acess: { lupa: .9, corrente: 1, relogio: .5, brinco: .5 }, barba: [.3, ['cavanhaque']] },
+    mina: { roupa: ['cropped', 'cropped', 'regata', 'time'], shirt: [C.preto, C.branco, C.rosa, C.amarelo], calca: ['short_jeans', 'tactel', 'saia'], pants: [C.jeansC, '#3d6fd0', C.preto],
+      tenis: ['slide', 'tenis_branco', 'salto'], hair: ['trancas', 'longo', 'rabo', 'cacheado_longo'], hat: [null, 'bone_aba_reta'], acess: { lupa: .8, corrente: .8, brinco: 1 } },
+  },
+  estatua: {
+    cara: { metal: true, roupa: ['botao', 'camiseta'], calca: ['reta'], tenis: ['sapato'], hair: ['curto', 'careca', 'topete'], hat: [null] },
+    mina: { metal: true, roupa: ['vestido', 'blusa'], calca: ['saia_longa'], tenis: ['sapatilha'], hair: ['coque', 'longo', 'chanel'], hat: [null] },
+  },
+  marombeiro: {
+    cara: { build: ['forte', 'forte', 'medio'], roupa: ['regata', 'regata', 'camiseta'], shirt: [C.preto, C.cinza, C.vermelho, C.amarelo, C.branco], calca: ['tactel', 'bermuda', 'jogger'], pants: [C.preto, C.marinho, C.cinza, '#3d6fd0'],
+      tenis: ['tenis_branco', 'tenis_preto', 'slide'], hair: ['raspado', 'curto', 'topete', 'raspado'], hat: [null, null, 'bone_tras'], acess: { relogio: .4, corrente: .35, tatuagem: .4 }, barba: [.4, ['barba_curta', 'cavanhaque']] },
+    mina: { build: ['forte', 'medio', 'magro'], roupa: ['cropped', 'cropped', 'regata'], shirt: [C.preto, C.rosa, C.roxo, C.ciano], calca: ['jogger', 'short_jeans'], pants: [C.preto, C.rosa, C.roxo],
+      tenis: ['tenis_branco'], hair: ['rabo', 'rabo', 'trancas', 'maria_chiquinha'], hat: [null], acess: { brinco: .8 } },
+  },
+  roqueiro: {
+    cara: { roupa: ['camiseta', 'camiseta', 'regata'], shirt: [C.preto, C.preto, C.cinza, C.vinho], estampa: ['sol', 'faixa', 'lisa', 'sol'], print: [C.vermelho, C.branco, '#e3c15a'], calca: ['reta', 'larga'], pants: [C.preto, C.jeans],
+      tenis: ['bota', 'bota', 'tenis_preto'], hair: ['longo', 'longo', 'careca', 'rabo'], hat: [null, null, 'bandana'], acess: { corrente: .5, brinco: .5, tatuagem: .7, oculos: .3 }, barba: [.7, ['barba_cheia', 'cavanhaque', 'bigode']] },
+    mina: { roupa: ['camiseta', 'cropped', 'regata'], shirt: [C.preto, C.vinho, C.cinza], estampa: ['sol', 'lisa'], print: [C.vermelho, C.branco], calca: ['larga', 'saia', 'short_jeans'], pants: [C.preto, C.jeans],
+      tenis: ['bota', 'tenis_preto'], hair: ['longo', 'franja', 'pixie', 'ondulado'], hat: [null, 'bandana'], acess: { brinco: 1, tatuagem: .6, corrente: .4 } },
+  },
+  palhaco: {
+    cara: { roupa: ['camiseta', 'botao'], shirt: [C.amarelo, C.vermelho, C.ciano, C.laranja], estampa: ['bolinhas', 'listras', 'bolinhas'], print: [C.vermelho, C.azul, C.amarelo, C.branco], calca: ['larga'], pants: ['#3d6fd0', C.vermelho, C.verde, C.roxo],
+      tenis: ['tenis_branco', 'bota'], hair: ['black', 'cacheado'], hat: [null], acess: { nariz: 1 } },
+    mina: { roupa: ['camiseta', 'vestido'], shirt: [C.amarelo, C.rosa, C.ciano, C.laranja], estampa: ['bolinhas', 'listras'], print: [C.vermelho, C.azul, C.branco], calca: ['larga', 'saia'], pants: ['#3d6fd0', C.roxo, C.verde],
+      tenis: ['tenis_branco', 'sapatilha'], hair: ['black', 'maria_chiquinha', 'cacheado_longo'], hat: [null], acess: { nariz: 1, brinco: .5 } },
+  },
+  noiva: {
+    mina: { roupa: ['vestido'], shirt: ['#f8f4ec'], estampa: ['lisa'], calca: ['saia_longa'], tenis: ['sapatilha', 'salto'], hair: ['coque', 'ondulado', 'longo', 'cacheado_longo'], hat: ['veu'], acess: { perolas: .8, brinco: 1, maquiagem: .5 } },
+    cara: { roupa: ['botao'], shirt: ['#f4efe6'], calca: ['reta'], pants: [C.preto, C.marinho], tenis: ['sapato'], hair: ['curto', 'topete'], hat: [null], acess: { relogio: .5 }, barba: [.3, ['bigode']] },
+  },
+  surfista: {
+    cara: { roupa: ['regata', 'florida', 'camiseta'], shirt: [C.ciano, C.branco, C.amarelo, C.laranja, C.menta], calca: ['tactel', 'bermuda'], pants: ['#3d6fd0', C.laranja, C.verde, C.ciano],
+      tenis: ['chinelo', 'chinelo', 'slide'], hair: ['longo', 'ondulado', 'cacheado', 'topete'], hat: [null, null, 'bone_tras'], acess: { corrente: .3, brinco: .3 }, barba: [.3, ['barba_curta']] },
+    mina: { roupa: ['cropped', 'regata', 'florida'], shirt: [C.ciano, C.branco, C.amarelo, C.rosa], calca: ['short_jeans', 'tactel', 'saia'], pants: [C.jeansC, C.ciano, C.laranja],
+      tenis: ['chinelo', 'slide'], hair: ['ondulado', 'longo', 'rabo', 'cacheado_longo'], hat: [null, 'bone_tras'], acess: { brinco: .8 } },
+  },
 };
 
 export const ARCHETYPE_BY_ID = Object.fromEntries(ARCHETYPES.map(a => [a.id, a]));
@@ -179,15 +281,21 @@ export function rollCustomerLook(rng, arch) {
   // tipo de corpo sai do próprio cliente (sem gastar sorteio)
   let hsh = 7; for (const c of look.name + look.skin + look.hair + look.outfit) hsh = (hsh * 31 + c.charCodeAt(0)) >>> 0;
   look.build = ['magro', 'medio', 'medio', 'gordinho', 'forte'][hsh % 5];
+  if (ST?.build) look.build = ST.build[hsh % ST.build.length];
   if (ST) { // roupa do estilo do tipo de cliente (sorteio próprio)
     const R = makeRng(hsh ^ 0x9e3779b9), pk = (a) => a[Math.floor(R() * a.length)];
     look.roupa = pk(ST.roupa);
-    if (ST.team) { const [a, b] = pk(TEAMS); look.shirt = a; look.printColor = b; } else look.shirt = pk(ST.shirt);
+    if (ST.team) { const [a, b] = pk(TEAMS); look.shirt = a; look.printColor = b; } else if (ST.shirt) look.shirt = pk(ST.shirt);
+    if (ST.print) look.printColor = pk(ST.print);
     look.estampa = ST.estampa ? pk(ST.estampa) : 'lisa';
-    look.calca = pk(ST.calca); look.pants = pk(ST.pants); look.tenis = pk(ST.tenis);
+    look.calca = pk(ST.calca); if (ST.pants) look.pants = pk(ST.pants); look.tenis = pk(ST.tenis);
     look.hatColor = pk([C.amarelo, C.verde, C.azul, C.vermelho, C.branco, C.preto, C.rosa]);
     look.acess = Object.entries(ST.acess || {}).filter(([, p]) => R() < p).map(([id]) => id);
     look.barba = body === 'cara' && ST.barba && R() < ST.barba[0] ? pk(ST.barba[1]) : null;
+    if (ST.metal) { // estátua viva: pele, cabelo e roupa da mesma tinta
+      const m = pk(['#b8bcc4', '#b8bcc4', '#c9a84a', '#a8743a']);
+      Object.assign(look, { skin: m, hairColor: m, shirt: m, pants: m, hatColor: m, printColor: m, estampa: 'lisa', acess: [], barba: null });
+    }
   }
   return look;
 }
