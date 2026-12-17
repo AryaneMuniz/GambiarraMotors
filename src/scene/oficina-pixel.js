@@ -379,16 +379,21 @@ function props(P, rng, up) {
   });
 
   // plantas (melhoria)
-  if (up.plantas) obj(P, (L) => { cylinder(L, 90, 146, 11, 11, '#d9622b', { label: '#f1c43c' }); for (let i = 0; i < 9; i++) { const a = -2.6 + i * 0.28; L.line(90, 147, 90 + Math.cos(a) * 11, 147 + Math.sin(a) * 13, i % 2 ? '#2f7d45' : '#4fae62'); } });
+  if (up.plantas) obj(P, (L) => { cylinder(L, 101, 168, 11, 11, '#d9622b', { label: '#f1c43c' }); for (let i = 0; i < 9; i++) { const a = -2.6 + i * 0.28; L.line(101, 169, 101 + Math.cos(a) * 11, 169 + Math.sin(a) * 13, i % 2 ? '#2f7d45' : '#4fae62'); } }); // vaso no chão, encostado no rodapé
 
   // ---- melhorias que ainda não tinham desenho ----
-  if (up.elevador) obj(P, (L) => { // colunas do elevador atrás da vaga
-    for (const x of [166, 256]) { L.box(x, 132, x + 5, 184, '#3d6fa8', { dark: 2 }); L.rect(x - 1, 182, x + 6, 185, '#2b2422'); for (let y = 140; y < 180; y += 6) L.set(x + 2, y, '#f1c43c'); }
-    L.rect(171, 170, 182, 172, '#9aa1a3'); L.rect(240, 170, 255, 172, '#9aa1a3');
+  if (up.elevador) obj(P, (L) => { // elevador tipo plataforma no chão da vaga (fica embaixo do carro, não tampa nada)
+    L.poly([[182, 189], [244, 189], [282, 221], [144, 221]], (x, y) => ((x + y) % 7 === 0 ? '#5a5f62' : '#6b7073'));
+    for (let x = 144; x <= 282; x++) { const yb = 221; if (Math.floor(x / 4) % 2) L.set(x, yb, '#f1c43c'); else L.set(x, yb, '#1d1410'); }
+    for (let y = 189; y <= 221; y++) { const t = (y - 189) / 32, xl = Math.round(182 - 38 * t), xr = Math.round(244 + 38 * t); L.set(xl, y, Math.floor(y / 3) % 2 ? '#f1c43c' : '#1d1410'); L.set(xr, y, Math.floor(y / 3) % 2 ? '#f1c43c' : '#1d1410'); }
+    L.rect(205, 203, 221, 207, '#3d4245'); L.rect(206, 204, 220, 204, '#8a9294');
   });
-  if (up.multimetro) obj(P, (L) => { L.box(134, 119, 138, 125, '#f1c43c', { dark: 1 }); L.rect(135, 120, 137, 121, '#8fd3c1'); L.set(135, 123, '#c7453b'); L.set(137, 123, '#1d1410'); });
-  if (up.torquimetro) obj(P, (L) => { L.rect(117, 120, 150, 121, '#c9cfd1'); L.rect(117, 120, 150, 120, '#e4e9ea'); L.rect(117, 119, 123, 122, '#2b2422'); L.rect(146, 119, 150, 122, '#9aa1a3'); });
-  if (up.scanner) obj(P, (L) => { L.rect(36, 142, 38, 144, '#5a5048'); L.box(30, 130, 44, 141, '#2b2422', { dark: 1 }); L.rect(32, 132, 42, 138, '#3fbf8a'); L.set(34, 134, '#e4ffe8'); L.set(38, 136, '#e4ffe8'); }); // scanner no suporte da parede
+  if (up.multimetro || up.torquimetro || up.scanner) obj(P, (L) => { // painelzinho das ferramentas especiais (parede esquerda)
+    L.box(12, 131, 62, 155, '#4f8fa6', { dark: 2 }); for (let y = 134; y < 154; y += 3) for (let x = 14; x < 61; x += 3) L.set(x, y, '#2e5a6a');
+    if (up.scanner) { L.box(16, 135, 29, 147, '#2b2422', { dark: 1 }); L.rect(18, 137, 27, 144, '#3fbf8a'); L.set(20, 139, '#e4ffe8'); L.set(24, 141, '#e4ffe8'); }
+    if (up.multimetro) { L.box(33, 135, 40, 147, '#f1c43c', { dark: 1 }); L.rect(34, 136, 39, 138, '#8fd3c1'); L.set(35, 144, '#c7453b'); L.set(38, 144, '#1d1410'); }
+    if (up.torquimetro) { L.rect(44, 136, 46, 153, '#c9cfd1'); L.rect(44, 136, 44, 153, '#e4e9ea'); L.rect(43, 147, 47, 153, '#2b2422'); L.rect(43, 135, 47, 137, '#9aa1a3'); }
+  });
   if (up.ventilador) obj(P, (L) => { // ventilador de parede
     L.rect(332, 84, 334, 96, '#5a5048'); L.ellipse(333, 76, 9, 9, (x, y, dx, dy) => (dx * dx + dy * dy > 0.75 ? '#c9cfd1' : (Math.atan2(dy, dx) * 3 + 10) % 2 < 1 ? '#e4e9ea' : '#9aa1a3')); L.ellipse(333, 76, 2, 2, '#c7453b');
   });

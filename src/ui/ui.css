@@ -522,3 +522,6 @@
 .gm-root .gm-job-complaint::before { color: var(--rpg-sub); }
 .gm-root .gm-job-steps li.now span { background: none; color: var(--rpg-sel); }
 .gm-root .gm-job-title, .gm-root .gm-job-head { font-family: var(--f-text); }
+
+/* números na fonte legível: na Pixelify o 5 fechava e parecia 8 */
+.gm-root .gm-hud-money b, .gm-root .gm-hud-day b, .gm-root .gm-job-num, .gm-root .gm-price, .gm-root .gm-tag, .gm-root .gm-shop-sub b, .gm-root .gm-qty, .gm-root .gm-receipt, .gm-root .gm-receipt * { font-family: var(--f-text) !important; font-weight: 400 !important; }

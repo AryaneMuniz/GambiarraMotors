@@ -285,7 +285,8 @@ export function createStage(opts) {
         g: o.g ?? (kind === 'spark' ? 900 : kind === 'drop' || kind === 'flake' ? 1300 : kind === 'smoke' || kind === 'bubble' ? -40 : 0), r: Math.random() * 6 });
     }
   };
-  S.boom = (text, x, y, o = {}) => { booms.push({ text, x: clamp(x, 90, W - 90), y: clamp(y, 50, H - 40), t: 0, life: o.life || 0.9, color: o.color || '#ffdf00', fg: o.fg || '#c8282a', size: o.size || 34, rot: o.rot ?? (Math.random() - 0.5) * 0.35, w: 0 }); };
+  S.boom = () => {}; // sem palavras de onomatopeia (pedido da Ary): só os barulhinhos
+  S._boomText = (text, x, y, o = {}) => { booms.push({ text, x: clamp(x, 90, W - 90), y: clamp(y, 50, H - 40), t: 0, life: o.life || 0.9, color: o.color || '#ffdf00', fg: o.fg || '#c8282a', size: o.size || 34, rot: o.rot ?? (Math.random() - 0.5) * 0.35, w: 0 }); };
 
   const frame = (now) => {
     raf = requestAnimationFrame(frame);

@@ -656,7 +656,7 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
   let time = 0, dtLast = 1 / 60, currentStation = 'porta';
     let hood = 0, hoodTarget = 0, hoodResolve = null;
   let customer = null; // { cv, blink, look, x }
-  let carRightFrac = 0.8, carFrames = [], carFramesToken = null;
+  let carRightFrac = 0.8, carFrames = [], carFramesToken = null, carBox = [0.25, 0.3, 0.8, 0.85]; // limites do carro dentro do desenho (frações)
   let pickCb = null; let view = { k: 1, ox: 0, oy: 0 }; let safeFn = null;
   const motes = Array.from({ length: gfx === 'low' ? 25 : 70 }, (_, i) => ({ x: Math.random(), y: Math.random(), s: Math.random() }));
 
@@ -688,7 +688,7 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
         const spr = carSpriteSDF(color, kind, { yaw: YAWS[i] }); g.drawImage(spr, 0, 0, cv.width, cv.height);
         carFrames[i] = cv;
         if (i === YAWS.length - 1) { // onde termina a traseira de verdade (pra pôr o cliente do lado sem encostar)
-          try { const d = spr.getContext('2d').getImageData(0, 0, spr.width, spr.height).data; let mx = 0; for (let y = 0; y < spr.height; y++) for (let x = spr.width - 1; x > mx; x--) if (d[(y * spr.width + x) * 4 + 3]) { mx = x; break; } carRightFrac = (mx + 1) / spr.width; } catch (e) { carRightFrac = 0.8; }
+          try { const d = spr.getContext('2d').getImageData(0, 0, spr.width, spr.height).data; let x0 = 1e9, x1 = 0, y0 = 1e9, y1 = 0; for (let y = 0; y < spr.height; y++) for (let x = 0; x < spr.width; x++) if (d[(y * spr.width + x) * 4 + 3]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } carRightFrac = (x1 + 1) / spr.width; carBox = [x0 / spr.width, y0 / spr.height, (x1 + 1) / spr.width, (y1 + 1) / spr.height]; } catch (e) { carRightFrac = 0.8; }
         }
         if (i < YAWS.length - 1) setTimeout(() => mk(i + 1), 40); // os outros ângulos vão sendo desenhados durante a chegada
       };
@@ -778,7 +778,14 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
       if (hood > 0.001) { ctx.save(); ctx.translate(640 - dw / 2, y - dh + bounce); ctx.scale(s, s / squash); if (!pixelOn) drawEngineBay(ctx, car.color, hood); ctx.restore(); }
       car.box = [640 - dw / 2, y - dh, 640 + dw / 2, y];
       car.rightX = 640 - dw / 2 + carRightFrac * dw;
-      if (car.smoke) smoke(640, y - dh * 0.5, s, car.smoke);
+      if (car.smoke) { // fumaça branca sai do capô; preta/azulada sai do escapamento (atrás, embaixo)
+        const parked = car.state === 'parked' || (car.state === 'in' && p > 0.85);
+        const [bx0, by0, bx1, by1] = parked ? carBox : [0.3, 0.3, 0.7, 0.85];
+        const white = car.smoke === 'white';
+        const fx = parked ? (white ? bx0 + 0.2 * (bx1 - bx0) : bx0 + 0.95 * (bx1 - bx0)) : (white ? 0.5 : 0.62);
+        const fy = parked ? (white ? by0 + 0.5 * (by1 - by0) : by0 + 0.72 * (by1 - by0)) : (white ? 0.55 : 0.8);
+        smoke(640 - dw / 2 + fx * dw, y - dh + fy * dh, s, car.smoke);
+      }
       if (p >= 1 && car.state !== 'parked') { const r = car.resolve; if (car.state === 'out') car = null; else car.state = 'parked'; r && r(); }
     }
     if (pixelOn) livePixelFront(); else {
@@ -799,7 +806,7 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
       if (customer.x == null) customer.x = target;
       const dx = target - customer.x, walking = Math.abs(dx) > 1;
       if (walking) customer.x += Math.sign(dx) * Math.min(Math.abs(dx), 150 * dtLast);
-      const bob = walking ? (Math.floor(time * 8) % 2 ? u : 0) : (Math.floor(time * 1.5) % 2 ? u : 0);
+      const bob = walking && Math.floor(time * 8) % 2 ? u : 0; // passinho: sobe 1 pixel, sem esticar o desenho
       // pose sorteada a cada poucos segundos quando está parado (cruza os braços, mão na cintura, celular...)
       if (walking) customer.pose = 'idle';
       else if (time > (customer.poseUntil || 0)) { const P = ['idle', 'bracos', 'cintura', 'celular', 'idle']; customer.pose = P[Math.floor(Math.random() * P.length)]; customer.poseUntil = time + 3.5 + Math.random() * 3.5; }
@@ -809,7 +816,7 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
       contact(ctx, customer.x, 694, 40, 7, 0.45);
       ctx.imageSmoothingEnabled = false;
       const x = Math.round((customer.x - sw / 2) / u) * u, y = Math.round((700 - shh) / u) * u;
-      ctx.drawImage(eyes, x, y + bob, sw, shh - bob);
+      ctx.drawImage(eyes, x, y - bob, sw, shh);
       ctx.imageSmoothingEnabled = true;
     }
   }

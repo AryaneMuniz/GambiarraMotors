@@ -70,6 +70,7 @@ export default {
     S.step(4, 'Põe o filtro novo, tampa e prende as presilhas.');
     await S.pick([fresh], { hintAfter: 2 });
     await S.tween(fresh, { x: BOX.x, y: BOX.y, sx: 1, sy: 1 }, 600, eOut);
+    fresh.z = 3; // filtro fica dentro da caixa, a tampa vem por cima
     S.sfx('clique');
     await S.pick([lid], { hintAfter: 2 });
     await S.tween(lid, { x: BOX.x, y: BOX.y, sx: 1, sy: 1, rot: 0 }, 500, eOut);
