@@ -130,6 +130,7 @@ export function createUI(root, { game, bus }) {
   // ================= TOAST =================
   const toasts = h('div', { class: 'gm-toasts', 'aria-live': 'polite' });
   root.append(toasts);
+  root.append(h('div', { class: 'gm-rotate', role: 'status' }, h('div', { class: 'gm-rotate-ico', text: '📱' }), h('p', { text: 'Vira o celular de ladinho pra jogar!' }), h('small', { text: 'A oficina é larga, cabe melhor deitado.' })));
   function toast(text, kind = 'info') {
     const t = h('div', { class: 'gm-toast gm-toast-' + kind, text });
     t.style.setProperty('--rot', (Math.random() * 4 - 2).toFixed(1) + 'deg');
@@ -414,7 +415,7 @@ export function createUI(root, { game, bus }) {
   function showJobPanel(job) {
     jobRef = job;
     if (!jobPanel) {
-      jobPanel = h('div', { class: 'gm-job' + (innerWidth < 700 ? ' collapsed' : '') });
+      jobPanel = h('div', { class: 'gm-job' + (innerWidth < 700 || innerHeight < 520 ? ' collapsed' : '') }); // tela pequena: começa recolhida
       root.append(jobPanel);
     }
     refreshJob();

@@ -45,7 +45,7 @@ garage.setSafeArea?.(() => {
   const menu = innerWidth >= 800 ? document.querySelector('.gm-menu-inner')?.getBoundingClientRect() : null;
   const shop = document.querySelector('.gm-shop-panel')?.getBoundingClientRect();
   const left = shop?.width ? shop.right + 12 : menu?.width ? menu.right + 24 : jr && jr.width && innerWidth > 900 ? jr.right + 8 : 0;
-  return { bottom, left, top: 70 };
+  return { bottom, left, top: innerHeight < 520 ? 44 : 70 }; // tela baixa: topo enxuto
 });
 addEventListener('pointerdown', () => audio.unlock(), { once: true });
 addEventListener('keydown', () => audio.unlock(), { once: true });
