@@ -321,8 +321,7 @@ function drawSign(L, tier, color) {
     for (let y = 57; y <= 74; y++) for (let x = 173; x <= 253; x++) { if (y === 62 || y === 68) L.set(x, y, '#6f4128'); else if ((x * 5 + y * 3) % 23 === 0) L.set(x, y, '#7a4a2e'); }
     L.rect(173, 57, 253, 57, '#f4efe6'); L.rect(173, 74, 253, 74, '#f4efe6'); L.rect(173, 57, 173, 74, '#f4efe6'); L.rect(253, 57, 253, 74, '#f4efe6');
     const tx = 214 - Math.floor(textW('GAMBIARRA', F5) / 2);
-    text(L, 'GAMBIARRA', tx, 60, '#5a1c14', F5); text(L, 'GAMBIARRA', tx - 1, 60, '#5a1c14', F5);
-    text(L, 'GAMBIARRA', tx - 1, 59, '#f1c43c', F5); text(L, 'GAMBIARRA', tx - 2, 59, '#f1c43c', F5);
+    text(L, 'GAMBIARRA', tx + 1, 60, '#5a1c14', F5); text(L, 'GAMBIARRA', tx, 59, '#f1c43c', F5); // letra fina com sombra de 1 px (sem grudar)
     const sw = textW('MOTORS'); text(L, 'MOTORS', 214 - Math.floor(sw / 2), 68, '#f4efe6');
     signLamps(L);
     return;
