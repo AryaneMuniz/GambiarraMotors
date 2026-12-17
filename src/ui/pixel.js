@@ -10,6 +10,7 @@ const SKINS = ['#f7d5b5', '#e9b48c', '#cf9065', '#a96a40', '#7b4a2b', '#4d2d1b']
 
 function hexToRgb(h) { h = h.replace('#', ''); if (h.length === 3) h = h.split('').map((c) => c + c).join(''); const n = parseInt(h, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
 function rgbToHex(r, g, b) { return '#' + [r, g, b].map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join(''); }
+function mix(a, b, t) { const A = hexToRgb(a), Bc = hexToRgb(b); return rgbToHex(A[0] + (Bc[0] - A[0]) * t, A[1] + (Bc[1] - A[1]) * t, A[2] + (Bc[2] - A[2]) * t); }
 export function sh(hex, amt) { const [r, g, b] = hexToRgb(hex); const t = amt < 0 ? 0 : 255, p = Math.abs(amt); return rgbToHex(r + (t - r) * p, g + (t - g) * p, b + (t - b) * p); }
 function hashStr(s) { let h = 2166136261; for (const c of String(s || '')) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
 
@@ -101,29 +102,39 @@ function hat(G, id, c) {
 // ---------- rosto ----------
 function face(G, look, mood, skin, hc, blink) {
   const { set, mir } = G;
-  const eye = '#1d1410', white = '#f4efe6', brow = sh(hc, -0.25), lip = look.body === 'mina' ? '#a8473f' : sh(skin, -0.38);
-  const shd = sh(skin, -0.16);
-  // olhos (3 px: branco por fora, pupila 2 px)
+  const eye = '#1d1410', white = '#f8f3ea', iris = '#5a3a22', brow = sh(hc, -0.3), mina = look.body === 'mina';
+  const lip = mina ? '#b04a44' : sh(skin, -0.4), mouth = '#6e2a26', shd = sh(skin, -0.16);
+  const happy = mood === 'feliz', angry = mood === 'bravo', think = mood === 'pensando';
+  // olhos: 3x2 com pálpebra, branco, íris e pupila (feliz = olhinho fechado sorrindo)
   for (const side of [0, 1]) {
-    const X = (x) => side ? mir(x) : x;
-    if (blink) { set(X(17), 18, sh(skin, -0.3)); set(X(18), 18, eye); set(X(19), 18, eye); continue; }
-    set(X(17), 18, white); set(X(18), 18, eye); set(X(19), 18, eye);
-    set(X(18), 17, sh(skin, -0.25)); set(X(19), 17, sh(skin, -0.25));
-    if (look.body === 'mina') { set(X(17), 17, eye); set(X(16), 17, eye); }
+    const X = (x) => (side ? mir(x) : x);
+    if (blink) { set(X(17), 18, sh(skin, -0.32)); set(X(18), 18, eye); set(X(19), 18, eye); continue; }
+    if (happy) { set(X(17), 18, eye); set(X(18), 17, eye); set(X(19), 18, eye); if (mina) set(X(16), 17, eye); continue; }
+    const look2 = think ? 1 : 0; // pensando: olhar de canto
+    set(X(17), 17, eye); set(X(18), 17, eye); set(X(19), 17, eye);                  // pálpebra/cílio
+    set(X(17), 18, white); set(X(18), 18, white); set(X(19), 18, white);
+    set(X(18 + look2), 18, iris); set(X(19 + look2 > 19 ? 19 : 19), 18, eye);       // íris + pupila
+    if (!angry) set(X(17), 19, sh(skin, -0.1));                                       // olheira suave
+    if (mina) { set(X(16), 17, eye); set(X(16), 16, eye); }                           // cílios
+    if (angry) set(X(17), 17, sh(skin, -0.35));
   }
-  // sobrancelha por humor
-  const browL = mood === 'bravo' ? [[17, 15], [18, 15], [19, 16]] : mood === 'pensando' ? [[17, 15], [18, 15], [19, 15]] : [[17, 15], [18, 15], [19, 15]];
-  const browR = mood === 'bravo' ? [[24, 16], [25, 15], [26, 15]] : mood === 'pensando' ? [[24, 14], [25, 14], [26, 15]] : [[24, 15], [25, 15], [26, 15]];
-  for (const [x, y] of [...browL, ...browR]) set(x, y, brow);
-  // nariz
-  set(22, 20, shd); set(22, 21, sh(skin, -0.24)); set(21, 21, shd);
+  // sobrancelhas por humor
+  const B = angry ? [[17, 15], [18, 15], [19, 16], [24, 16], [25, 15], [26, 15]]
+    : think ? [[17, 15], [18, 15], [19, 15], [24, 14], [25, 14], [26, 15]]
+    : happy ? [[17, 15], [18, 14], [19, 14], [24, 14], [25, 14], [26, 15]]
+    : [[17, 15], [18, 15], [19, 15], [24, 15], [25, 15], [26, 15]];
+  for (const [x, y] of B) set(x, y, brow);
+  // nariz com luz e sombra
+  set(22, 19, sh(skin, 0.08)); set(22, 20, shd); set(22, 21, sh(skin, -0.26)); set(21, 21, shd);
+  // bochechas rosadas
+  if (happy || mina) { set(17, 21, mix(skin, '#e0607a', 0.35)); set(26, 21, mix(skin, '#e0607a', 0.3)); }
   // boca
-  if (mood === 'feliz') { set(19, 22, lip); set(24, 22, lip); for (let x = 20; x <= 23; x++) set(x, 23, x === 20 || x === 23 ? lip : '#7a2e28'); }
-  else if (mood === 'bravo') { for (let x = 19; x <= 24; x++) set(x, 23, lip); set(19, 24, lip); set(24, 24, lip); }
-  else if (mood === 'pensando') { set(22, 23, lip); set(23, 23, lip); set(24, 22, lip); }
-  else { for (let x = 20; x <= 23; x++) set(x, 23, lip); }
-  // bochecha / queixo
-  set(17, 21, sh(skin, -0.05)); set(26, 21, sh(skin, -0.12));
+  if (happy) { set(19, 22, lip); set(24, 22, lip); for (let x = 20; x <= 23; x++) set(x, 23, mouth); set(21, 23, '#f4efe6'); set(22, 23, '#f4efe6'); set(21, 24, '#c75a5a'); set(22, 24, '#c75a5a'); }
+  else if (angry) { for (let x = 20; x <= 23; x++) set(x, 23, mouth); set(19, 24, lip); set(24, 24, lip); }
+  else if (think) { set(21, 23, lip); set(22, 23, lip); set(23, 22, lip); }
+  else { set(20, 23, lip); set(21, 23, lip); set(22, 23, lip); set(23, 22, lip); }
+  // queixo
+  set(26, 22, sh(skin, -0.12));
 }
 
 // ---------- catálogo do criador ----------
@@ -165,9 +176,16 @@ function body(G, look, skin, civil) {
   rect(19, 26, 24, 29, skin); rect(23, 26, 24, 29, skSh); rect(19, 26, 24, 26, skDk);
 
   // braços (pele) abaixo da manga, e mãos
-  for (let y = sleeveEnd + 1; y <= 61; y++) { set(8 + n, y, skin); set(9 + n, y, skin); set(10 + n, y, skSh); set(mir(8 + n), y, skSh); set(mir(9 + n), y, skin); set(mir(10 + n), y, skin); }
-  rect(7 + n, 62, 10 + n, 66, skin); rect(10 + n, 62, 10 + n, 66, skSh); set(7 + n, 66, null);
-  rect(mir(10 + n), 62, mir(7 + n), 66, skin); rect(mir(7 + n), 62, mir(7 + n), 66, skSh); set(mir(7 + n), 66, null);
+  const off = (y) => -Math.min(3, Math.max(0, Math.floor((y - Math.max(sleeveEnd, 34)) / 6))); // braço abrindo um pouco pra fora
+  for (let y = sleeveEnd + 1; y <= 61; y++) { const o = off(y);
+    set(8 + n + o, y, sh(skin, 0.06)); set(9 + n + o, y, skin); set(10 + n + o, y, skSh);
+    set(mir(8 + n + o), y, skSh); set(mir(9 + n + o), y, skin); set(mir(10 + n + o), y, skin);
+    if (y === 47 || y === 48) { set(10 + n + o, y, skDk); set(mir(10 + n + o), y, skDk); } } // dobra do cotovelo
+  const oh = off(62);
+  for (const sd of [0, 1]) { const X = (x) => (sd ? mir(x) : x), sx = 7 + n + oh;
+    for (let y = 62; y <= 66; y++) for (let x = sx; x <= sx + 3; x++) { if (y === 66 && x === sx) continue; set(X(x), y, x === sx + 3 ? skSh : y === 66 ? skSh : skin); }
+    set(X(sx + 3), 62, skin); set(X(sx + 3), 63, skin); set(X(sx + 4), 63, skSh); // polegar
+    set(X(sx + 1), 64, skDk); set(X(sx + 2), 65, skDk); } // dedos
   if (sleeveEnd < 31) { rect(9 + n, 29, 11 + n, 31, skin); rect(mir(11 + n), 29, mir(9 + n), 31, skSh); }
 
   // tronco
@@ -258,7 +276,7 @@ function body(G, look, skin, civil) {
     if (t === 'tenis_branco') { const ac = look.hatColor && look.hatColor !== '#f4efe6' ? look.hatColor : '#002776'; for (const x of [15, 16, 17]) set(x, 94, ac); for (const x of [28, 29, 30]) set(x, 94, ac); }
     if (t === 'bota') { for (let x = 10; x <= 20; x++) set(x, 91, sh(shoe, -0.2)); for (let x = 23; x <= 33; x++) set(x, 91, sh(shoe, -0.2)); }
   }
-  return { roupa, sleeveEnd, n };
+  return { roupa, sleeveEnd, n, off };
 }
 
 // ---------- barba e acessórios ----------
@@ -275,8 +293,8 @@ function acessorios(G, look, info, skin) {
   const { set, mir } = G, acc = look.acess || [], n = info.n;
   const gold = '#e3c15a', goldD = '#a88a2e';
   if (acc.includes('corrente')) { for (const [x, y] of [[18, 30], [19, 31], [20, 32], [23, 32], [24, 31], [25, 30]]) set(x, y, gold); set(21, 33, gold); set(22, 33, goldD); set(21, 34, goldD); }
-  if (acc.includes('relogio')) { for (let x = 8 + n; x <= 10 + n; x++) { set(x, 58, '#2a2a2e'); set(x, 59, '#2a2a2e'); } set(9 + n, 58, gold); }
-  if (acc.includes('tatuagem') && info.sleeveEnd < 48) { const ink = '#2d4a63'; for (const [x, y] of [[9, 50], [10, 51], [9, 52], [10, 53], [9, 54], [8, 52]]) set(mir(x + n), y, ink); }
+  if (acc.includes('relogio')) { const o = info.off(58); for (let x = 8 + n + o; x <= 10 + n + o; x++) { set(x, 58, '#2a2a2e'); set(x, 59, '#2a2a2e'); } set(9 + n + o, 58, gold); }
+  if (acc.includes('tatuagem') && info.sleeveEnd < 48) { const ink = '#2d4a63'; for (const [x, y] of [[9, 50], [10, 51], [9, 52], [10, 53], [9, 54], [8, 52]]) set(mir(x + n + info.off(y)), y, ink); }
   if (acc.includes('pano')) { for (let y = 28; y <= 38; y++) for (let x = 30; x <= 34; x++) if (y < 31 || x > 31 + (y > 34 ? 1 : 0)) set(x - n, y, (x + y) % 2 ? '#c7453b' : '#a83a31'); }
   if (acc.includes('curativo')) { set(24, 20, '#e9c9a0'); set(25, 20, '#e9c9a0'); set(26, 20, '#d9b588'); set(25, 19, '#d9b588'); }
   if (acc.includes('brinco')) { set(15, 21, gold); set(28, 21, goldD); }

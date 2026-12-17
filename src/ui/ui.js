@@ -6,7 +6,8 @@ import {
   ROUPAS, ROUPA_NAMES, ESTAMPAS, ESTAMPA_NAMES, CALCAS, CALCA_NAMES, TENIS, TENIS_NAMES, BARBAS, BARBA_NAMES, ACESSORIOS, ACESSORIO_NAMES, SHIRT_COLORS, PANTS_COLORS,
 } from './portrait.js';
 import { FAULTS } from '../data/faults.js';
-import { animate, drawBeach } from './loading.js';
+import { animate } from './loading.js';
+import { drawBeachPixel } from './loading-pixel.js';
 import { createSavingDrawer } from './saving.js';
 
 // ---------- utilidades ----------
@@ -607,7 +608,7 @@ export function createUI(root, { game, bus }) {
       const el = layer('gm-loading', { role: 'status', 'aria-label': 'Carregando' }, cv,
         h('div', { class: 'gm-load-top' }, logoEl(true),
           h('div', { class: 'gm-load-bar' }, fill), h('div', { class: 'gm-load-txt', text: 'Carregando a oficina…' })));
-      loading = { el, fill, anim: animate(cv, drawBeach) };
+      loading = { el, fill, anim: animate(cv, drawBeachPixel) };
     }
     loading.fill.style.width = Math.round(p * 100) + '%';
   }

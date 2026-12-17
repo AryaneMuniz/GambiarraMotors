@@ -203,8 +203,8 @@ MODELS.besouro.scale = 1.12;
 const TIRE = '#1f1a18', RIM = '#c9cfd1', GLASS = ['#f3cf98', '#dcab80', '#ad7a60', '#7f5848', '#5a3d32', '#432c24'];
 const BAYER = [[0, 0.5], [0.75, 0.25]];
 
-export function renderCarSDF(color = '#5aa0c8', kind = 'sedan', { yaw = -42, pitch = 16 } = {}) {
-  const mdl = MODELS[kind] || MODELS.sedan, k = (mdl.scale || 1) * CAR_K;
+export function renderCarSDF(color = '#5aa0c8', kind = 'sedan', { yaw = -42, pitch = 16, scale = CAR_K } = {}) {
+  const mdl = MODELS[kind] || MODELS.sedan, k = (mdl.scale || 1) * scale;
   const a = yaw * Math.PI / 180, p = pitch * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), cp = Math.cos(p), sp = Math.sin(p);
   const P = new Px(SW, SH), depth = new Float32Array(SW * SH).fill(1e9), matBuf = new Uint8Array(SW * SH), glassBuf = new Uint8Array(SW * SH);
   const Lv = (() => { const v = [0.62, -0.3, 0.72], l = len3(...v); return v.map((c) => c / l); })();

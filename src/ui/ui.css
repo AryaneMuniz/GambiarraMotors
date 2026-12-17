@@ -500,3 +500,6 @@
 /* fonte dos textos: DotGothic16 (pixel de RPG, C bem aberto, acento e ç). Títulos grandes seguem na Pixelify. */
 .gm-root { --f-text: 'DotGothic16', 'Pixelify Sans', 'Courier New', monospace; --f-hand: 'DotGothic16', 'Pixelify Sans', monospace; }
 .gm-root .gm-cr-tab, .gm-root .gm-cr-sec h3, .gm-root .gm-thumb span, .gm-root .gm-seg-btn, .gm-root .gm-hud-money small, .gm-root .gm-hud-day small, .gm-root .gm-shop-head small { font-family: var(--f-text) !important; }
+
+.gm-root .gm-load-txt, .gm-root .gm-logo-tag, .gm-root .gm-save-msg { font-family: var(--f-text) !important; }
+.gm-root .gm-scene-cv { image-rendering: pixelated; }
