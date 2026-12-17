@@ -62,11 +62,19 @@ export default {
     await S.tween(old, { x: 1400, y: 200, rot: 1.5 }, 500, eIn); old.visible = false;
     S.pop('Filamento partido. Morreu mesmo.', 'info', 1400);
     // 3. pegar a nova
-    S.step(2, 'Pega a lâmpada nova.');
-    const how = await S.choose('Como você pega a lâmpada nova?', [{ id: 'vidro', label: 'Pelo vidro, com o dedão' }, { id: 'base', label: 'Pela base de metal' }]);
-    if (how === 'vidro') S.oops('Dedo no vidro deixa gordura e a lâmpada queima rapidinho!', 0.15, 'Pegou a lâmpada pelo vidro', neu);
-    else S.good('Isso! Pela base, sem encostar no vidro.');
-    await S.pick([neu], { hintAfter: 2 });
+    S.step(2, 'Pega a lâmpada nova (do jeito certo!).');
+    // sem cartão: você toca na lâmpada. Pelo vidro = gordura do dedo (perde capricho); pela base de metal = certo
+    const ax = Math.cos(neu.rot + Math.PI / 2), ay = Math.sin(neu.rot + Math.PI / 2); // eixo da lâmpada (do vidro pra base)
+    const atBase = S.add({ x: neu.x + ax * 53, y: neu.y + ay * 53, z: 8, hr: 22 }), atGlass = S.add({ x: neu.x - ax * 10, y: neu.y - ay * 10, z: 7, hr: 34 });
+    let touchedGlass = false;
+    for (;;) {
+      const h = await S.pick([atBase, atGlass], { hint: false });
+      if (h === atBase) { S.good(touchedGlass ? 'Agora sim, pela base.' : 'Isso! Pela base, sem encostar no vidro.'); break; }
+      if (!touchedGlass) S.oops('Dedo no vidro! A gordura da pele queima a lâmpada rapidinho. Pega pela BASE de metal', 0.15, 'Pegou a lâmpada pelo vidro', neu);
+      else S.pop('Pela BASE de metal!', 'bad', 1200);
+      touchedGlass = true;
+    }
+    S.remove(atBase); S.remove(atGlass);
     await S.tween(neu, { x: C.x, y: C.y, rot: 0.4, sx: 1, sy: 1 }, 600, eOut);
     // 4. encaixar
     S.step(3, 'Encaixa e gira pra travar.');
