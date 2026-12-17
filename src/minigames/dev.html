@@ -7,7 +7,7 @@ button.x{background:#8fd3c1}#mg{position:fixed;inset:0;display:none;z-index:5}la
 <p><label><input type="checkbox" id="low"> gfx low</label><label><input type="checkbox" id="comp"> compressor</label><label><input type="checkbox" id="elev"> elevador</label><label><input type="checkbox" id="torq"> torquímetro</label><label><input type="checkbox" id="scan"> scanner</label>
 <label>modelo <select id="model"><option>sedan</option><option>besouro</option><option>perua</option><option>quadradinho</option><option>hatchback-sports</option><option>van</option><option>suv</option><option>truck</option></select></label>
 <label>cor <input type="color" id="color" value="#d9622b"></label>
-<label>defeitos raio-X <input id="faults" value="oil,tire" size="22"></label></p>
+<label>dificuldade <input id="diff" type="number" min="1" max="5" value="1" style="width:3em"></label> <label>defeitos raio-X <input id="faults" value="oil,tire" size="22"></label></p>
 <pre id="out"></pre><div id="mg"></div>
 <script type="module">
 import { runMinigame, runDiagnosis } from './index.js';
@@ -15,13 +15,19 @@ const $ = (id) => document.getElementById(id);
 const mg = $('mg'), out = $('out');
 const opts = () => ({ container: mg, car: { model: $('model').value, color: $('color').value },
   upgrades: { compressor: $('comp').checked, elevador: $('elev').checked, torquimetro: $('torq').checked, scanner: $('scan').checked },
-  gfx: $('low').checked ? 'low' : 'high', emitSfx: (n) => console.log('sfx', n) });
+  gfx: $('low').checked ? 'low' : 'high', difficulty: Number($('diff').value) || 1, emitSfx: (n) => console.log('sfx', n) });
 const run = async (name, fn) => { mg.style.display = 'block'; const r = await fn(); mg.style.display = 'none'; mg.replaceChildren(); out.textContent = name + ' → ' + JSON.stringify(r) + '\n' + out.textContent; window.lastResult = r; };
-for (const id of ['oil', 'spark', 'battery', 'tire', 'belt', 'head']) {
+for (const id of ['oil', 'spark', 'battery', 'tire', 'belt', 'head', 'lamp', 'airfilter', 'brake', 'radiator', 'fuse', 'shock', 'alternator']) {
   const b = document.createElement('button'); b.textContent = id; b.id = 'b-' + id;
   b.onclick = () => run(id, () => runMinigame(id, opts()));
   $('btns').append(b);
 }
+// só o torquímetro (pra testar o mostrador sem passar pelos outros passos)
+{ const t = document.createElement('button'); t.textContent = 'torque'; t.id = 'b-torque';
+  t.onclick = () => run('torque', async () => { const { createStage } = await import('./paintkit.js'); const o = opts();
+    const S = createStage({ container: mg, gfx: o.gfx, emitSfx: o.emitSfx, upgrades: o.upgrades, difficulty: o.difficulty, title: 'Torque', steps: ['Aperta no torque'], par: 30 });
+    S.step(0, 'Segura e solta no verde'); const r = await S.torque({ title: 'Torque', at: { x: 640, y: 470 } }); S.destroy?.(); return r; });
+  $('btns').append(t); }
 const x = document.createElement('button'); x.textContent = 'raio-X'; x.className = 'x'; x.id = 'b-xray';
 x.onclick = () => run('raio-X', () => runDiagnosis({ ...opts(), faults: $('faults').value.split(',').map((s) => s.trim()).filter(Boolean) }));
 $('btns').append(x);

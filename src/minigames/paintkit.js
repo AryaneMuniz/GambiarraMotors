@@ -241,7 +241,7 @@ export function createStage(opts) {
   const pxU = bgS * Math.max(PXU, 2.6 / Math.max(view.sc, 0.1)); // pixel nunca menor que ~2.6px na tela
   const ro = new ResizeObserver(fit); ro.observe(play);
 
-  const S = { low, upgrades: upgrades || {}, q: 1, remarks: [], cancelled: false, finished: false, time: 0, anim: 0, extra: {}, root, W, H, extraEl,
+  const S = { low, difficulty: Math.max(1, Math.min(5, opts.difficulty || 1)), upgrades: upgrades || {}, q: 1, remarks: [], cancelled: false, finished: false, time: 0, anim: 0, extra: {}, root, W, H, extraEl,
     rng: makeRng(1234 + Math.floor(Math.random() * 99999)), bg: null, cursor: 'hand', pressed: false, btnPressed: false, ptr: null, lastMove: 0, input: null, bgS };
   S.sfx = (n) => { try { emitSfx(n); } catch (e) { /* som é opcional */ } };
   S.sprite = (w, h, fn) => bakePixel(makeSprite(w, h, fn, bgS), pxU);
@@ -579,17 +579,27 @@ export function createStage(opts) {
     return () => { S.hideHold(); off(); offT(); offO(); };
   });
 
-  // torque/tensão: segura pra subir o ponteiro e solta na faixa verde (medidor na faixa de baixo)
+  // torque/tensão: segura pra subir o ponteiro e solta na faixa verde.
+  // Mostrador de torquímetro em pixel art grudado no parafuso (sem barra lá embaixo). Dificuldade: faixa mais estreita, ponteiro mais rápido e tremendo.
   S.torque = (o = {}) => S.task((done) => {
+    const d = S.difficulty;
     let [g0, g1] = o.green || [0.62, 0.8];
-    if (S.upgrades.torquimetro) { g0 -= 0.035; g1 += 0.035; }
-    const speed = o.speed || 0.5;
-    let v = o.start || 0, was = false, lastC = v;
-    const el = document.createElement('div'); el.className = 'cz-gauge';
-    el.innerHTML = `${o.title || 'Torque'}<div class="bar"><div class="z" style="left:0;width:${g0 * 100}%;background:#e9e0cf"></div>
-<div class="z" style="left:${g0 * 100}%;width:${(g1 - g0) * 100}%;background:#009c3b"></div><div class="z" style="left:${g1 * 100}%;right:0;background:#d9622b"></div><div class="needle"></div></div>`;
-    extraEl.append(el);
-    const needle = el.querySelector('.needle');
+    const mid = (g0 + g1) / 2, half = ((g1 - g0) / 2) * (1 - (d - 1) * 0.12) + (S.upgrades.torquimetro ? 0.035 : 0);
+    g0 = mid - half; g1 = mid + half;
+    const speed = (o.speed || 0.5) * (1 + (d - 1) * 0.12), shake = (d - 1) * 0.011;
+    let v = o.start || 0, was = false, lastC = v, shown = v;
+    const N = 48, dial = document.createElement('canvas'); dial.width = dial.height = N; const dg = dial.getContext('2d');
+    const A0 = Math.PI * 0.75, SPAN = Math.PI * 1.5; // ponteiro vai de baixo-esquerda (0) até baixo-direita (1)
+    const ang = (u) => A0 + Math.min(1.06, Math.max(0, u)) / 1.06 * SPAN;
+    const face = (() => { const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), cx = N / 2 - 0.5;
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const dx = x - cx, dy = y - cx, r = Math.hypot(dx, dy); if (r > 23) continue;
+        let col = r > 21 ? '#1d1410' : r > 20 ? '#8a8f91' : '#f4efe6';
+        if (r <= 19 && r > 15) { const rel = (((Math.atan2(dy, dx) - A0) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI), u = rel / SPAN * 1.06;
+          if (rel <= SPAN) col = u < g0 ? '#b8b0a0' : u <= g1 ? '#2fae4a' : '#d9483a'; }
+        g.fillStyle = col; g.fillRect(x, y, 1, 1); }
+      for (let k = 0; k <= 10; k++) { const a = ang(k / 10 * 1.06); for (let r = 12; r <= 14; r++) { g.fillStyle = '#3a2418'; g.fillRect(Math.round(cx + Math.cos(a) * r), Math.round(cx + Math.sin(a) * r), 1, 1); } }
+      g.fillStyle = '#3a2418'; g.fillRect(cx - 4, cx + 9, 9, 3); // plaquinha de baixo
+      return c; })();
     S.showHold(o.label || 'Segura pra apertar');
     const off = setInput({});
     const offT = S.tick((dt) => {
@@ -604,7 +614,6 @@ export function createStage(opts) {
           const err = Math.abs(v - (g0 + g1) / 2) / ((g1 - g0) / 2);
           S.penal(0.03 * err);
           S.pop(err < 0.4 ? 'Torque no capricho!' : 'No verde!', 'ok', 900); S.sfx('clique');
-          if (o.at) S.boom('TÉC!', o.at.x, o.at.y - 50, { size: 26, color: '#8fd3c1', fg: '#1d1410' });
           done({ v, err });
         } else {
           S.oops('Passou do torque! Afrouxa e vai de novo', 0.07, 'Passou do torque', o.obj);
@@ -612,10 +621,22 @@ export function createStage(opts) {
         }
       }
       was = h;
-      needle.style.left = Math.min(1, v) * 100 + '%';
+      // ponteiro: segue o aperto com um tremidinho que cresce com a dificuldade (mais forte quando está segurando)
+      const jit = shake * (h ? 1 : 0.35) * (Math.sin(S.time * 37) + Math.sin(S.time * 23.7) * 0.6);
+      shown += (v + jit - shown) * Math.min(1, dt * 18);
       S.holdProgress(Math.min(1, v));
     });
-    return () => { el.remove(); S.hideHold(); off(); offT(); };
+    const offO = S.overlay((g) => {
+      const c = o.at ? { x: o.at.x + (o.at.hx || 0), y: o.at.y + (o.at.hy || 0) } : { x: S.W / 2, y: 150 };
+      const sc = 3, size = N * sc, px = Math.round(c.x - size / 2), py = Math.round(c.y - size - 70 < 20 ? c.y + 70 : c.y - size - 70);
+      dg.clearRect(0, 0, N, N); dg.drawImage(face, 0, 0);
+      const a = ang(shown), cx = N / 2 - 0.5; dg.fillStyle = '#c7302a';
+      for (let r = 0; r <= 17; r += 0.5) dg.fillRect(Math.round(cx + Math.cos(a) * r), Math.round(cx + Math.sin(a) * r), 1, 1);
+      dg.fillStyle = '#1d1410'; dg.fillRect(cx - 1, cx - 1, 3, 3);
+      g.save(); g.imageSmoothingEnabled = false; g.drawImage(dial, px, py, size, size); g.restore();
+      label(g, (o.title || 'Torque').toUpperCase(), c.x, py + size + 14, { size: 14, color: '#ffdf00' });
+    });
+    return () => { S.hideHold(); off(); offT(); offO(); };
   });
 
   // segurar até completar (bombear macaco, levantar peça pesada...)

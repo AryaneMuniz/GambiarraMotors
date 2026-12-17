@@ -132,7 +132,7 @@ async function playJob(job) {
     await garage.goTo(station(faultId));
     if (station(faultId) === 'capo') await garage.openHood();
     mg.style.display = 'block';
-    const r = await runMinigame(faultId, { container: mg, car: job.car, upgrades: game.state.upgrades, gfx: game.state.settings.gfx, emitSfx: (name) => bus.emit('sfx', { name }) });
+    const r = await runMinigame(faultId, { container: mg, car: job.car, difficulty: job.difficulty || 1, upgrades: game.state.upgrades, gfx: game.state.settings.gfx, emitSfx: (name) => bus.emit('sfx', { name }) });
     mg.style.display = 'none'; mg.replaceChildren();
     if (r.cancelled) {
       if (station(faultId) === 'capo') await garage.closeHood();
