@@ -88,7 +88,7 @@ export default {
     const btn = S.button('Buzinar');
     await new Promise((res) => { btn.onclick = () => { S.sfx('clique'); res(); }; });
     btn.remove();
-    S.boom('BÍÍÍ-BÍÍÍ!', 640, 150, { size: 46, color: '#f1c43c', life: 1.2 }); S.shake(0.2);
+    S.sfx('buzina'); S.boom('BÍÍÍ-BÍÍÍ!', 640, 150, { size: 46, color: '#f1c43c', life: 1.2 }); S.shake(0.2);
     S.good('Buzina de volta!');
     await S.wait(800);
   },

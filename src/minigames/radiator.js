@@ -58,7 +58,7 @@ export default {
       const off = S.setInput({ down(pt) { if (S.hitObj(cap, pt) && temp > 0.5) {
         S.emit('smoke', TANK.x, TANK.y - 60, 14, { speed: 200, life: 1.6 }); S.boom('PSSSSHH!', TANK.x, TANK.y - 120, { size: 38, color: '#f4efe6' }); S.shake(0.4);
         S.oops(burned ? 'Ainda tá fervendo!' : 'Espirrou água fervendo! Radiador quente nunca se abre.', burned ? 0.05 : 0.2, 'Abriu o radiador quente', cap); burned = true; } } });
-      const offT = S.tick((dt) => { if (S.btnPressed) { t += dt; temp = 1 - Math.min(1, t / dur) * 0.8; S.holdProgress(Math.min(1, t / dur)); if (t >= dur) done(); } });
+      const offT = S.tick((dt) => { if (S.btnPressed && !S.latch) { t += dt; temp = 1 - Math.min(1, t / dur) * 0.8; S.holdProgress(Math.min(1, t / dur)); if (t >= dur) done(); } });
       return () => { off(); offT(); S.hideHold(); };
     });
     steam();

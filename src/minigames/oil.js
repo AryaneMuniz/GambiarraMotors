@@ -172,7 +172,7 @@ export default {
       btn.onclick = () => { S.sfx('clique'); wantDone = true; S.squash(cap); };
       const offIn = S.setInput({});
       const off = S.tick((dt) => {
-        const h = S.btnPressed || S.pressed;
+        const h = S.down();
         jug.rot = lerp(jug.rot, h ? -1.05 : -0.3, Math.min(1, dt * 8));
         pour.on = h && jug.rot < -0.8;
         if (pour.on) {

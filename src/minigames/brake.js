@@ -78,6 +78,7 @@ export default {
         return () => { btn.remove(); off(); };
       });
       const ok = Math.abs((((p.rot - right) % TAU) + TAU) % TAU) < 0.1 || Math.abs((((p.rot - right) % TAU) + TAU) % TAU - TAU) < 0.1;
+      p.z = 3; // pastilha fica dentro da pinça (a pinça fecha por cima)
       if (ok) S.good('Isso! Lona encostando no disco.');
       else { S.oops('Ao contrário é ferro raspando no disco! A lona vai virada pro disco.', wrongOnce ? 0.1 : 0.2, 'Pastilha com a lona virada errado', p); wrongOnce = true; await S.tween(p, { rot: right }, 250, eOut); }
     }

@@ -61,6 +61,7 @@ export default {
     await S.tween(old, { x: 180, y: 300, rot: -0.8, sx: 0.7, sy: 0.7 }, 600, eOut);
     await S.pick([neu], { hintAfter: 2 });
     await S.tween(neu, { x: 640, y: 340, rot: 0, sx: 1, sy: 1 }, 600, eOut);
+    neu.z = 3; // no lugar do velho: as porcas ficam por cima
     S.sfx('clique'); S.squash(neu);
     // 4
     S.step(3, 'Aperta as duas no torque.');

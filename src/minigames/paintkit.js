@@ -418,7 +418,7 @@ export function createStage(opts) {
   let downAt = null;
   const onDown = (e) => {
     e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (er) { /* */ }
-    const p = toL(e); S.ptr = { ...p, type: e.pointerType, in: true }; S.pressed = true; S.lastMove = S.anim; downAt = p;
+    const p = toL(e); S.ptr = { ...p, type: e.pointerType, in: true }; S.pressed = true; S.latch = false; S.lastMove = S.anim; downAt = p;
     if (e.pointerType !== 'mouse') tap = { ...p, t: S.anim };
     S.input && S.input.down && S.input.down(p, e);
   };
@@ -429,7 +429,7 @@ export function createStage(opts) {
     S.input && S.input.hover && S.input.hover(p, e);
   };
   const onUp = (e) => {
-    if (!S.pressed) return; S.pressed = false; const p = toL(e);
+    if (!S.pressed) return; S.pressed = false; S.latch = false; const p = toL(e);
     const moved = downAt ? Math.hypot(p.x - downAt.x, p.y - downAt.y) : 0;
     S.input && S.input.up && S.input.up(p, e, moved);
   };
@@ -438,7 +438,7 @@ export function createStage(opts) {
   cv.style.cursor = 'none';
   const setInput = (h) => { const prev = S.input; S.input = h; return () => { if (S.input === h) S.input = prev; }; };
   S.setInput = setInput;
-  const hb = (v) => { S.btnPressed = v; holdBtn.classList.toggle('on', v); };
+  const hb = (v) => { S.btnPressed = v; S.latch = false; holdBtn.classList.toggle('on', v); };
   holdBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); hb(true); });
   for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) holdBtn.addEventListener(ev, () => hb(false));
   const onKey = (e) => { if ((e.code === 'Space' || e.code === 'Enter') && !holdBtn.hidden) { e.preventDefault(); hb(e.type === 'keydown'); } };
@@ -453,7 +453,7 @@ export function createStage(opts) {
     if (S.cancelled) { reject(new Cancelled()); return; }
     const e = { reject, cleanup: null }; pending.add(e);
     let finished = false;
-    const done = (v) => { if (finished) return; finished = true; pending.delete(e); try { e.cleanup && e.cleanup(); } catch (err) { console.warn(err); } resolve(v); };
+    const done = (v) => { if (finished) return; finished = true; pending.delete(e); if (S.btnPressed || S.pressed) S.latch = true; // etapa acabou com o dedo ainda apertado: a próxima espera soltar try { e.cleanup && e.cleanup(); } catch (err) { console.warn(err); } resolve(v); };
     let c; try { c = fn(done); } catch (err) { pending.delete(e); reject(err); return; }
     if (finished) { try { c && c(); } catch (err) { console.warn(err); } } else e.cleanup = c || null;
   });
@@ -515,7 +515,8 @@ export function createStage(opts) {
   S.showHold = (lbl) => { holdBtn.hidden = false; holdBtn.textContent = lbl; holdBtn.style.setProperty('--p', 0); };
   S.holdProgress = (f) => holdBtn.style.setProperty('--p', f);
   S.hideHold = () => { holdBtn.hidden = true; S.btnPressed = false; holdBtn.classList.remove('on'); };
-  S.holding = () => S.btnPressed || (S.pressed && S.anim - S.lastMove > 0.28);
+  S.down = () => !S.latch && (S.btnPressed || S.pressed); // apertando de verdade (não vale o aperto que sobrou da etapa anterior)
+  S.holding = () => !S.latch && (S.btnPressed || (S.pressed && S.anim - S.lastMove > 0.28));
 
   // ---- interações ----
   S.pick = (cands, o = {}) => S.task((done) => {
@@ -523,9 +524,7 @@ export function createStage(opts) {
     const hintAfter = o.hint === false || SET.tutorial === false ? Infinity : o.hint === 'now' ? 0 : (o.hintAfter ?? 6); // tutorial desligado: sem mãozinha
     let t = 0;
     const hl = { list, pulse: false, hover: null }; hls.add(hl);
-    let slipped = false; // obstáculo: com dificuldade, a peça às vezes escorrega da mão (uma vez por pegada)
     const off = setInput({ down(p) { const h = S.hitAny(list, p); if (!h) return;
-      if (!slipped && o.slip !== false && Math.random() < (S.difficulty - 1) * 0.08) { slipped = true; S.wobble(h); S.sfx('erro'); S.pop('Escorregou da mão! Pega de novo', 'bad', 1200); S.penal(0.01); return; }
       S.squash(h); S.sfx('clique'); done(h); } });
     const offT = S.tick((dt) => { t += dt; hl.pulse = t > hintAfter; hl.hover = S.ptr && S.ptr.in ? S.hitAny(list, S.ptr) : null; });
     return () => { off(); offT(); hls.delete(hl); };
@@ -633,7 +632,7 @@ export function createStage(opts) {
     S.showHold(o.label || 'Segura pra apertar');
     const off = setInput({});
     const offT = S.tick((dt) => {
-      const h = S.btnPressed || S.pressed;
+      const h = S.down();
       if (h) {
         v = Math.min(1.06, v + dt * speed * (0.45 + v));
         if (v - lastC > 0.08) { lastC = v; S.sfx('catraca'); }
@@ -676,7 +675,7 @@ export function createStage(opts) {
     S.showHold(o.label || 'Segura!');
     const off = setInput({});
     const offT = S.tick((dt) => {
-      if (S.btnPressed || S.pressed) {
+      if (S.down()) {
         t += dt; onProgress && onProgress(Math.min(1, t / duration));
         if (o.sfx && t - lastS > (o.sfxEvery || 0.35)) { lastS = t; S.sfx(o.sfx); }
         S.holdProgress(Math.min(1, t / duration));

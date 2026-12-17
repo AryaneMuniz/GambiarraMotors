@@ -46,6 +46,10 @@ function hairBack(G, look, hc) {
     case 'rabo': for (let y = 9; y <= 30; y++) { const x = 29 + Math.round(Math.sin(y / 5) * 1); set(x, y, hc); set(x + 1, y, d); if (y < 22) set(x + 2, y, d); } break;
     case 'coque': if (look.hat) break; for (let y = 0; y <= 7; y++) for (let x = 18; x <= 25; x++) { const dx = (x - 21.5) / 4, dy = (y - 3.5) / 3.8; if (dx * dx + dy * dy <= 1) set(x, y, x > 22 ? d : (x + y) % 4 === 0 ? sh(hc, 0.18) : hc); } break; // coque grudado na cabeça (some com chapéu)
     case 'trancas': break;
+    case 'franja': for (let x = 14; x <= 29; x++) { const len = 38 - Math.abs(x - 21.5) * 0.3; for (let y = 7; y <= len; y++) set(x, y, x === 14 || x === 29 ? d : (x + y) % 7 === 0 ? l : hc); } break;
+    case 'ondulado': for (let y = 7; y <= 42; y++) { const o = Math.round(Math.sin(y / 2.6)); for (let x = 13 + o; x <= 30 + o; x++) { if (y > 37 && (x < 15 + o || x > 28 + o)) continue; set(x, y, x === 13 + o || x === 30 + o ? d : (x + y * 2) % 7 === 0 ? l : (y % 5 === 0 && x % 3 === 0) ? d : hc); } } break;
+    case 'cacheado_longo': for (let y = -1; y <= 38; y++) for (let x = 9; x <= 34; x++) { const dx = (x - 21.5) / (11.5 + Math.sin(y * 1.3) * 0.6), dy = (y - 17) / 21; if (dx * dx + dy * dy <= 1) set(x, y, (x * 3 + y * 5) % 4 === 0 ? d : (x * 7 + y) % 9 === 0 ? l : hc); } break;
+    case 'maria_chiquinha': for (const cx of [12, 31]) for (let y = 9; y <= 30; y++) { const ry = (y - 19) / 11, half = 3.4 * Math.sqrt(Math.max(0, 1 - ry * ry)); for (let x = Math.round(cx - half); x <= Math.round(cx + half); x++) set(x, y, x > cx + half - 1.2 ? d : (x + y) % 4 === 0 ? l : hc); } break;
     default: break;
   }
 }
@@ -70,6 +74,14 @@ function hairFront(G, look, hc, skin) {
       for (let y = 11; y <= 44; y++) { const w = y % 3 === 0 ? d : hc; set(14, y, w); set(15, y, y % 3 === 1 ? d : hc); set(mir(14), y, w); set(mir(15), y, y % 3 === 1 ? d : hc); }
       set(14, 45, '#c7453b'); set(15, 45, '#c7453b'); set(mir(14), 45, '#c7453b'); set(mir(15), 45, '#c7453b'); break;
     case 'coque': cap(6, 10); set(15, 11, hc); set(28, 11, d); break;
+    case 'franja': cap(6, 10); for (let x = 16; x <= 27; x++) { set(x, 11, x > 25 ? d : hc); set(x, 12, x > 25 ? d : hc); if (x % 2 === 0) set(x, 13, d); }
+      for (let y = 11; y <= 24; y++) { set(15, y, hc); set(16, y, y < 14 ? hc : d); set(28, y, d); set(27, y, y < 14 ? d : null); } break;
+    case 'ondulado': cap(6, 10); set(20, 8, d); set(21, 9, d); for (let y = 10; y <= 27; y++) { const o = Math.round(Math.sin(y / 2.6)); set(15 + o, y, hc); set(16 + o, y, y < 14 ? hc : d); set(28 + o, y, d); if (y < 14) set(27 + o, y, d); } break;
+    case 'cacheado_longo': for (let x = 16; x <= 27; x++) { set(x, 9, hc); set(x, 10, (x % 3) ? hc : d); if (x % 2) set(x, 11, d); } cap(6, 9);
+      for (let y = 10; y <= 30; y++) { set(14, y, (y % 3) ? hc : d); set(15, y, hc); set(16, y, y % 4 === 0 ? d : y < 16 ? hc : null); set(27, y, y % 4 === 0 ? d : y < 16 ? d : null); set(28, y, d); set(29, y, (y % 3) ? d : hc); } break;
+    case 'maria_chiquinha': cap(6, 10); for (let y = 6; y <= 9; y++) set(21, y, d); set(15, 11, hc); set(28, 11, d);
+      for (const x of [14, 15, 28, 29]) { set(x, 10, '#c7453b'); set(x, 11, '#a83a31'); } break;
+    case 'pixie': cap(6, 10); for (let i = 0; i <= 7; i++) { set(16 + i, 11, i > 5 ? d : hc); if (i < 5) set(16 + i, 12, hc); if (i < 2) set(16 + i, 13, d); } rect(15, 11, 16, 15, hc); rect(27, 11, 28, 14, d); break;
     default: cap(6, 10); break;
   }
 }
@@ -120,14 +132,14 @@ function face(G, look, mood, skin, hc, blink) {
   // sobrancelhas: 4 pixels retos e simétricos, o humor só inclina
   const BR = angry ? [14, 14, 15, 16] : happy ? [15, 14, 14, 15] : [15, 15, 15, 15]; // de fora pra dentro
   [16, 17, 18, 19].forEach((x, i) => { set(x, BR[i], brow); set(mir(x), think && i < 2 ? BR[i] - 1 : BR[i], brow); });
-  if (!mina) { set(17, BR[1] - 1, sh(brow, 0.15)); set(18, BR[2] - 1, sh(brow, 0.15)); set(mir(17), (think ? BR[1] - 1 : BR[1]) - 1, sh(brow, 0.15)); set(mir(18), BR[2] - 1, sh(brow, 0.15)); }
+  for (const x of [16, 19]) { set(x, BR[x === 16 ? 0 : 3] + 1, mix(skin, brow, 0.35)); set(mir(x), (think && x === 16 ? BR[0] - 1 : BR[x === 16 ? 0 : 3]) + 1, mix(skin, brow, 0.35)); } // sombrinha embaixo, sem engrossar
   // nariz
   set(21, 19, sh(skin, 0.06)); set(21, 20, shd); set(21, 21, s2); set(22, 21, shd); set(20, 21, shd);
   // bochecha / blush
   if (happy || mina) { set(17, 21, mix(skin, '#d8607a', 0.3)); set(26, 21, mix(skin, '#d8607a', 0.25)); }
   // boca
   const lip = mina ? '#a84a44' : sh(skin, -0.38), lip2 = mina ? '#c86a60' : sh(skin, -0.14);
-  if (happy) { set(19, 22, lip); set(24, 22, lip); for (let x = 20; x <= 23; x++) set(x, 23, '#6e2a26'); set(21, 23, '#f4efe6'); set(22, 23, '#f4efe6'); }
+  if (happy) { set(19, 22, lip); set(24, 22, lip); for (let x = 20; x <= 23; x++) set(x, 23, lip); set(21, 24, lip2); set(22, 24, lip2); } // sorriso de boca fechada, cantinhos pra cima
   else if (angry) { for (let x = 20; x <= 23; x++) set(x, 23, lip); set(19, 24, lip); set(24, 24, lip); }
   else if (think) { set(21, 23, lip); set(22, 23, lip); set(23, 22, lip); }
   else { for (let x = 20; x <= 23; x++) set(x, 23, lip); set(21, 24, lip2); set(22, 24, lip2); }
@@ -453,15 +465,17 @@ function acessoriosFrente(G, look) {
   if (acc.includes('lapis')) { set(27, 13, '#e3b43a'); set(28, 13, '#e3b43a'); set(29, 13, '#e3b43a'); set(30, 13, '#e88a9a'); set(26, 13, '#3a2e28'); }
 }
 
-function head(G, skin, fat) {
+function head(G, skin, fat, mina) {
   const { set, rect } = G;
   const s1 = sh(skin, -0.14), s2 = sh(skin, -0.26), f = fat ? 1 : 0;
+  const TOP = { 8: 3, 9: 2, 10: 1, 11: 1 }, JAW = mina ? { 21: 1, 22: 1, 23: 2, 24: 2, 25: 3 } : { 22: 1, 23: 1, 24: 2, 25: 3 };
   for (let y = 8; y <= 25; y++) {
-    const inset = y === 8 ? 2 : y === 9 ? 1 : y === 24 ? 1 - f : y === 25 ? 3 - f : 0;
-    const w = y >= 17 ? f : 0;
-    for (let x = 16 + inset - w; x <= 27 - inset + w; x++) set(x, y, x >= 26 + w - (y > 22 ? 1 : 0) ? s1 : x === 16 + inset - w && y > 10 && y < 22 ? sh(skin, 0.06) : skin);
+    const inset = TOP[y] ?? Math.max(0, (JAW[y] || 0) - f);
+    const w = y >= 17 ? f : 0, x0 = 16 + inset - w, x1 = 27 - inset + w;
+    for (let x = x0; x <= x1; x++) set(x, y, x >= x1 - (y > 20 ? 0 : 1) ? s1 : x === x0 && y > 10 && y < 22 ? sh(skin, 0.06) : skin);
   }
-  for (let x = 18 - f; x <= 25 + f; x++) set(x, 25, s1);
+  { const i25 = Math.max(0, (JAW[25] || 0) - f); for (let x = 16 + i25; x <= 27 - i25; x++) set(x, 25, x > 23 ? s2 : s1); }
+  set(17 - f, 22 + (mina ? 0 : 1), sh(skin, -0.08)); // bochecha virando pro queixo
   if (fat) for (let x = 18; x <= 25; x++) set(x, 26, x > 23 ? s2 : s1); // papada
   rect(15 - f, 15, 15 - f, 20, skin); set(15 - f, 17, s1); rect(28 + f, 15, 28 + f, 20, s1); set(28 + f, 17, s2);
   for (let x = 17; x <= 26; x++) set(x, 11, sh(skin, -0.08));
@@ -492,7 +506,7 @@ export function pixelSprite(look, { mood = 'neutro', civil = false, blink = fals
   const G = grid();
   hairBack(G, look, hc);
   const info = body(G, look, skin, civil);
-  head(G, skin, info.fat);
+  head(G, skin, info.fat, look.body === 'mina');
   face(G, look, mood, skin, hc, blink);
   barba(G, look, hc);
   acessorios(G, look, info, skin);

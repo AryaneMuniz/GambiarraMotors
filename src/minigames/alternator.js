@@ -72,6 +72,7 @@ export default {
     await S.tween(alt, { x: 1500, y: 200, rot: 0.6 }, 500, eIn); alt.visible = false;
     await S.pick([neu], { hintAfter: 2 });
     await S.tween(neu, { x: ALT.x, y: ALT.y, sx: 1, sy: 1 }, 600, eOut); S.sfx('clique'); S.squash(neu);
+    neu.z = 3; // no lugar do velho: parafusos, tensor e correia por cima
     // 5
     S.step(4, 'Aperta os parafusos, passa a correia e mede de novo.');
     for (const [i, b] of bolts.entries()) {

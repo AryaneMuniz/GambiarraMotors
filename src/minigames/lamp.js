@@ -82,6 +82,7 @@ export default {
     neu.rot = 0; S.sfx('clique');
     S.say('Agora a tampa de volta.');
     await S.pick([cover], { hintAfter: 2 });
+    cover.z = 7; // a tampa fecha POR CIMA da lâmpada nova
     await S.tween(cover, { x: C.x, y: C.y, rot: 0, sx: 1, sy: 1 }, 500, eOut);
     await S.turn({ obj: cover, dir: 1, turns: 0.6, onProgress: (f, d) => { cover.rot += d * TAU; } });
     // 5. testar

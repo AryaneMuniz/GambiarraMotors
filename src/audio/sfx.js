@@ -74,6 +74,15 @@ export function createSfx(ctx, out, noise) {
       });
       osc('sine', 2093, t + 0.28, 0.5).connect(env(t + 0.28, 0.08, 0.005, 0.45));
     },
+    buzina(t) { // buzina de carro: dois tons juntos (fá e lá), "bí-bííí"
+      for (const [dt, dur] of [[0, 0.16], [0.24, 0.55]]) {
+        const g = ctx.createGain(), bp = filt('bandpass', 1400, 0.7), lp = filt('lowpass', 3200);
+        g.gain.setValueAtTime(0.0001, t + dt); g.gain.linearRampToValueAtTime(0.32, t + dt + 0.015);
+        g.gain.setValueAtTime(0.32, t + dt + dur - 0.04); g.gain.linearRampToValueAtTime(0.0001, t + dt + dur);
+        for (const f of [349, 440]) osc('square', f, t + dt, dur).connect(bp);
+        bp.connect(lp).connect(g).connect(out);
+      }
+    },
     agua(t) { // bolhas subindo + fiozinho de água
       nz(t, 0.8, 1200, 0.6).connect(env(t, 0.12, 0.1, 0.65));
       for (let i = 0; i < 7; i++) {
@@ -84,4 +93,4 @@ export function createSfx(ctx, out, noise) {
   };
   return (name, t) => { const f = S[name]; if (f) f(t); else console.warn('[som] efeito desconhecido:', name); };
 }
-export const SFX_NAMES = ['catraca', 'ar', 'porta', 'motor_bom', 'motor_ruim', 'caixa', 'clique', 'erro', 'sucesso', 'parafuso', 'agua'];
+export const SFX_NAMES = ['catraca', 'ar', 'porta', 'motor_bom', 'motor_ruim', 'caixa', 'clique', 'erro', 'sucesso', 'parafuso', 'agua', 'buzina'];
