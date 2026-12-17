@@ -503,3 +503,16 @@
 
 .gm-root .gm-load-txt, .gm-root .gm-logo-tag, .gm-root .gm-save-msg { font-family: var(--f-text) !important; }
 .gm-root .gm-scene-cv { image-rendering: pixelated; }
+
+/* loja: nada cortado, textos legíveis no azul */
+.gm-root .gm-shop-detail { flex: 0 0 auto !important; overflow: visible !important; }
+.gm-root .gm-shop-list { min-height: 72px !important; }
+.gm-root .gm-shop-sub span:first-child { color: var(--rpg-sub); }
+.gm-root .gm-shop-sub b { color: var(--rpg-sel); }
+.gm-root .gm-price { color: #7cf09a; font-weight: 400; }
+.gm-root .gm-price.poor { color: #ff9c8a; }
+.gm-root .gm-shop-item.on .gm-price { color: #b8ffc8; }
+.gm-root .gm-shop-item.on .gm-price.poor { color: #ffc0b4; }
+.gm-root .gm-shop-prev { margin: 4px 0 8px; font: 400 13px var(--f-text); color: var(--rpg-sub); }
+.gm-root .gm-tag { transform: none; }
+.gm-root .gm-shop-buy { padding-bottom: 2px; }

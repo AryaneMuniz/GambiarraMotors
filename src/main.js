@@ -31,6 +31,8 @@ document.getElementById('boot').remove();
 ui.showLoading(0.15);
 const syncState = () => bus.emit('state:changed', { state: game.state });
 bus.on('settings:changed', syncState);
+// loja de melhorias: prévia do item selecionado na oficina (só vale de verdade depois de comprar)
+bus.on('shop:preview', (up) => garage.setUpgrades(up || game.state.upgrades));
 syncState();
 const loadStart = performance.now();
 const garage = await createGarage(canvas, { gfx: game.state.settings.gfx });
@@ -41,7 +43,8 @@ garage.setSafeArea?.(() => {
   const bottom = dlg ? Math.max(0, innerHeight - dlg.getBoundingClientRect().top + 8) : 0;
   const jr = job?.getBoundingClientRect();
   const menu = innerWidth >= 800 ? document.querySelector('.gm-menu-inner')?.getBoundingClientRect() : null;
-  const left = menu?.width ? menu.right + 24 : jr && jr.width && innerWidth > 900 ? jr.right + 8 : 0;
+  const shop = document.querySelector('.gm-shop-panel')?.getBoundingClientRect();
+  const left = shop?.width ? shop.right + 12 : menu?.width ? menu.right + 24 : jr && jr.width && innerWidth > 900 ? jr.right + 8 : 0;
   return { bottom, left, top: 70 };
 });
 addEventListener('pointerdown', () => audio.unlock(), { once: true });

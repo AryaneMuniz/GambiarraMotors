@@ -461,7 +461,11 @@ export function createUI(root, { game, bus }) {
       const tabsEl = h('div', { class: 'gm-shop-tabs', role: 'tablist' });
       const owned = (u) => !!game.state.upgrades?.[u.id];
       const nameOf = (id) => UPGRADES.find((u) => u.id === id)?.name || pretty(id);
-      const close = () => { off(); moneyWatchers.delete(render); closeLayer(el); resolve(); };
+      let lastPrev = '';
+      const preview = (it) => { // mostra na oficina como fica; ao fechar volta ao que foi comprado
+        if (isParts) return; const up = it && !owned(it) ? { ...game.state.upgrades, [it.id]: true } : null; const k = JSON.stringify(up); if (k === lastPrev) return; lastPrev = k; bus.emit('shop:preview', up);
+      };
+      const close = () => { off(); moneyWatchers.delete(render); if (!isParts) bus.emit('shop:preview', null); closeLayer(el); resolve(); };
       const el = layer('gm-shop', { role: 'dialog', 'aria-label': isParts ? 'Autopeças' : 'Melhorias' },
         h('div', { class: 'gm-shop-panel' + (isParts ? '' : ' up') },
           h('div', { class: 'gm-shop-head' }, h('button', { class: 'gm-shop-x', 'aria-label': 'Fechar', title: 'Fechar (Esc)', onclick: close, text: '✕' }), h('span', { text: isParts ? 'Autopeças do Bairro' : 'Reforma da Oficina' }), h('small', { text: isParts ? 'peça boa, preço de amigo' : 'capricha que o cliente volta' })),
@@ -502,12 +506,14 @@ export function createUI(root, { game, bus }) {
         const it = items[sel];
         if (!it) { detail.replaceChildren(h('p', { text: 'Nada aqui por enquanto.' })); return; }
         const isOwned = !isParts && owned(it);
+        preview(it);
         const usedBy = isParts ? FAULTS.filter((f) => f.part === it.id).map((f) => f.name) : [];
         const reqMissing = !isParts && it.requires && !game.state.upgrades?.[it.requires];
         detail.replaceChildren(...[
           h('p', { class: 'gm-shop-desc', text: it.desc || '' }),
           isParts ? h('p', { class: 'gm-shop-meta' }, 'No estoque: ', h('b', { text: String(game.state.inventory?.[it.id] || 0) }), usedBy.length ? ` · serve pra: ${usedBy.join(', ')}` : '') : null,
           statBars(it.stats),
+          !isParts && !isOwned ? h('p', { class: 'gm-shop-prev', text: '👀 Prévia: olha na oficina como fica. Só vale depois de comprar.' }) : null,
           reqMissing ? h('p', { class: 'gm-shop-req', text: 'Precisa antes: ' + nameOf(it.requires) }) : null,
           h('div', { class: 'gm-shop-buy' },
             h('span', { class: 'gm-tag' + (it.price > game.state.money && !isOwned ? ' poor' : ''), text: money(it.price) }),

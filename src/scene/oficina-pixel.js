@@ -365,17 +365,36 @@ function props(P, rng, up) {
   // plantas (melhoria)
   if (up.plantas) obj(P, (L) => { cylinder(L, 90, 146, 11, 11, '#d9622b', { label: '#f1c43c' }); for (let i = 0; i < 9; i++) { const a = -2.6 + i * 0.28; L.line(90, 147, 90 + Math.cos(a) * 11, 147 + Math.sin(a) * 13, i % 2 ? '#2f7d45' : '#4fae62'); } });
 
+  // ---- melhorias que ainda não tinham desenho ----
+  if (up.elevador) obj(P, (L) => { // colunas do elevador atrás da vaga
+    for (const x of [166, 256]) { L.box(x, 132, x + 5, 184, '#3d6fa8', { dark: 2 }); L.rect(x - 1, 182, x + 6, 185, '#2b2422'); for (let y = 140; y < 180; y += 6) L.set(x + 2, y, '#f1c43c'); }
+    L.rect(171, 170, 182, 172, '#9aa1a3'); L.rect(240, 170, 255, 172, '#9aa1a3');
+  });
+  if (up.multimetro) obj(P, (L) => { L.box(134, 119, 138, 125, '#f1c43c', { dark: 1 }); L.rect(135, 120, 137, 121, '#8fd3c1'); L.set(135, 123, '#c7453b'); L.set(137, 123, '#1d1410'); });
+  if (up.torquimetro) obj(P, (L) => { L.rect(117, 120, 150, 121, '#c9cfd1'); L.rect(117, 120, 150, 120, '#e4e9ea'); L.rect(117, 119, 123, 122, '#2b2422'); L.rect(146, 119, 150, 122, '#9aa1a3'); });
+  if (up.scanner) obj(P, (L) => { L.rect(36, 142, 38, 144, '#5a5048'); L.box(30, 130, 44, 141, '#2b2422', { dark: 1 }); L.rect(32, 132, 42, 138, '#3fbf8a'); L.set(34, 134, '#e4ffe8'); L.set(38, 136, '#e4ffe8'); }); // scanner no suporte da parede
+  if (up.ventilador) obj(P, (L) => { // ventilador de parede
+    L.rect(332, 84, 334, 96, '#5a5048'); L.ellipse(333, 76, 9, 9, (x, y, dx, dy) => (dx * dx + dy * dy > 0.75 ? '#c9cfd1' : (Math.atan2(dy, dx) * 3 + 10) % 2 < 1 ? '#e4e9ea' : '#9aa1a3')); L.ellipse(333, 76, 2, 2, '#c7453b');
+  });
+  if (up.bandeirinhas) { // bandeirinhas de festa atravessando o teto
+    const cols = ['#c7453b', '#f1c43c', '#3f9b5a', '#4f8fc6', '#ff7aa8', '#f4efe6', '#d9622b'];
+    for (const [y0, amp, ph] of [[30, 6, 0]]) {
+      for (let x = 0; x < GW; x++) { const y = Math.round(y0 + amp * Math.sin(Math.PI * x / GW)); P.set(x, y, '#3a2418'); }
+      for (let k = 0, x = 4 + ph; x < GW - 6; x += 9, k++) { const y = Math.round(y0 + amp * Math.sin(Math.PI * x / GW)) + 1, c = cols[k % cols.length];
+        for (let r = 0; r < 6; r++) for (let dx = -(3 - (r >> 1)); dx <= 3 - (r >> 1); dx++) P.set(x + dx, y + r, r === 0 ? sh(c, 0.15) : dx > 1 ? sh(c, -0.2) : c); }
+    }
+  }
   // pilha de pneus no canto
   obj(P, (L) => { const n = up.estoque ? 6 : 3; for (let i = 0; i < n; i++) tire(L, 40, 205 - i * 8, 21, 7, 7); });
-  // banquinho
-  obj(P, (L) => {
+  // banquinho (some quando tem sofá no lugar)
+  if (!up.sofa) obj(P, (L) => {
     for (const [a, b] of [[367, 363], [393, 397], [375, 373], [386, 388]]) L.line(a, 213, b, 236, '#3b2f2a', 2);
     L.line(365, 228, 395, 228, '#4b3f3a');
     L.ellipse(380, 210, 17, 4, (x, y, dx, dy) => (dy < 0 ? '#6c5a52' : '#5c4a42')); L.rect(363, 210, 397, 213, '#4a3a33'); L.rect(363, 210, 397, 210, '#5c4a42');
   });
   // balde azul e galão vermelho
   obj(P, (L) => { cylinder(L, 84, 200, 14, 15, '#4f8fa6'); L.rect(77, 200, 90, 200, '#2e5a6a'); L.line(77, 199, 80, 194, '#3a2418'); L.line(80, 194, 87, 194, '#3a2418'); L.line(87, 194, 90, 199, '#3a2418'); });
-  obj(P, (L) => { L.box(361, 183, 371, 195, '#c7453b', { dark: 2 }); L.rect(363, 185, 369, 186, sh('#c7453b', -0.25)); L.rect(366, 180, 369, 182, '#f1c43c'); L.rect(362, 181, 364, 182, '#3a2418'); });
+  obj(P, (L) => { L.box(64, 199, 74, 211, '#c7453b', { dark: 2 }); L.rect(66, 201, 72, 202, sh('#c7453b', -0.25)); L.rect(69, 196, 72, 198, '#f1c43c'); L.rect(65, 197, 67, 198, '#3a2418'); });
 
   // sofá (melhoria)
   if (up.sofa) obj(P, (L) => { const s = '#3f9b5a'; L.box(337, 195, 413, 217, sh(s, -0.12), { dark: 3 }); L.box(338, 213, 412, 228, s, { dark: 3 }); L.box(332, 205, 343, 234, sh(s, -0.05)); L.box(407, 205, 418, 234, sh(s, -0.05)); L.box(383, 200, 397, 211, '#f1c43c'); L.rect(338, 229, 340, 237, '#3b2f2a'); L.rect(410, 229, 412, 237, '#3b2f2a'); });
@@ -388,7 +407,7 @@ function contactShadow(P, cx, cy, rx, ry, amt = 0.35) {
 }
 
 // fachos de luz e luz geral do pôr do sol (pixel chapado: só muda a cor de cada pixel)
-function lighting(P) {
+function lighting(P, up = {}) {
   const inPoly = (pts, x, y) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const a = pts[i], b = pts[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
   const beamWin = [[347, 37], [410, 13], [253, 240], [140, 240]], beamDoor = [[DOOR.x0, DOOR.y0 + 10], [DOOR.x1, DOOR.y0 + 10], [327, 240], [100, 240]];
   P.tint((x, y, r, g, b) => {
@@ -397,6 +416,7 @@ function lighting(P) {
     if (x < 347 && inPoly(beamWin, x, y)) a += (x + y) % 3 === 0 ? 0.06 : 0.11;
     // vinheta quente: cantos mais escuros/avermelhados
     const vx = (x - 213) / 260, vy = (y - 120) / 170, v = Math.min(0.42, (vx * vx + vy * vy) * 0.5);
+    if (up.luz) a += 0.07; // lâmpadas novas: oficina mais clarinha
     let R = r + (255 - r) * a, G = g + (214 - g) * a, B = b + (160 - b) * a;
     R *= 1 - v * 0.55; G *= 1 - v * 0.75; B *= 1 - v * 0.85;
     return [R, G, B];
@@ -410,9 +430,9 @@ export function drawOficinaPixel(up = {}) {
   room(P, rng, up);
   outside(P, makeRng(21));
   // sombras no chão antes dos objetos
-  contactShadow(P, 136, 173, 28, 3); contactShadow(P, 40, 222, 26, 6, 0.45); contactShadow(P, 380, 237, 22, 3); contactShadow(P, 84, 216, 11, 3); contactShadow(P, 366, 197, 9, 2);
+  contactShadow(P, 136, 173, 28, 3); contactShadow(P, 40, 222, 26, 6, 0.45); if (!up.sofa) contactShadow(P, 380, 237, 22, 3); contactShadow(P, 84, 216, 11, 3); contactShadow(P, 69, 213, 8, 2);
   props(P, rng, up);
-  lighting(P);
+  lighting(P, up);
   return P.toCanvas();
 }
 

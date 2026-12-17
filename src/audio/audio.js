@@ -2,8 +2,8 @@
 // Contrato: createAudio(bus) → { unlock(), music:{ play(i?), pause(), next(), setVolume(v) }, sfx(name), tracks }
 import { makeRng } from '../core/rng.js';
 import { makeNoise } from './synth.js';
-import { SONGS } from './songs.js';
-import { compileSong, createBand } from './music.js';
+// música: lo-fi brasileiro (o samba antigo continua em songs.js/music.js, sem uso)
+import { LOFI_SONGS as SONGS, compileLofi as compileSong, createLofiBand as createBand } from './lofi.js';
 import { createSfx } from './sfx.js';
 
 const LOOKAHEAD = 0.15, TICK_MS = 25, LOOPS_PER_TRACK = 2;
