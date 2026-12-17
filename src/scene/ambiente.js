@@ -95,11 +95,11 @@ function drawOutside(ctx, rng) {
   for (let i = 0; i < 14; i++) { ctx.beginPath(); ctx.ellipse(520 + (rng() - .5) * 10, 330 + (rng() - .5) * 10, 4 + rng() * 9, 3 + rng() * 6, rng() * 3, 0, 7); ctx.stroke(); }
   ctx.restore();
   // mercadinho na esquina (placa sem texto copiado)
-  paint(ctx, rect(x0 + 4, 430, 70, 52), '#f0d7b5', rng);
-  paint(ctx, rect(x0 + 10, 436, 58, 12), '#f4efe6', rng);
-  ctx.fillStyle = C.ink; ctx.font = '700 8px system-ui'; ctx.fillText('QUITANDA', x0 + 16, 445);
-  paint(ctx, rect(x0 + 18, 455, 40, 27), '#6b4a3a', rng);
-  paint(ctx, rect(x0 + 14, 468, 50, 12), '#9fd36b', rng);
+  paint(ctx, rect(x0 + 38, 430, 70, 52), '#f0d7b5', rng);
+  paint(ctx, rect(x0 + 44, 436, 58, 12), '#f4efe6', rng);
+  ctx.fillStyle = C.ink; ctx.font = '700 8px system-ui'; ctx.textAlign = 'center'; ctx.fillText('QUITANDA', x0 + 73, 445);
+  paint(ctx, rect(x0 + 52, 455, 40, 27), '#6b4a3a', rng);
+  paint(ctx, rect(x0 + 48, 468, 50, 12), '#9fd36b', rng);
   ctx.restore();
 }
 
