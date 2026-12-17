@@ -301,6 +301,41 @@ function tire(L, cx, cy, rx, ry, th, top = true) {
   });
 }
 
+// placa acima do portão, em 3 níveis
+function drawSign(L, tier) {
+  const word = (str, x, y, col, font, slope = 0) => { let cx = x; for (let i = 0; i < str.length; i++) { const ch = str[i]; text(L, ch, cx, y + Math.round(i * slope), col, font); cx += textW(ch, font) + (font ? 1 : 1); } };
+  const center = (str, font) => 214 - Math.floor((textW(str, font) + str.length - 1) / 2);
+  if (tier === 0) { // papelão torto, preso com fita crepe, escrito de pincel atômico
+    const Q = [[182, 56], [246, 59], [245, 76], [181, 73]];
+    L.poly(Q, (x, y) => ((x + y * 2) % 6 === 0 ? '#b8915a' : y % 3 === 0 ? '#c49d63' : '#cfa86c'));
+    for (const [x, y] of [[181, 55], [243, 58], [242, 74], [180, 71]]) L.rect(x, y, x + 4, y + 2, '#e9dcae');
+    L.line(246, 59, 245, 76, '#a07a48'); L.line(181, 73, 245, 76, '#a07a48');
+    word('GAMBIARRA', center('GAMBIARRA') + 1, 60, '#2b2422', undefined, 0.3);
+    word('MOTORS', center('MOTORS') + 3, 67, '#2b2422', undefined, 0.3);
+    L.set(235, 70, '#2b2422'); L.set(236, 71, '#2b2422'); // borrão de caneta
+    return;
+  }
+  if (tier === 1) { // madeira pintada à mão: tábuas, moldura creme, letras amarelas com sombra e chavinhas nos cantos
+    L.box(171, 55, 255, 76, '#8f5a38', { dark: 2, bottom: 2 });
+    for (let y = 57; y <= 74; y++) for (let x = 173; x <= 253; x++) { if (y === 62 || y === 68) L.set(x, y, '#6f4128'); else if ((x * 5 + y * 3) % 23 === 0) L.set(x, y, '#7a4a2e'); }
+    L.rect(173, 57, 253, 57, '#f4efe6'); L.rect(173, 74, 253, 74, '#f4efe6'); L.rect(173, 57, 173, 74, '#f4efe6'); L.rect(253, 57, 253, 74, '#f4efe6');
+    const tx = 214 - Math.floor(textW('GAMBIARRA', F5) / 2);
+    text(L, 'GAMBIARRA', tx, 60, '#5a1c14', F5); text(L, 'GAMBIARRA', tx - 1, 60, '#5a1c14', F5);
+    text(L, 'GAMBIARRA', tx - 1, 59, '#f1c43c', F5); text(L, 'GAMBIARRA', tx - 2, 59, '#f1c43c', F5);
+    const sw = textW('MOTORS'); text(L, 'MOTORS', 214 - Math.floor(sw / 2), 68, '#f4efe6');
+    for (const x0 of [177, 245]) { L.line(x0, 72, x0 + 4, 68, '#c9cfd1'); L.rect(x0 + 3, 66, x0 + 5, 67, '#c9cfd1'); L.set(x0 + 4, 66, null); } // chavinhas
+    return;
+  }
+  // letreiro de lampadinhas: caixa de metal escura, borda de lâmpadas e letras que brilham
+  L.box(169, 53, 257, 78, '#2b2f33', { dark: 2, bottom: 2 });
+  for (let x = 171; x <= 255; x += 3) { L.set(x, 55, x % 2 ? '#ffe2a0' : '#ff9a3c'); L.set(x, 76, x % 2 ? '#ff9a3c' : '#ffe2a0'); }
+  for (let y = 58; y <= 74; y += 3) { L.set(171, y, '#ffe2a0'); L.set(255, y, '#ffe2a0'); }
+  const tx = 214 - Math.floor(textW('GAMBIARRA', F5) / 2);
+  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) text(L, 'GAMBIARRA', tx - 1 + dx, 59 + dy, '#7a2e14', F5); // brilho em volta
+  text(L, 'GAMBIARRA', tx - 1, 59, '#ff7a3c', F5); text(L, 'GAMBIARRA', tx - 2, 59, '#ffb070', F5);
+  const sw = textW('MOTORS'); text(L, 'MOTORS', 214 - Math.floor(sw / 2) - 1, 68, '#1f5a6a'); text(L, 'MOTORS', 214 - Math.floor(sw / 2), 68, '#8fe3ff');
+}
+
 // ---- decoração que muda de lugar: cada peça é desenhada no espaço que o jogador escolheu (régua da sala) ----
 // (X, Z) = centro da peça no chão/tampo; s = o espaço (data/decor.js)
 const DECOR_DRAW = {
@@ -422,18 +457,8 @@ function props(P, rng, up, place) {
     L.box(155, 82, 159, 172, '#8d6a55', { dark: 2 }); L.box(267, 82, 271, 172, '#8d6a55', { dark: 2 });
   });
 
-  // placa de madeira pintada à mão
-  obj(P, (L) => {
-    const wc = up.placa ? '#f4efe6' : '#e2cfae';
-    L.box(173, 57, 253, 74, wc, { dark: 2, bottom: 2 });
-    for (let y = 60; y <= 72; y += 4) for (let x = 175; x <= 251; x++) if ((x * 7 + y) % 9 < 6) L.set(x, y, sh(wc, -0.07));
-    const tw = textW('GAMBIARRA', F5), tx = 214 - Math.floor(tw / 2);
-    const tc = up.placa ? '#d9622b' : '#b0472f';
-    text(L, 'GAMBIARRA', tx - 1, 60, '#5a2a1c', F5); text(L, 'GAMBIARRA', tx, 60, '#5a2a1c', F5); // sombra
-    text(L, 'GAMBIARRA', tx - 1, 59, tc, F5); text(L, 'GAMBIARRA', tx - 2, 59, tc, F5);           // letra grossa
-    const sw = textW('MOTORS'); text(L, 'MOTORS', 213 - Math.floor(sw / 2), 68, '#3a2418');
-    for (const [x, y] of [[175, 59], [251, 59], [175, 72], [251, 72]]) L.set(x, y, '#5d5048');
-  });
+  // placa da oficina: papelão escrito à mão (começo) -> madeira pintada (placa) -> letreiro de lampadinhas (letreiro)
+  obj(P, (L) => drawSign(L, up.letreiro ? 2 : up.placa ? 1 : 0));
 
   // painel perfurado com ferramentas
   obj(P, (L) => {
