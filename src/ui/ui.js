@@ -10,7 +10,9 @@ import { createSavingDrawer } from './saving.js';
 
 // ---------- utilidades ----------
 const BRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 0, maximumFractionDigits: 2 });
-export const money = (v) => BRL.format(Math.round((Number(v) || 0) * 100) / 100);
+const BRL2 = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+// inteiro: R$ 150 · com centavos: sempre 2 casas (R$ 1.234,50)
+export const money = (v) => { const n = Math.round((Number(v) || 0) * 100) / 100; return (Number.isInteger(n) ? BRL : BRL2).format(n); };
 const NUM = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
 
 function h(tag, attrs = {}, ...kids) {
@@ -453,7 +455,7 @@ export function createUI(root, { game, bus }) {
         const isOwned = !isParts && owned(it);
         const usedBy = isParts ? FAULTS.filter((f) => f.part === it.id).map((f) => f.name) : [];
         const reqMissing = !isParts && it.requires && !game.state.upgrades?.[it.requires];
-        detail.replaceChildren(
+        detail.replaceChildren(...[
           h('p', { class: 'gm-shop-desc', text: it.desc || '' }),
           isParts ? h('p', { class: 'gm-shop-meta' }, 'No estoque: ', h('b', { text: String(game.state.inventory?.[it.id] || 0) }), usedBy.length ? ` · serve pra: ${usedBy.join(', ')}` : '') : null,
           statBars(it.stats),
@@ -462,7 +464,7 @@ export function createUI(root, { game, bus }) {
             h('span', { class: 'gm-tag' + (it.price > game.state.money && !isOwned ? ' poor' : ''), text: money(it.price) }),
             isOwned ? h('span', { class: 'gm-stamp inline ok', text: 'JÁ TEM' })
               : h('button', { class: 'gm-btn verde', onclick: () => buy(it) }, h('span', { text: isParts ? 'Comprar 1' : 'Comprar' }))),
-        );
+        ].filter(Boolean)); // partes vazias não viram o texto "null"
         const onBtn = listEl.querySelector('.gm-shop-item.on');
         onBtn?.scrollIntoView({ block: 'nearest' });
       }
