@@ -8,6 +8,7 @@ import {
 } from './portrait.js';
 import { FAULTS } from '../data/faults.js';
 import { brechoItem } from '../data/brecho.js';
+import { provIcon } from './provador.js';
 import { PHASES } from '../data/upgrades.js';
 import { animate } from './loading.js';
 import { drawBeachPixel } from './loading-pixel.js';
@@ -321,7 +322,7 @@ export function createUI(root, { game, bus }) {
       const nameIn = h('input', { class: 'gm-cr-name', type: 'text', maxlength: '16', placeholder: 'Seu nome', 'aria-label': 'Nome', value: cur.name || '', autocomplete: 'off', spellcheck: 'false' });
       nameIn.addEventListener('input', () => { cur.name = nameIn.value; patch.textContent = nameIn.value.trim() || '???'; });
       const patch = h('div', { class: 'gm-cr-patch', text: cur.name || '???' });
-      const opts = h('div', { class: 'gm-cr-opts' });
+      const opts = h('div', { class: 'gm-prov-rack' });
       const finishBtn = h('button', { class: 'gm-btn big verde', onclick: () => finish() }, h('span', { text: look ? 'Pronto' : 'Abrir a oficina!' })); // editando o visual: só "Pronto"
       // layout novo: nome em cima; categorias | boneco no palco (com poses) | opções; rodapé com Sortear e Pronto
       const POSES = [['idle', 'Parado'], ['bracos', 'Braços cruzados'], ['cintura', 'Mão na cintura'], ['celular', 'No celular']];
@@ -332,39 +333,45 @@ export function createUI(root, { game, bus }) {
         h('button', { class: 'gm-cr2-arrow', 'aria-label': 'Pose anterior', onclick: () => turnPose(-1), text: '◀' }),
         prevBox,
         h('button', { class: 'gm-cr2-arrow', 'aria-label': 'Próxima pose', onclick: () => turnPose(1), text: '▶' }));
-      const cats = h('nav', { class: 'gm-cr2-cats', role: 'tablist' });
-      const el = layer('gm-creator', { role: 'dialog', 'aria-label': 'Criar personagem' },
-        h('div', { class: 'gm-card gm-cr-card gm-cr2' },
-          h('div', { class: 'gm-cr2-head' }, h('div', {}, h('h2', { class: 'gm-title', text: 'Quem toca essa oficina?' }), shopOn ? h('small', { class: 'gm-cr2-shop' }, 'Brechó da Esquina · ', wallet) : null), h('label', { class: 'gm-cr2-name' }, h('span', { text: 'Nome' }), nameIn)),
-          h('div', { class: 'gm-cr2-body' },
-            cats,
-            h('div', { class: 'gm-cr2-center' }, stage, h('div', { class: 'gm-cr2-under' }, poseLbl, h('small', { text: 'Toca no boneco pra mudar a cara' }))),
+      const cats = h('nav', { class: 'gm-prov-tabs', role: 'tablist', 'aria-label': 'O que trocar' });
+      // Provador do Brechó: cena com cortinas e espelho (boneco grande) | arara com as peças nos cabides
+      const el = layer('gm-creator', { role: 'dialog', 'aria-label': 'Provador do personagem' },
+        h('div', { class: 'gm-prov' },
+          h('header', { class: 'gm-prov-top' },
+            h('div', { class: 'gm-prov-title' }, h('h2', { class: 'gm-title', text: look ? 'Provador do Brechó' : 'Quem toca essa oficina?' }), shopOn ? h('small', { class: 'gm-cr2-shop' }, 'Brechó da Esquina · ', wallet) : h('small', { class: 'gm-cr2-shop', text: 'Escolhe o visual e põe o nome no crachá' })),
+            h('label', { class: 'gm-prov-badge' }, h('span', { text: 'CRACHÁ' }), nameIn)),
+          cats,
+          h('div', { class: 'gm-prov-main' },
+            h('div', { class: 'gm-prov-room' },
+              h('i', { class: 'gm-prov-curtain l', 'aria-hidden': 'true' }), h('i', { class: 'gm-prov-curtain r', 'aria-hidden': 'true' }),
+              h('div', { class: 'gm-prov-mirror' }, stage),
+              h('div', { class: 'gm-prov-under' }, poseLbl, h('small', { text: 'Toca no espelho pra mudar a cara' }))),
             opts),
           msgBar,
-          h('div', { class: 'gm-cr-actions gm-cr2-actions' },
+          h('div', { class: 'gm-prov-actions' },
             h('button', { class: 'gm-btn rosa', onclick: () => { const r = randomLook(Math.random, { player: true }); Object.assign(cur, r, { name: cur.name }); sanitize(); say(); drawAll(); } }, h('span', { class: 'gm-ico', html: ICON.dice }), h('span', { text: 'Sortear' })),
             finishBtn)));
       function drawPreview(pose) { const fb = renderFullBody(cur, { height: 360, mood, animated: true, pose: POSES[poseI][0] }); prevBox.replaceChildren(fb); if (pose) poseFullBody(fb); }
-      function section(title, content) { return h('section', { class: 'gm-cr-sec' }, h('h3', { text: title }), content); }
+      function section(title, content) { return h('section', { class: 'gm-prov-sec' }, h('h3', { text: title }), content); }
       function swatches(list, key, label) {
-        return h('div', { class: 'gm-swatches', role: 'radiogroup', 'aria-label': label }, list.map((c, k) => h('button', {
-          class: 'gm-swatch' + (cur[key] === c ? ' on' : ''), style: { background: c }, role: 'radio', 'aria-checked': String(cur[key] === c), 'aria-label': `${label} ${k + 1}`,
+        return h('div', { class: 'gm-prov-paints', role: 'radiogroup', 'aria-label': label }, list.map((c, k) => h('button', {
+          class: 'gm-prov-paint' + (cur[key] === c ? ' on' : ''), style: { background: c }, role: 'radio', 'aria-checked': String(cur[key] === c), 'aria-label': `${label} ${k + 1}`,
           onclick: () => { cur[key] = c; drawAll(); },
         })));
       }
       function thumbs(list, key, names, mk, crop = 'rosto') {
-        return h('div', { class: 'gm-thumbs gm-cr2-grid', role: 'radiogroup' }, list.map((id) => { const lk = locked(key, id), c = lk && brechoItem(key, id); return h('button', {
-          class: 'gm-thumb' + (cur[key] === id ? ' on' : '') + (lk ? ' locked' : ''), role: 'radio', 'aria-checked': String(cur[key] === id), title: names[id], 'aria-label': names[id] + (lk ? ` (trancado, ${money(c.price)})` : ''),
+        return h('div', { class: 'gm-prov-rail', role: 'radiogroup' }, list.map((id) => { const lk = locked(key, id), c = lk && brechoItem(key, id); return h('button', {
+          class: 'gm-prov-item' + (cur[key] === id ? ' on' : '') + (lk ? ' locked' : ''), role: 'radio', 'aria-checked': String(cur[key] === id), title: names[id], 'aria-label': names[id] + (lk ? ` (trancado, ${money(c.price)})` : ''),
           onclick: () => { if (lk) return tryBuy(key, id, names[id], () => { cur[key] = id; }); say(); cur[key] = id; drawAll(); },
         }, renderPortrait(mk(id), { size: 64, mood: 'neutro', crop }), h('span', { text: names[id] }), lk ? h('i', { class: 'gm-cr2-lock', text: money(c.price) }) : null); }));
       }
       function toggles(list, names, crop) { // acessórios: liga/desliga vários
-        return h('div', { class: 'gm-thumbs gm-cr2-grid' }, list.map((id) => { const on = cur.acess.includes(id), lk = locked('acess', id), c = lk && brechoItem('acess', id); return h('button', {
-          class: 'gm-thumb' + (on ? ' on' : '') + (lk ? ' locked' : ''), 'aria-pressed': String(on), title: names[id], 'aria-label': names[id] + (lk ? ` (trancado, ${money(c.price)})` : ''),
+        return h('div', { class: 'gm-prov-rail' }, list.map((id) => { const on = cur.acess.includes(id), lk = locked('acess', id), c = lk && brechoItem('acess', id); return h('button', {
+          class: 'gm-prov-item' + (on ? ' on' : '') + (lk ? ' locked' : ''), 'aria-pressed': String(on), title: names[id], 'aria-label': names[id] + (lk ? ` (trancado, ${money(c.price)})` : ''),
           onclick: () => { if (lk) return tryBuy('acess', id, names[id], () => { cur.acess = [...cur.acess, id]; }); say(); cur.acess = on ? cur.acess.filter((a) => a !== id) : [...cur.acess, id]; drawAll(); },
         }, renderPortrait({ ...cur, acess: [id] }, { size: 64, mood: 'neutro', crop: crop(id) }), h('span', { text: names[id] }), lk ? h('i', { class: 'gm-cr2-lock', text: money(c.price) }) : null); }));
       }
-      const CATS = [['corpo', 'Corpo'], ['cabelo', 'Cabelo'], ['rosto', 'Rosto'], ['cima', 'Roupa de cima'], ['baixo', 'Calça'], ['pes', 'Pés'], ['cabeca', 'Cabeça'], ['acess', 'Acessórios']];
+      const CATS = [['corpo', 'Corpo'], ['cabelo', 'Cabelo'], ['rosto', 'Rosto'], ['cima', 'Blusa'], ['baixo', 'Calça'], ['pes', 'Pés'], ['cabeca', 'Cabeça'], ['acess', 'Acessórios']];
       if (!CATS.some(([id]) => id === tab)) tab = 'corpo';
       function drawAll(pose = true) {
         drawPreview(pose);
@@ -372,7 +379,7 @@ export function createUI(root, { game, bus }) {
         const bodyHairs = cur.body === 'mina' ? HAIRS_MINA : HAIRS_CARA;
         const hairs = [...bodyHairs, ...HAIRS.filter((x) => !bodyHairs.includes(x))];
         const mac = cur.roupa === 'macacao', macC = cur.roupa === 'macacao_cintura';
-        cats.replaceChildren(...CATS.map(([id, label]) => h('button', { class: 'gm-cr2-cat' + (tab === id ? ' on' : ''), role: 'tab', 'aria-selected': String(tab === id), onclick: () => { tab = id; opts.scrollTop = 0; drawAll(false); } }, label)));
+        cats.replaceChildren(...CATS.map(([id, label]) => h('button', { class: 'gm-prov-tab' + (tab === id ? ' on' : ''), role: 'tab', 'aria-selected': String(tab === id), title: label, onclick: () => { tab = id; opts.scrollTop = 0; drawAll(false); } }, h('img', { src: provIcon(id), alt: '' }), h('span', { text: label }))));
         const pages = {
           corpo: () => [
             section('Corpo', h('div', { class: 'gm-seg' }, ['cara', 'mina'].map((b) => h('button', { class: 'gm-seg-btn' + (cur.body === b ? ' on' : ''), 'aria-pressed': String(cur.body === b), onclick: () => {
@@ -381,7 +388,7 @@ export function createUI(root, { game, bus }) {
               drawAll();
             } }, b === 'cara' ? 'Cara' : 'Mina')))),
             section('Tipo de corpo', thumbs(BUILDS, 'build', BUILD_NAMES, (id) => ({ ...cur, build: id }), 'corpo')),
-            section('Pele', h('div', { class: 'gm-swatches', role: 'radiogroup', 'aria-label': 'Tom de pele' }, SKINS.map((c, k) => h('button', { class: 'gm-swatch big' + (cur.skin === k ? ' on' : ''), style: { background: c }, role: 'radio', 'aria-checked': String(cur.skin === k), 'aria-label': 'Tom de pele ' + (k + 1), onclick: () => { cur.skin = k; drawAll(); } })))),
+            section('Pele', h('div', { class: 'gm-prov-paints', role: 'radiogroup', 'aria-label': 'Tom de pele' }, SKINS.map((c, k) => h('button', { class: 'gm-prov-paint big' + (cur.skin === k ? ' on' : ''), style: { background: c }, role: 'radio', 'aria-checked': String(cur.skin === k), 'aria-label': 'Tom de pele ' + (k + 1), onclick: () => { cur.skin = k; drawAll(); } })))),
           ],
           cabelo: () => [section('Cabelo', thumbs(hairs, 'hair', HAIR_NAMES, (id) => ({ ...cur, hair: id, hat: null }))), section('Cor do cabelo', swatches(HAIR_COLORS, 'hairColor', 'Cor do cabelo'))],
           rosto: () => [section('Barba e bigode', thumbs(BARBAS, 'barba', BARBA_NAMES, (id) => ({ ...cur, barba: id, hat: null })))],
