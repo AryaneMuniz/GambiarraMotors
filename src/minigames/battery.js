@@ -1,42 +1,41 @@
 // Bateria (2D pintado): medir no multímetro, soltar NEGATIVO primeiro, trocar, ligar POSITIVO primeiro.
+import { text } from '../scene/oficina-pixel.js';
 import { W, H, TAU, shade, rr, hgrad, vgrad, ink, slab, metal, hexNut, backdrop, grime, warmLight, hose, label, brushIn, fillShaded, rect, contact, eIn, eOut, lerp } from './paintkit.js';
 
 const BAT = { x: 600, y: 390 }, TP = { x: 505, y: 286 }, TN = { x: 697, y: 286 }, MM = { x: 1085, y: 585 };
 
-function bg(S, color) {
-  return S.paintBg((g, rng) => {
-    backdrop(g, rng, '#8f6a55', '#a5806a', 1);
-    grime(g, rng, 40, 600, 1200, 110, 10, 0.3);
-    // carroceria em volta do cofre
-    g.beginPath(); g.roundRect(150, 20, 1100, 560, 40); g.fillStyle = vgrad(g, 20, 580, color, 0.25, -0.35); g.fill();
-    g.beginPath(); g.roundRect(150, 20, 1100, 560, 40); brushIn(g, rng, 150, 20, 1100, 560, color, 0.8); g.beginPath(); g.roundRect(150, 20, 1100, 560, 40); ink(g, 3);
-    // cofre escuro
-    g.beginPath(); g.roundRect(210, 60, 980, 470, 26); g.fillStyle = vgrad(g, 60, 530, '#3a2c26', 0.05, -0.45); g.fill(); g.beginPath(); g.roundRect(210, 60, 980, 470, 26); brushIn(g, rng, 210, 60, 980, 470, '#33261f', 1); g.beginPath(); g.roundRect(210, 60, 980, 470, 26); ink(g, 2.6);
-    // motor ao fundo, mangueiras, reservatório
-    slab(g, rng, 860, 150, 290, 260, 30, '#7d8285');
-    hose(g, [[240, 120], [320, 220], [260, 380], [340, 500]], 24, '#2b2422');
-    hose(g, [[860, 300], [800, 360], [840, 460], [780, 520]], 16, '#2b2422');
-    g.beginPath(); g.roundRect(250, 140, 70, 110, 12); g.fillStyle = 'rgba(240,235,220,.9)'; g.fill(); ink(g, 2); g.fillStyle = '#7fc3d8'; g.fillRect(256, 190, 58, 54);
+// ---------- pixel art nativa (grade 320x180; 1 pixel = 4 pontos) ----------
+const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+const dither = (pal, t, x, y) => pal[Math.max(0, Math.min(pal.length - 1, Math.floor(t * (pal.length - 1) + BAYER[y & 3][x & 3] / 16)))];
+function bg(S, color) { // frente do carro com o capô aberto, close no cofre: bateria no meio, motor à direita, reservatório à esquerda
+  return S.pixBg((P) => {
+    const WALL = ['#8f6a55', '#a5806a', '#b8937a'];
+    for (let y = 0; y < 180; y++) for (let x = 0; x < 320; x++) P.set(x, y, y < 150 ? dither(WALL, 0.4 + y / 300, x, y) : (x * 5 + y * 3) % 13 === 0 ? '#97705a' : '#a5806a');
+    const hi = shade(color, 0.08), lo = shade(color, -0.15);
+    // carroceria em volta do cofre + capô levantado lá em cima
+    P.poly([[30, 4], [290, 4], [314, 150], [6, 150]], (x) => (x < 30 ? hi : x > 290 ? lo : color));
+    P.rect(30, 0, 290, 8, shade(color, -0.45)); for (let x = 50; x < 280; x += 40) P.rect(x, 2, x + 24, 6, shade(color, -0.32)); // capô (parte de baixo)
+    P.line(276, 8, 258, 30, '#c9cfd1');
+    P.rect(52, 15, 297, 132, '#2b211c'); for (let y = 16; y < 132; y += 2) for (let x = 53 + (y % 4); x < 297; x += 4) P.set(x, y, '#33261f'); // cofre escuro
+    // faróis nos cantos de baixo e para-choque
+    for (const cx of [28, 292]) { P.ellipse(cx, 138, 12, 8, '#f4efe6'); P.ellipse(cx, 138, 7, 5, '#fff6c8'); }
+    P.box(6, 150, 314, 158, '#c9cfd1'); P.rect(6, 150, 314, 150, '#eef2f3');
+    // motor ao fundo à direita, reservatório à esquerda, mangueiras
+    P.box(215, 37, 287, 102, '#7d8285', { dark: 3 }); for (let y = 45; y < 100; y += 7) P.rect(219, y, 282, y, '#6a6f72');
+    P.box(62, 35, 79, 62, '#e8e0cf'); P.rect(64, 48, 77, 60, '#7fc3d8');
+    P.line(60, 30, 80, 55, '#2b2422', 5); P.line(80, 55, 65, 95, '#2b2422', 5); P.line(65, 95, 85, 125, '#2b2422', 5);
+    P.line(215, 75, 200, 90, '#2b2422', 4); P.line(200, 90, 210, 115, '#2b2422', 4);
     // bandeja da bateria
-    slab(g, rng, 400, 500, 400, 26, 18, '#3b3d40');
-    contact(g, BAT.x + 20, 505, 230, 28, 0.55);
-    warmLight(g);
+    P.box(100, 125, 200, 131, '#3b3d40');
   });
 }
-function batterySprite(S, col, txt, sub) {
-  return S.sprite(400, 300, (g) => {
-    const rng = S.rng;
-    slab(g, rng, -175, -80, 330, 190, 42, '#2d2a28', { brush: 0.8 });
-    g.fillStyle = hgrad(g, -165, 145, col, -0.35, 0.25); g.fillRect(-160, -60, 300, 120); g.fillStyle = '#f1c43c'; g.fillRect(-160, 20, 300, 18);
-    g.strokeStyle = 'rgba(29,20,16,.7)'; g.lineWidth = 2; g.strokeRect(-160, -60, 300, 120);
-    label(g, txt, -10, -24, { size: 28, color: '#f4efe6' }); label(g, sub, -10, 50, { size: 13, color: '#f4efe6', stroke: null });
-    // bornes no tampo
-    for (const [x, c] of [[-95, '#c7453b'], [97, '#2b2422']]) {
-      g.beginPath(); g.ellipse(x, -100, 24, 9, 0, 0, TAU); g.fillStyle = c; g.fill(); ink(g, 1.6);
-      g.beginPath(); g.moveTo(x - 13, -100); g.lineTo(x - 11, -118); g.lineTo(x + 11, -118); g.lineTo(x + 13, -100); g.closePath(); g.fillStyle = hgrad(g, x - 13, x + 13, '#c9a86a'); g.fill(); ink(g, 1.4);
-      g.beginPath(); g.ellipse(x, -118, 11, 4, 0, 0, TAU); g.fillStyle = '#e8cf8f'; g.fill(); ink(g, 1.2);
-    }
-    label(g, '+', -95, -142, { size: 20, color: '#ff8a7a' }); label(g, '−', 97, -142, { size: 20, color: '#f4efe6' });
+function batterySprite(S, col, txt, sub) { // bateria em pixel: caixa escura, rótulo colorido com faixa amarela, bornes + e −
+  return S.pixSprite(100, 75, (P) => {
+    P.box(6, 20, 88, 72, '#2d2a28', { dark: 4, bottom: 2 }); P.rect(6, 20, 88, 23, '#3d3a38');
+    P.rect(9, 27, 85, 57, col); P.rect(9, 27, 85, 28, shade(col, 0.25)); P.rect(9, 47, 85, 51, '#f1c43c');
+    text(P, txt, 47 - Math.floor((txt.length * 4 - 1) / 2), 33, '#f4efe6'); text(P, sub, 47 - Math.floor((sub.length * 4 - 1) / 2), 53, '#f4efe6');
+    for (const [x, c] of [[26, '#c7453b'], [74, '#2b2422']]) { P.ellipse(x, 18, 7, 3, c); P.box(x - 3, 9, x + 3, 17, '#c9a86a'); P.rect(x - 3, 9, x + 3, 9, '#e8cf8f'); }
+    P.rect(24, 2, 28, 3, '#ff8a7a'); P.rect(25, 1, 27, 4, '#ff8a7a'); P.rect(72, 2, 76, 3, '#f4efe6'); // + e −
   });
 }
 
@@ -46,34 +45,26 @@ export default {
   steps: () => ['Medir', 'Soltar polos', 'Tirar a velha', 'Pôr a nova', 'Ligar polos'],
   async play(S, { car }) {
     S.setBg(bg(S, car.color || '#2ec4d6'));
-    const old = S.add({ x: BAT.x, y: BAT.y, z: 2, img: batterySprite(S, '#2f5fae', 'PILHA FORTE', '45Ah · 12V'), hw: 170, hh: 110 });
-    const nb = S.add({ x: 190, y: 640, z: 2, sx: 0.55, sy: 0.55, img: batterySprite(S, '#3f9b5a', 'NOVA 60Ah', 'zerada · 12V'), hw: 100, hh: 75 });
+    const old = S.add({ x: BAT.x, y: BAT.y, z: 2, img: batterySprite(S, '#2f5fae', 'PILHA FORTE', '45AH 12V'), hw: 170, hh: 110 });
+    const nb = S.add({ x: 190, y: 640, z: 2, sx: 0.55, sy: 0.55, img: batterySprite(S, '#3f9b5a', 'NOVA 60AH', 'ZERADA 12V'), hw: 100, hh: 75 });
     const posT = S.add({ x: TP.x, y: TP.y, hr: 38, z: 0 }), negT = S.add({ x: TN.x, y: TN.y, hr: 38, z: 0 });
-    const nut = S.sprite(40, 40, (g) => hexNut(g, 11, '#c9cfd1', { washer: false }));
-    const clampImg = (col) => S.sprite(110, 70, (g) => {
-      g.beginPath(); g.roundRect(-40, -18, 80, 34, 12); g.fillStyle = hgrad(g, -40, 40, '#c9a86a'); g.fill(); ink(g, 2);
-      g.beginPath(); g.roundRect(-30, -26, 60, 22, 9); g.fillStyle = hgrad(g, -30, 30, col, -0.4, 0.35); g.fill(); ink(g, 2);
-    });
+    const nut = S.pixSprite(10, 10, (P) => { P.poly([[3, 1], [7, 1], [9, 5], [7, 9], [3, 9], [1, 5]], (x) => (x < 4 ? '#e4e9ea' : x > 6 ? '#8a9294' : '#c9cfd1')); P.rect(4, 4, 5, 5, '#6c7477'); });
+    const clampImg = (col) => S.pixSprite(28, 18, (P) => { P.box(4, 8, 23, 16, '#c9a86a'); P.rect(4, 8, 23, 8, '#e8cf8f'); P.box(6, 2, 21, 8, col); P.rect(6, 2, 21, 2, shade(col, 0.3)); });
     const mkClamp = (t, col, cable) => S.add({ x: t.x, y: t.y - 8, z: 4, img: clampImg(col), hr: 44, nutRot: 0, home: { x: t.x, y: t.y - 8 }, cable,
       draw(g, o) { g.save(); g.translate(0, 2); g.rotate(o.nutRot); g.drawImage(nut, -nut.lw / 2, -nut.lh / 2, nut.lw, nut.lh); g.restore(); } });
     const cPos = mkClamp(TP, '#c7453b', [[-40, -140], [-250, -60], [-330, -200]]), cNeg = mkClamp(TN, '#2b2422', [[60, -160], [200, -40], [220, -260]]);
     S.add({ z: 3, draw(g) { for (const [c, col] of [[cPos, '#b8362c'], [cNeg, '#1f1a18']]) { const [a, b, e] = c.cable; hose(g, [[c.x, c.y - 10], [c.x + a[0], c.y + a[1]], [c.x + b[0], c.y + b[1]], [c.x + e[0], c.y + e[1]]], 16, col); } } });
     // multímetro
-    const mm = S.add({ x: MM.x, y: MM.y, z: 5, text: '-- V', img: S.sprite(200, 250, (g) => {
-      g.beginPath(); g.roundRect(-85, -112, 170, 224, 22); g.fillStyle = hgrad(g, -85, 85, '#f1c43c', -0.35, 0.3); g.fill(); ink(g, 2.6);
-      g.beginPath(); g.roundRect(-70, -96, 140, 54, 8); g.fillStyle = '#2b2422'; g.fill();
-      g.beginPath(); g.arc(0, 12, 34, 0, TAU); g.fillStyle = hgrad(g, -34, 34, '#3b3d40', -0.3, 0.4); g.fill(); ink(g, 2);
-      g.strokeStyle = '#f4efe6'; g.lineWidth = 4; g.beginPath(); g.moveTo(0, 12); g.lineTo(-18, -12); g.stroke();
-      label(g, 'V⎓', -54, -22, { size: 11, color: '#1d1410', stroke: null }); label(g, 'Ω', 54, -22, { size: 11, color: '#1d1410', stroke: null });
-      for (const [x, c] of [[-40, '#c7453b'], [40, '#1d1410']]) { g.beginPath(); g.arc(x, 82, 11, 0, TAU); g.fillStyle = c; g.fill(); ink(g, 1.6); }
-    }), draw(g, o) {
+    const mm = S.add({ x: MM.x, y: MM.y, z: 5, text: '-- V', img: S.pixSprite(50, 62, (P) => { // multímetro amarelo: visor, seletor redondo, bornes
+      P.box(4, 3, 45, 59, '#f1c43c', { dark: 3, bottom: 2 }); P.rect(4, 3, 45, 4, '#ffe08a');
+      P.rect(8, 8, 41, 20, '#2b2422');
+      P.ellipse(25, 34, 9, 9, '#3b3d40'); P.ellipse(25, 34, 7, 7, '#4e5154'); P.line(25, 34, 20, 28, '#f4efe6');
+      text(P, 'V', 10, 25, '#1d1410'); P.rect(38, 25, 40, 29, '#1d1410');
+      for (const [x, c] of [[15, '#c7453b'], [35, '#1d1410']]) P.ellipse(x, 52, 3, 3, c);
+        }), draw(g, o) {
       g.fillStyle = '#8fd3c1'; g.fillRect(-64, -90, 128, 42); g.fillStyle = 'rgba(29,20,16,.9)'; g.font = "800 28px monospace"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(o.text, 0, -68);
     } });
-    const probeImg = (col) => S.sprite(40, 170, (g) => {
-      g.strokeStyle = '#d6dcde'; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, 50); g.lineTo(0, 78); g.stroke();
-      g.beginPath(); g.moveTo(-9, -70); g.lineTo(9, -70); g.lineTo(7, 50); g.lineTo(-7, 50); g.closePath(); g.fillStyle = hgrad(g, -9, 9, col, -0.4, 0.4); g.fill(); ink(g, 1.8);
-      g.beginPath(); g.ellipse(0, 20, 12, 5, 0, 0, TAU); g.fillStyle = shade(col, -0.2); g.fill(); ink(g, 1.4);
-    });
+    const probeImg = (col) => S.pixSprite(10, 42, (P) => { P.rect(4, 32, 5, 41, '#d6dcde'); P.poly([[2, 2], [8, 2], [7, 32], [3, 32]], (x) => (x < 4 ? shade(col, 0.3) : x > 6 ? shade(col, -0.3) : col)); P.rect(2, 22, 8, 24, shade(col, -0.25)); });
     const mkProbe = (col, x, jack) => S.add({ x, y: 620, rot: 0.25, z: 6, img: probeImg(col), hr: 44, home: { x, y: 620, rot: 0.25 }, jack, col });
     const pR = mkProbe('#c7453b', 880, -40), pB = mkProbe('#2b2422', 950, 40);
     S.add({ z: 5.5, draw(g) { for (const p of [pR, pB]) { const c = Math.cos(p.rot), s = Math.sin(p.rot); const tx = p.x + s * 70, ty = p.y - c * 70; hose(g, [[MM.x + p.jack, MM.y + 82], [MM.x + p.jack, MM.y + 160], [tx, ty - 80], [tx, ty]], 6, p.col === '#c7453b' ? '#b8362c' : '#2b2422'); } } });
