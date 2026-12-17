@@ -56,6 +56,10 @@ export const SIGN_COLORS = [
   { id: 'amarelo', name: 'Amarelo', bg: '#e8b730', dark: '#c99a20', rust: '#9a6a2a', ink: '#2b2422', shadow: '#b8862a' },
   { id: 'azul', name: 'Azul-escuro', bg: '#24406e', dark: '#1b3156', rust: '#6a5a4a', ink: '#efe3c6', shadow: '#101e36' },
 ];
+// palavra do grafite (escolhida uma vez, na compra do grafite)
+// combinações de cor do grafite (os tons ficam em oficina-pixel.js)
+export const GRAFITE_CORES = [{ id: 'brasil', name: 'Brasil (amarelo e verde)' }, { id: 'fogo', name: 'Fogo (laranja e preto)' }, { id: 'mar', name: 'Mar (azul-piscina e branco)' }, { id: 'verdeagua', name: 'Verde-água (verde e rosa)' }];
+export const GRAFITE_WORDS = ['CAXIAS', 'BELFORD ROXO', 'ROCINHA', 'MADUREIRA', 'VIDIGAL', 'BRASIL'];
 export const SIGN_COLOR_BY_ID = Object.fromEntries(SIGN_COLORS.map(c => [c.id, c]));
 // cor de cada item (decor.cores[id]); antes de escolher, usa a padrão
 export const DEFAULT_COLOR = { letreiro: 'vermelho', espada: 'vermelho', samambaia: 'preto', comigo: 'amarelo', relogio: 'preto', calendario: 'vermelho', cafezinho: 'vermelho', filtro_barro: 'preto', sao_cristovao: 'azul', toldo: 'vermelho', picole: 'azul', cadeira_bar: 'vermelho', poltrona: 'verde' };

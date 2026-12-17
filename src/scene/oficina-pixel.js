@@ -94,6 +94,14 @@ export function text(P, str, x, y, c, font = F3) {
 }
 export const textW = (str, font = F3) => str.length * ((font === F3 ? 3 : 5) + 1) - 1;
 
+// combinações de cor do grafite: [letra, letra embaixo, brilho, contorno, sombra 3D, borda de fora]
+export const GRAFITE_SCHEMES = {
+  brasil:   ['#f6cf2e', '#e3a81c', '#fff8d6', '#1d4a2a', '#2f7a3a', '#3f6fd8'],
+  fogo:     ['#ff6a2a', '#d9481a', '#ffd0a0', '#1d1418', '#5a1414', '#f6cf2e'],
+  mar:      ['#4fd8e8', '#2fb0c8', '#e8ffff', '#10264a', '#1d3f7a', '#f4f1ea'],
+  verdeagua: ['#5ae0a8', '#36b884', '#e0fff0', '#1d1418', '#2a4a3a', '#ff6a8a'],
+};
+
 // ---------- paleta ----------
 const C = {
   ink: '#3a2418', ceil: '#7d5040', beam: '#4a2e22', wall: '#e3b48a', side: '#c48a62', brick: '#cf7a52', mortar: '#e8bf98',
@@ -604,12 +612,37 @@ function props(P, rng, up, place) {
   // correntes penduradas do teto
   for (const [x, len] of [[100, 87], [333, 67], [337, 50]]) if (x === 100 ? up.elevador && !place.teto_canto : up.ventilador) for (let y = 0; y < len; y++) { const k = y % 4; if (k === 3) continue; P.set(x, y, k === 0 ? '#5a6266' : '#8a9296'); if (k === 1) { P.set(x - 1, y, '#3a4144'); P.set(x + 1, y, '#3a4144'); } }
 
-  // mural pintado (melhoria) na parede esquerda
+  // grafite (melhoria "mural") pintado direto na parede esquerda, no estilo letra-balão (sem fundo),
+  // nome do lugar (escolhido) em letra gorda amarela, contorno e sombra 3D roxos, borda rosa por fora, brilho branco e bolinhas
   if (up.mural) obj(P, (L) => {
-    const A = wl(0.18, 0.3), B = wl(0.8, 0.3), Cc = wl(0.8, 0.58), D = wl(0.18, 0.58);
-    L.poly([A, B, Cc, D], (x, y) => { const t = x / BACK.x0; const [, yt] = wl(t, 0.3), [, yb] = wl(t, 0.58); const v = (y - yt) / (yb - yt);
-      if (v > 0.75) return (x + y) % 3 ? '#3d6fa8' : '#5a8cc4'; if (v > 0.55 + Math.sin(x * 0.3) * 0.08) return (x + y) % 4 ? '#3f9b5a' : '#2f7d45';
-      const sx = 0.62 * BACK.x0, [, sy] = wl(0.62, 0.4); if ((x - sx) ** 2 + ((y - sy) * 1.2) ** 2 < 36) return '#fff1c9'; return v < 0.25 ? '#f6c983' : '#f2a25e'; });
+    const t0 = 0.05, t1 = 0.97, v0 = 0.07, v1 = 0.7, A = wl(t0, v0), B = wl(t1, v0), Cc = wl(t1, v1), D = wl(t0, v1);
+    const hsh = (n) => { const q = Math.sin(n * 127.1) * 43758.5453; return q - Math.floor(q); };
+    const word = place.decor?.grafite || 'ROCINHA'; // nome do lugar escolhido pelo jogador
+    const GC = GRAFITE_SCHEMES[place.decor?.grafiteCor] || GRAFITE_SCHEMES.brasil; // fill, fillLo, brilho, contorno, sombra, borda
+    const lines = word.length > 9 && word.includes(' ') ? word.split(' ') : [word], NL = lines.length; // nome comprido: duas linhas
+    const GWD = Math.max(...lines.map((l) => l.length * 4 - 1)), GH5 = NL * 6 - 1;
+    const ink = (gx, gy) => { if (gy < 0 || gy >= GH5) return false; const li = Math.floor(gy / 6), row = gy % 6; if (row === 5) return false;
+      const ln = lines[li], off = Math.floor((GWD - (ln.length * 4 - 1)) / 2), x = gx - off; if (x < 0 || x >= ln.length * 4 - 1) return false;
+      const ci = Math.floor(x / 4), cx = x % 4; if (cx === 3) return false; const g = F3[ln[ci]]; return !!g && g[row * 3 + cx] === '1'; };
+    // distância até o "traço" da letra: cápsulas ligando os quadradinhos vizinhos da fonte (vira letra-balão lisinha)
+    const seg = (px, py, ax, ay, bx, by) => { const vx = bx - ax, vy = by - ay, l2 = vx * vx + vy * vy || 1, k = Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / l2)); return Math.hypot(px - ax - vx * k, py - ay - vy * k); };
+    const dist = (tx, ty) => { let d = 9; const gx = Math.floor(tx), gy = Math.floor(ty);
+      for (let yy = gy - 2; yy <= gy + 2; yy++) for (let xx = gx - 2; xx <= gx + 2; xx++) if (ink(xx, yy)) {
+        d = Math.min(d, Math.hypot(tx - xx - 0.5, ty - yy - 0.5));
+        for (const [nx, ny] of [[1, 0], [0, 1], [1, 1], [-1, 1]]) if (ink(xx + nx, yy + ny) && (nx === 0 || ny === 0 || (!ink(xx + nx, yy) && !ink(xx, yy + ny)))) d = Math.min(d, seg(tx, ty, xx + 0.5, yy + 0.5, xx + nx + 0.5, yy + ny + 0.5)); }
+      return d; };
+    L.poly([A, B, Cc, D], (x, y) => {
+      const t = x / BACK.x0, [, yt] = wl(t, v0), [, yb] = wl(t, v1), u = (t - t0) / (t1 - t0), w = 1 - (y - yt) / (yb - yt);
+      const n = hsh(Math.floor(x * 7.3) + Math.floor(y * 13.7) * 1000);
+      const span = NL > 1 ? 0.74 : 0.52, tx = (u - 0.07) / 0.86 * GWD, ty = (0.88 - w) / span * GH5;
+      const d = dist(tx, ty), ds = dist(tx - 0.5, ty - 0.45), dUp = dist(tx, ty - 0.3), RR = 0.6;
+      if (d < RR) { if (dUp > RR && d < 0.45 && d > 0.15) return GC[2]; return dist(tx, ty + 0.35) > RR ? GC[1] : GC[0]; } // amarelo: brilho só na borda de cima, sombrinha embaixo
+      if (d < 0.8) return GC[3];                                                                                  // contorno roxo
+      if (ds < 0.78) return GC[4];                                                                                // sombra 3D roxa
+      if (d < 0.98 || ds < 0.95) return GC[5];                                                                     // borda rosa
+      if ((d < 1.9 && hsh(Math.floor(tx * 3) * 31 + Math.floor(ty * 3)) > 0.93)) return GC[3];                   // bolinhas em volta
+      return null; // sem fundo: as letras ficam direto na parede
+    });
   }, -0.55);
 
   // prateleiras na parede esquerda, em perspectiva

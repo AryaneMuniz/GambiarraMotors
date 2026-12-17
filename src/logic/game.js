@@ -6,7 +6,7 @@ import { FAULTS, FAULT_BY_ID } from '../data/faults.js';
 import { PARTS, PART_BY_ID } from '../data/parts.js';
 import { UPGRADES, UPGRADE_BY_ID } from '../data/upgrades.js';
 import { SPECIALS, SPECIAL_BY_ID } from '../data/specials.js';
-import { PIECE_BY_ID, SLOT_BY_ID, GUARDADO, fits, SIGN_COLOR_BY_ID } from '../data/decor.js';
+import { PIECE_BY_ID, SLOT_BY_ID, GUARDADO, fits, SIGN_COLOR_BY_ID, GRAFITE_WORDS, GRAFITE_CORES } from '../data/decor.js';
 import { CARS, CAR_COLORS, RARE_COLORS, MODEL_COLORS, makePlate } from '../data/cars.js';
 import { ARCHETYPES, ARCHETYPE_BY_ID, rollCustomerLook } from '../data/archetypes.js';
 import { DIALOGUES, SHOP_LINES } from '../data/dialogues.js';
@@ -62,6 +62,8 @@ export function migrateState(saved) {
   if (saved.decor?.filtro_barro && !saved.decor.filtro) saved.decor.filtro = saved.decor.filtro_barro; // peça renomeada
   if (saved.upgrades?.filtro_barro) s.upgrades.filtro_plastico = true; // quem já tinha o de barro passou pelo de plástico
   for (const [k, v] of Object.entries(saved.decor || {})) if (PIECE_BY_ID[k] && (v === GUARDADO || fits(PIECE_BY_ID[k], SLOT_BY_ID[v]))) s.decor[k] = v;
+  if (GRAFITE_WORDS.includes(saved.decor?.grafite)) s.decor.grafite = saved.decor.grafite;
+  if (GRAFITE_CORES.some((c) => c.id === saved.decor?.grafiteCor)) s.decor.grafiteCor = saved.decor.grafiteCor;
   s.decor.cores = {}; // cor de cada item, escolhida uma vez na compra
   for (const [k, v] of Object.entries(saved.decor?.cores || {})) if (UPGRADE_BY_ID[k]?.color && SIGN_COLOR_BY_ID[v]) s.decor.cores[k] = v;
   if (SIGN_COLOR_BY_ID[saved.decor?.placaCor] && !s.decor.cores.letreiro) s.decor.cores.letreiro = saved.decor.placaCor;
@@ -437,6 +439,19 @@ export function createGame(saved, opts = {}) {
       state.decor.cores ||= {};
       if (state.decor.cores[itemId]) return { ok: false, reason: 'Já foi pintado.' };
       state.decor.cores[itemId] = colorId; changed(); return { ok: true };
+    },
+    // nome do lugar no grafite: escolhido uma vez só, depois da compra
+    setGrafite(word) {
+      if (!has('mural')) return { ok: false, reason: 'Precisa do grafite.' };
+      if (!GRAFITE_WORDS.includes(word)) return { ok: false, reason: 'Esse lugar não tem.' };
+      if (state.decor.grafite) return { ok: false, reason: 'O grafite já foi pintado.' };
+      state.decor.grafite = word; changed(); return { ok: true };
+    },
+    setGrafiteCor(id) {
+      if (!has('mural')) return { ok: false, reason: 'Precisa do grafite.' };
+      if (!GRAFITE_CORES.some((c) => c.id === id)) return { ok: false, reason: 'Essa cor não tem.' };
+      if (state.decor.grafiteCor) return { ok: false, reason: 'O grafite já foi pintado.' };
+      state.decor.grafiteCor = id; changed(); return { ok: true };
     },
     setSignColor(colorId) { return this.setItemColor('letreiro', colorId); },
 

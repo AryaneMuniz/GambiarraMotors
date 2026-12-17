@@ -4,7 +4,7 @@ import { createGame } from './logic/game.js';
 import { FAULTS } from './data/faults.js';
 import { UPGRADES } from './data/upgrades.js';
 import { SPECIALS } from './data/specials.js';
-import { DECOR_PIECES, PIECE_BY_ID, GUARDADO, owns, placement, freeSlotsFor, SIGN_COLORS } from './data/decor.js';
+import { DECOR_PIECES, PIECE_BY_ID, GUARDADO, owns, placement, freeSlotsFor, SIGN_COLORS, GRAFITE_WORDS, GRAFITE_CORES } from './data/decor.js';
 import { createGarage } from './scene/ambiente.js';
 import * as MG from './minigames/index.js';
 const { runMinigame } = MG;
@@ -163,7 +163,8 @@ async function playJob(job) {
 async function afterShop() {
   garage.setUpgrades(game.state.upgrades, game.state.decor);
   const pending = UPGRADES.filter(u => u.color && game.state.upgrades[u.id] && !game.state.decor?.cores?.[u.id]);
-  if (!pending.length) return;
+  const grafite = game.state.upgrades.mural && (!game.state.decor?.grafite || !game.state.decor?.grafiteCor);
+  if (!pending.length && !grafite) return;
   await garage.goTo('porta');
   for (const u of pending) {
     for (;;) {
@@ -176,6 +177,18 @@ async function afterShop() {
       game.setItemColor(u.id, id); garage.setUpgrades(game.state.upgrades, game.state.decor); bus.emit('sfx', { name: 'caixa' });
       break;
     }
+  }
+  while (grafite) { // o grafiteiro pergunta o lugar e as cores, mostra na parede e confirma
+    const w = game.state.decor.grafite || await me('O grafiteiro chegou com as latas de spray! Que lugar ele escreve na parede? Depois de pintado não sai.', GRAFITE_WORDS.map(x => ({ id: x, label: x })));
+    const word = w || GRAFITE_WORDS[2];
+    garage.setUpgrades(game.state.upgrades, { ...game.state.decor, grafite: word });
+    const c = game.state.decor.grafiteCor || await me('E as cores das latas?', GRAFITE_CORES.map(x => ({ id: x.id, label: x.name })));
+    const cor = c || GRAFITE_CORES[0].id;
+    garage.setUpgrades(game.state.upgrades, { ...game.state.decor, grafite: word, grafiteCor: cor });
+    const ok = await me('Ficou assim. Fechado?', [{ id: 'sim', label: 'Fechado, pode pintar' }, { id: 'outra', label: 'Quero ver outro jeito' }]);
+    if (ok === 'outra') continue;
+    game.setGrafite(word); game.setGrafiteCor(cor); garage.setUpgrades(game.state.upgrades, game.state.decor); bus.emit('sfx', { name: 'caixa' });
+    break;
   }
   game.save();
 }
