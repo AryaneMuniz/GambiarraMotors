@@ -8,6 +8,12 @@ export const CARS = [
     nicknames: ['a perua do Tio', 'a Lotação', 'o Pão de Forma', 'a Kombosa', 'a Saia e Blusa'] },
   { model: 'quadradinho', name: 'Quadradinho', weight: 9, minRep: 0, diff: 0,
     nicknames: ['o quadradinho', 'o Caixote', 'o Tijolinho', 'o Bolinha (não é bolinha)', 'o Guerreiro'] },
+  { model: 'bolinha', name: 'Bolinha', weight: 8, minRep: 0, diff: 0,
+    nicknames: ['a Bolinha', 'o Sabonete', 'a Pulguinha', 'o Redondinho', 'a Xodó'] },
+  { model: 'brasa', name: 'Brasa', weight: 7, minRep: 0, diff: 0,
+    nicknames: ['a Brasa', 'a Bananinha', 'o Caixotão', 'a Relíquia', 'a véia de guerra'] },
+  { model: 'furgaozinho', name: 'Furgãozinho', weight: 6, minRep: 0, diff: 0,
+    nicknames: ['o Baúzinho', 'a Firma', 'o Furgãozinho', 'a Mulinha', 'o Entrega Rápida'] },
   { model: 'sedan', name: 'Sedã', weight: 10, minRep: 0, diff: 0,
     nicknames: ['a possante', 'o sedanzão', 'a Belinha', 'minha nave', 'o Tubarão', 'a véia de guerra'] },
   { model: 'hatchback-sports', name: 'Hatch esportivo', weight: 7, minRep: 0, diff: 0,
@@ -40,6 +46,13 @@ export const CAR_COLORS = [
   '#f4efe6', '#c9c4bb', '#5d5f63', '#1f2327', '#b3271e', '#d9622b', '#ffdf00', '#009c3b',
   '#002776', '#2ec4d6', '#8fd3c1', '#ff7aa8', '#7a4a2a', '#e8c07a', '#3d6b4f',
 ];
+// paleta própria por modelo (fusquinha nas cores clarinhas de antigamente)
+export const MODEL_COLORS = {
+  besouro: ['#6fa8d6', '#8cc0e6', '#f1ece0', '#a8d8c0', '#f3dc8a', '#e9c9b0', '#c9d6e3', '#d64f3f', '#4f8fa6'],
+  bolinha: ['#c7453b', '#f1ece0', '#3d6fa8', '#5d5f63', '#e8c07a', '#2e7d5b'],
+  brasa: ['#e9b44c', '#f1ece0', '#8a5a3a', '#3d6b4f', '#d9622b', '#c9c4bb'],
+  furgaozinho: ['#f1ece0', '#f4efe6', '#c9c4bb', '#d64f3f'],
+};
 // cores fixas dos carros raros (ou null = do próprio modelo)
 export const RARE_COLORS = { police: '#f4efe6', ambulance: '#f4efe6', 'garbage-truck': '#3d6b4f', firetruck: '#b3271e' };
 

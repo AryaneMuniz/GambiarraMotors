@@ -5,7 +5,7 @@ import { makeRng } from '../core/rng.js';
 import { FAULTS, FAULT_BY_ID } from '../data/faults.js';
 import { PARTS, PART_BY_ID } from '../data/parts.js';
 import { UPGRADES, UPGRADE_BY_ID } from '../data/upgrades.js';
-import { CARS, CAR_COLORS, RARE_COLORS, makePlate } from '../data/cars.js';
+import { CARS, CAR_COLORS, RARE_COLORS, MODEL_COLORS, makePlate } from '../data/cars.js';
 import { ARCHETYPES, ARCHETYPE_BY_ID, rollCustomerLook } from '../data/archetypes.js';
 import { DIALOGUES, SHOP_LINES } from '../data/dialogues.js';
 
@@ -148,7 +148,7 @@ export function createGame(saved, opts = {}) {
     const job = {
       id: `d${state.day}-${++jobSeq}-${Math.floor(rng() * 1e6)}`,
       customer: { name: look.name, archetype: arch.id, look },
-      car: { model: car.model, color: RARE_COLORS[car.model] || pick(CAR_COLORS), plate: makePlate(rng), nickname: pick(car.nicknames) },
+      car: { model: car.model, color: RARE_COLORS[car.model] || pick(MODEL_COLORS[car.model] || CAR_COLORS), plate: makePlate(rng), nickname: pick(car.nicknames) },
       complaint: '', faults, difficulty, stage: 'arrived', greeting: '',
       carState: { smoke: null, shaking: false },
       diagnosed: [], repairs: {}, wrongDiag: 0, price: null, tier: null,

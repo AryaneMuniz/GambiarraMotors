@@ -344,7 +344,7 @@ function props(P, rng, up) {
   });
 
   // extintor na parede direita
-  obj(P, (L) => { cylinder(L, 328.5, 132, 7, 20, '#c7453b', { label: '#f4efe6' }); L.rect(327, 128, 330, 131, '#2b1f19'); L.line(330, 128, 334, 127, '#2b1f19'); L.line(326, 131, 324, 140, '#2b1f19'); });
+  obj(P, (L) => { cylinder(L, 338.5, 132, 7, 20, '#c7453b', { label: '#f4efe6' }); L.rect(337, 128, 340, 131, '#2b1f19'); L.line(340, 128, 343, 127, '#2b1f19'); L.line(336, 131, 334, 140, '#2b1f19'); });
 
   // compressor (melhoria)
   if (up.compressor) obj(P, (L) => { cylinder(L, 283, 130, 17, 39, '#4f8fa6'); L.ellipse(283, 137, 3, 3, '#f4efe6'); L.set(284, 136, '#3a2418'); for (let i = 0; i < 3; i++) L.ellipse(293, 157, 4 - i, 5 - i, (x, y, dx, dy) => (dx * dx + dy * dy > 0.5 ? '#d4b23a' : null)); });
@@ -374,8 +374,8 @@ function props(P, rng, up) {
     L.ellipse(380, 210, 17, 4, (x, y, dx, dy) => (dy < 0 ? '#6c5a52' : '#5c4a42')); L.rect(363, 210, 397, 213, '#4a3a33'); L.rect(363, 210, 397, 210, '#5c4a42');
   });
   // balde azul e galão vermelho
-  obj(P, (L) => { cylinder(L, 350, 200, 14, 15, '#4f8fa6'); L.rect(343, 200, 356, 200, '#2e5a6a'); L.line(343, 199, 346, 194, '#3a2418'); L.line(346, 194, 353, 194, '#3a2418'); L.line(353, 194, 356, 199, '#3a2418'); });
-  obj(P, (L) => { L.box(320, 183, 330, 195, '#c7453b', { dark: 2 }); L.rect(322, 185, 328, 186, sh('#c7453b', -0.25)); L.rect(325, 180, 328, 182, '#f1c43c'); L.rect(321, 181, 323, 182, '#3a2418'); });
+  obj(P, (L) => { cylinder(L, 84, 200, 14, 15, '#4f8fa6'); L.rect(77, 200, 90, 200, '#2e5a6a'); L.line(77, 199, 80, 194, '#3a2418'); L.line(80, 194, 87, 194, '#3a2418'); L.line(87, 194, 90, 199, '#3a2418'); });
+  obj(P, (L) => { L.box(361, 183, 371, 195, '#c7453b', { dark: 2 }); L.rect(363, 185, 369, 186, sh('#c7453b', -0.25)); L.rect(366, 180, 369, 182, '#f1c43c'); L.rect(362, 181, 364, 182, '#3a2418'); });
 
   // sofá (melhoria)
   if (up.sofa) obj(P, (L) => { const s = '#3f9b5a'; L.box(337, 195, 413, 217, sh(s, -0.12), { dark: 3 }); L.box(338, 213, 412, 228, s, { dark: 3 }); L.box(332, 205, 343, 234, sh(s, -0.05)); L.box(407, 205, 418, 234, sh(s, -0.05)); L.box(383, 200, 397, 211, '#f1c43c'); L.rect(338, 229, 340, 237, '#3b2f2a'); L.rect(410, 229, 412, 237, '#3b2f2a'); });
@@ -410,7 +410,7 @@ export function drawOficinaPixel(up = {}) {
   room(P, rng, up);
   outside(P, makeRng(21));
   // sombras no chão antes dos objetos
-  contactShadow(P, 136, 173, 28, 3); contactShadow(P, 40, 222, 26, 6, 0.45); contactShadow(P, 380, 237, 22, 3); contactShadow(P, 350, 216, 11, 3); contactShadow(P, 325, 197, 9, 2);
+  contactShadow(P, 136, 173, 28, 3); contactShadow(P, 40, 222, 26, 6, 0.45); contactShadow(P, 380, 237, 22, 3); contactShadow(P, 84, 216, 11, 3); contactShadow(P, 366, 197, 9, 2);
   props(P, rng, up);
   lighting(P);
   return P.toCanvas();

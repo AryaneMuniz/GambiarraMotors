@@ -4,7 +4,8 @@
 import { makeRng } from '../core/rng.js';
 import { pixelSprite } from '../ui/pixel.js';
 import { carSprite, carShadow, engineBaySprite } from './carros-pixel.js';
-import { carSprite34, carShadow34, engineTop } from './carros34.js';
+import { engineTop } from './carros34.js';
+import { carSpriteSDF, carShadowSDF, SW as CSW, SH as CSH, PARK } from './carros-sdf.js';
 import { drawOficinaPixel, lampSprite, glowSprite, GW, GH } from './oficina-pixel.js';
 
 const W = 1280, H = 720;
@@ -612,9 +613,10 @@ function drawClassic(ctx, rng, color, kind, plate) {
 }
 
 // modelo do jogo (src/data/cars.js) -> formato desenhado
-const KIND_BY_MODEL = { besouro: 'besouro', perua: 'perua', quadradinho: 'quadradinho', sedan: 'sedan', 'hatchback-sports': 'hatch', taxi: 'sedan', van: 'van', delivery: 'van', suv: 'suv', 'suv-luxury': 'suv', truck: 'pickup', police: 'sedan', ambulance: 'van', 'garbage-truck': 'van', firetruck: 'van' };
+const KIND_BY_MODEL = { bolinha: 'bolinha', brasa: 'brasa', furgaozinho: 'furgaozinho', besouro: 'besouro', perua: 'perua', quadradinho: 'quadradinho', sedan: 'sedan', 'hatchback-sports': 'hatch', taxi: 'sedan', van: 'van', delivery: 'van', suv: 'suv', 'suv-luxury': 'suv', truck: 'pickup', police: 'sedan', ambulance: 'van', 'garbage-truck': 'van', firetruck: 'van' };
 // câmera: centro (cena) e zoom por estação
-const STATIONS = { porta: [640, 360, 1, [200, 0, 1280, 720]], carro: [700, 470, 1.3, [440, 380, 1000, 705]], capo: [640, 545, 2, [470, 470, 810, 640]], roda: [535, 630, 2.4, [470, 580, 600, 700]], bancada: [410, 330, 1.9], balcao: [870, 300, 1.7], radio: [375, 360, 2.6] };
+const CUST_X = 935; // cliente do lado do carro (carro maior agora)
+const STATIONS = { porta: [640, 360, 1, [200, 0, 1280, 720]], carro: [700, 470, 1.3, [350, 360, 1075, 712]], capo: [640, 545, 2, [470, 470, 810, 640]], roda: [535, 630, 2.4, [470, 580, 600, 700]], bancada: [410, 330, 1.9], balcao: [870, 300, 1.7], radio: [375, 360, 2.6] };
 const HOTSPOTS = [ ['radio', 346, 340, 402, 380], ['bancada', 336, 240, 478, 520], ['balcao', 820, 250, 950, 520], ['porta', 480, 250, 800, 470] ];
 
 // cofre do motor (coordenadas do desenho do carro), h = 0..1 abertura do capô
@@ -648,12 +650,13 @@ function drawEngineBay(ctx, color, h) {
 export function createAmbiente(canvas, { gfx = 'high' } = {}) {
   const ctx = canvas.getContext('2d');
   const bg = document.createElement('canvas'); bg.width = W; bg.height = H;
-  const carCv = document.createElement('canvas'); carCv.width = 500; carCv.height = 360;
+  const carCv = document.createElement('canvas'); carCv.width = Math.round(CSW * 3 / PARK); carCv.height = Math.round(CSH * 3 / PARK);
   let upgrades = {};
   let car = null; // { t, from, to, dur, state:'in'|'parked'|'out', resolve }
   let time = 0, dtLast = 1 / 60, currentStation = 'porta';
     let hood = 0, hoodTarget = 0, hoodResolve = null;
-  let customer = null; // { cv, blink, look }
+  let customer = null; // { cv, blink, look, x }
+  let carRightFrac = 0.8;
   let pickCb = null; let view = { k: 1, ox: 0, oy: 0 }; let safeFn = null;
   const motes = Array.from({ length: gfx === 'low' ? 25 : 70 }, (_, i) => ({ x: Math.random(), y: Math.random(), s: Math.random() }));
 
@@ -676,8 +679,12 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
     const k = carCv.getContext('2d'); k.clearRect(0, 0, carCv.width, carCv.height);
     const kind = c.kind || KIND_BY_MODEL[c.model] || 'sedan';
     if (pixelOn) { // carro em pixel art: sombra transparente + sprite, ampliados sem suavizar
-      k.imageSmoothingEnabled = false; k.globalAlpha = 0.45; k.drawImage(carShadow34(kind), 0, 0, carCv.width, carCv.height); k.globalAlpha = 1;
-      k.drawImage(carSprite34(c.color || '#5aa0c8', kind), 0, 0, carCv.width, carCv.height); k.imageSmoothingEnabled = true; return;
+      k.imageSmoothingEnabled = false; k.globalAlpha = 0.45; k.drawImage(carShadowSDF(kind), 0, 0, carCv.width, carCv.height); k.globalAlpha = 1;
+      const spr = carSpriteSDF(c.color || '#5aa0c8', kind);
+      k.drawImage(spr, 0, 0, carCv.width, carCv.height); k.imageSmoothingEnabled = true;
+      // onde termina a traseira de verdade (pra pôr o cliente do lado sem encostar)
+      try { const d = spr.getContext('2d').getImageData(0, 0, spr.width, spr.height).data; let mx = 0; for (let y = 0; y < spr.height; y++) for (let x = spr.width - 1; x > mx; x--) if (d[(y * spr.width + x) * 4 + 3]) { mx = x; break; } carRightFrac = (mx + 1) / spr.width; } catch (e) { carRightFrac = 0.8; }
+      return;
     }
     drawCarFront(k, makeRng(11), c.color || '#5aa0c8', kind, c.plate);
   }
@@ -750,13 +757,14 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
       if (car.state !== 'parked') { car.t += dtLast; p = Math.min(1, car.t / car.dur); }
       const e = car.state === 'out' ? p * p : 1 - (1 - p) ** 3;
       const k = car.state === 'out' ? 1 - e : e;
-      const s = 0.26 + 0.62 * k, y = 505 + (672 - 505) * k;
+      const s = 0.26 + 0.62 * k, y = 540 + (755 - 540) * k;
       const bounce = car.state === 'parked' ? Math.sin(time * 9) * (car.shaking ? 2.5 : 0) : Math.sin(car.t * 22) * 3 * (1 - p);
       const squash = car.state === 'in' && p > 0.9 ? 1 + Math.sin((p - 0.9) * 31) * 0.04 : 1;
       const dw = carCv.width * s, dh = carCv.height * s / squash;
       ctx.imageSmoothingEnabled = !pixelOn; ctx.drawImage(carCv, 640 - dw / 2, y - dh + bounce, dw, dh); ctx.imageSmoothingEnabled = true;
       if (hood > 0.001) { ctx.save(); ctx.translate(640 - dw / 2, y - dh + bounce); ctx.scale(s, s / squash); if (!pixelOn) drawEngineBay(ctx, car.color, hood); ctx.restore(); }
       car.box = [640 - dw / 2, y - dh, 640 + dw / 2, y];
+      car.rightX = 640 - dw / 2 + carRightFrac * dw;
       if (car.smoke) smoke(640, y - dh * 0.5, s, car.smoke);
       if (p >= 1 && car.state !== 'parked') { const r = car.resolve; if (car.state === 'out') car = null; else car.state = 'parked'; r && r(); }
     }
@@ -772,16 +780,23 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
     if (pixelOn && car && hood > 0.001) { drawEngineTop(); return; }
     // cliente do lado do carro (sprite pixel art, sem suavizar), respirando 1 pixel
     if (customer?.cv) {
-      const u = PXU, sw = customer.cv.width * u, shh = customer.cv.height * u;
-      const bob = Math.floor(time * 1.5) % 2 ? u : 0, eyes = (time % 4.3) > 4.12 ? customer.blink : customer.cv;
+      // gente em escala real (~1,75 m): 2 unidades por pixel do boneco; anda até um lugar livre do lado do carro
+      const u = 2, sw = customer.cv.width * u, shh = customer.cv.height * u;
+      const target = custTarget();
+      if (customer.x == null) customer.x = target;
+      const dx = target - customer.x, walking = Math.abs(dx) > 1;
+      if (walking) customer.x += Math.sign(dx) * Math.min(Math.abs(dx), 150 * dtLast);
+      const bob = walking ? (Math.floor(time * 8) % 2 ? u : 0) : (Math.floor(time * 1.5) % 2 ? u : 0);
+      const eyes = !walking && (time % 4.3) > 4.12 ? customer.blink : customer.cv;
       ctx.setTransform(view.k, 0, 0, view.k, view.ox, view.oy);
-      contact(ctx, 905, 690, 64, 10, 0.45);
+      contact(ctx, customer.x, 694, 40, 7, 0.45);
       ctx.imageSmoothingEnabled = false;
-      const x = Math.round((905 - sw / 2) / u) * u, y = Math.round((700 - shh) / u) * u;
+      const x = Math.round((customer.x - sw / 2) / u) * u, y = Math.round((700 - shh) / u) * u;
       ctx.drawImage(eyes, x, y + bob, sw, shh - bob);
       ctx.imageSmoothingEnabled = true;
     }
   }
+  function custTarget() { return car && car.rightX ? Math.max(760, Math.min(1015, car.rightX + 58)) : CUST_X; }
   let pixelOn = true;
   const PXU = 3; // tamanho do pixel do mundo, em unidades da cena (igual ao pixel do personagem)
   // pixel art "assado": desenha pintado, reduz pra grade de PXU e amplia sem suavizar (custo zero por quadro)
@@ -874,7 +889,7 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
     closeHood() { if (hood <= 0) return Promise.resolve(); hoodTarget = 0; return new Promise((r) => { hoodResolve = r; }); },
     setCustomer(look) {
       if (!look) { customer = null; return; }
-      customer = { cv: pixelSprite(look, { civil: true }), blink: pixelSprite(look, { civil: true, blink: true }), look };
+      customer = { cv: pixelSprite(look, { civil: true }), blink: pixelSprite(look, { civil: true, blink: true }), look, x: car && car.rightX ? Math.min(1015, car.rightX + 6) : null };
     },
     onPick(cb) { pickCb = cb; return () => { if (pickCb === cb) pickCb = null; }; },
   };
