@@ -93,3 +93,8 @@ Escala sugerida: grade de 427×240 pixels (1280÷3 por 720÷3), pra bater com o 
 Depois disso, fazer os carros (vistos de frente) e os minigames no mesmo traço.
 
 **Primeiro, peça a ela referências da oficina em pixel art (se ela tiver).**
+
+## Atualização: oficina em pixel art nativo (feito)
+- `src/scene/oficina-pixel.js` desenha a oficina pixel a pixel numa grade de 427×240, com contorno, 2 a 3 tons e as melhorias.
+- `ambiente.js` usa esse desenho quando `pixelOn` está ligado (padrão). Lâmpadas, pipa, passarinhos e poeira também são pixel.
+- Falta: os **carros** ainda são o desenho pintado com filtro (`bake` no `carCv`), e os **minigames** também (`bakePixel` no `paintkit`). Esses são os próximos passos, um de cada vez.
