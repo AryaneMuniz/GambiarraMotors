@@ -430,16 +430,16 @@ export function randomLook(rng = Math.random, { player = false } = {}) {
   const hat = rng() < 0.45 ? null : pk(HATS.slice(1));
   const acess = ACESSORIOS.filter((a) => rng() < (a === 'corrente' || a === 'relogio' ? 0.25 : 0.1));
   return {
-    name: pk(body === 'cara' ? NAMES_CARA : NAMES_MINA), body, skin, hair, hairColor, outfit: pk(OUTFITS), hat, hatColor: pk(HAT_COLORS),
+    name: pk(body === 'cara' ? NAMES_CARA : NAMES_MINA), body, build: pk(BUILDS), skin, hair, hairColor, outfit: pk(OUTFITS), hat, hatColor: pk(HAT_COLORS),
     roupa: player ? pk(ROUPAS) : pk(['camiseta', 'camiseta', 'regata', 'moletom']), shirt: pk(SHIRT_COLORS), estampa: pk(ESTAMPAS),
     calca: pk(CALCAS), pants: pk(PANTS_COLORS), tenis: pk(TENIS), barba: body === 'cara' && rng() < 0.4 ? pk(BARBAS.slice(1)) : null, acess,
   };
 }
 
 // ---------- pixel art (gráfico atual) ----------
-import { pixelSprite, PW, PH, FACE_BOX, ROUPAS, SHIRT_COLORS, ESTAMPAS, CALCAS, PANTS_COLORS, TENIS, BARBAS, ACESSORIOS } from './pixel.js';
+import { pixelSprite, PW, PH, FACE_BOX, BUILDS, ROUPAS, SHIRT_COLORS, ESTAMPAS, CALCAS, PANTS_COLORS, TENIS, BARBAS, ACESSORIOS } from './pixel.js';
 export { pixelSprite } from './pixel.js';
-export { ROUPAS, ROUPA_NAMES, ESTAMPAS, ESTAMPA_NAMES, CALCAS, CALCA_NAMES, TENIS, TENIS_NAMES, BARBAS, BARBA_NAMES, ACESSORIOS, ACESSORIO_NAMES, SHIRT_COLORS, PANTS_COLORS } from './pixel.js';
+export { BUILDS, BUILD_NAMES, ROUPAS, ROUPA_NAMES, ESTAMPAS, ESTAMPA_NAMES, CALCAS, CALCA_NAMES, TENIS, TENIS_NAMES, BARBAS, BARBA_NAMES, ACESSORIOS, ACESSORIO_NAMES, SHIRT_COLORS, PANTS_COLORS } from './pixel.js';
 
 const PX_CSS = `
 .gm-px image{image-rendering:pixelated;image-rendering:crisp-edges}
@@ -453,7 +453,7 @@ const PX_CSS = `
 @media (prefers-reduced-motion:reduce){.gm-px *{animation:none!important}}`;
 function ensurePxCss() { if (document.getElementById('gm-px-css')) return; const st = document.createElement('style'); st.id = 'gm-px-css'; st.textContent = PX_CSS; document.head.appendChild(st); }
 const CROPS = { rosto: FACE_BOX, tronco: [0, 24, 44, 44], pernas: [0, 58, 44, 44], pes: [4, 84, 36, 20], corpo: [0, 0, PW, PH] };
-function pxSvg(look, { mood, civil, animated, crop, w, h, label }) {
+function pxSvg(look, { mood, civil, animated, crop, w, h, label, pose = 'idle' }) {
   ensurePxCss();
   const [cx, cy, cw, ch] = crop;
   const svg = document.createElementNS(NS, 'svg');
@@ -462,8 +462,8 @@ function pxSvg(look, { mood, civil, animated, crop, w, h, label }) {
   svg.setAttribute('class', 'gm-portrait gm-px' + (animated ? ' anim' : ''));
   svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', label);
   svg.setAttribute('preserveAspectRatio', 'xMidYMax meet');
-  const a = pixelSprite(look, { mood, civil }).toDataURL();
-  const b = animated && mood !== 'feliz' ? pixelSprite(look, { mood, civil, blink: true }).toDataURL() : null;
+  const a = pixelSprite(look, { mood, civil, pose }).toDataURL();
+  const b = animated && mood !== 'feliz' ? pixelSprite(look, { mood, civil, blink: true, pose }).toDataURL() : null;
   svg.innerHTML = `<g class="px-all"><g class="px-bob"><image href="${a}" x="0" y="0" width="${PW}" height="${PH}"/>` +
     (b ? `<image class="px-blink" href="${b}" x="0" y="0" width="${PW}" height="${PH}"/>` : '') + `</g></g>`;
   return svg;
@@ -474,7 +474,7 @@ export function renderPortrait(look, { size = 160, mood = 'neutro', crop = 'rost
   return pxSvg(look, { mood, civil, animated: false, crop: CROPS[crop] || CROPS.rosto, w: size, h: size, label: `Retrato de ${look.name || 'alguém'}` });
 }
 /** Corpo inteiro em pixel art. */
-export function renderFullBody(look, { height = 360, mood = 'neutro', animated = true, civil = false } = {}) {
+export function renderFullBody(look, { height = 360, mood = 'neutro', animated = true, civil = false, pose = 'idle' } = {}) {
   look = { ...LOOK_DEFAULT, ...(look || {}) };
-  return pxSvg(look, { mood, civil, animated, crop: [-2, -2, PW + 4, PH + 4], w: Math.round(height * (PW + 4) / (PH + 4)), h: height, label: `${look.name || 'Personagem'}` });
+  return pxSvg(look, { mood, civil, animated, crop: [-2, -2, PW + 4, PH + 4], w: Math.round(height * (PW + 4) / (PH + 4)), h: height, label: `${look.name || 'Personagem'}`, pose });
 }

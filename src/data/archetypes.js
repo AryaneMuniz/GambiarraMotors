@@ -96,7 +96,7 @@ export function rollCustomerLook(rng, arch) {
   const names = arch.names[body] && arch.names[body].length ? arch.names[body] : arch.names.cara || arch.names.mina;
   let hair = pickArr(rng, L.hair);
   if (hair === 'careca' && body === 'mina') hair = 'curto';
-  return {
+  const look = {
     name: pickArr(rng, names),
     body,
     skin: Math.floor(rng() * 6),
@@ -105,4 +105,8 @@ export function rollCustomerLook(rng, arch) {
     outfit: pickArr(rng, L.outfit),
     hat: pickArr(rng, L.hat) ?? null,
   };
+  // tipo de corpo sai do próprio cliente (sem gastar sorteio)
+  let hsh = 7; for (const c of look.name + look.skin + look.hair + look.outfit) hsh = (hsh * 31 + c.charCodeAt(0)) >>> 0;
+  look.build = ['magro', 'medio', 'medio', 'gordinho', 'forte'][hsh % 5];
+  return look;
 }
