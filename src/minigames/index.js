@@ -1,5 +1,7 @@
-// Minigames de conserto (dono: consertos). Contrato em docs/ARCHITECTURE.md.
-import { createStage, Cancelled, fallbackMinigame } from './shared.js';
+// Minigames de conserto em 2D pintado (dono: consertos). Contrato em docs/ARCHITECTURE.md.
+// runMinigame(faultId, opts) -> { quality, cancelled, used? }
+// runDiagnosis(opts) -> { found, wrong, cancelled }  (raio-X)
+import { createStage, Cancelled } from './paintkit.js';
 
 const GAMES = {
   oil: () => import('./oil.js'),
@@ -15,16 +17,19 @@ export async function runMinigame(faultId, opts = {}) {
   const load = GAMES[faultId];
   if (!load) { console.warn('[minigame] desconhecido:', faultId); return { quality: 1, cancelled: false }; }
   const def = (await load()).default;
-  const ctx = { car, upgrades: upgrades || {}, gfx };
+  const ctx = { car: car || {}, upgrades: upgrades || {}, gfx };
   let S;
   try {
     S = createStage({ container, gfx, emitSfx, upgrades: ctx.upgrades, title: def.title, steps: def.steps(ctx), par: def.par });
   } catch (e) {
-    console.warn('[minigame] sem WebGL, usando fallback', e);
-    return fallbackMinigame(container, def.title);
+    console.warn('[minigame] sem canvas, qualidade média', e);
+    return { quality: 0.6, cancelled: false };
   }
   try {
+    // deixa o aviso "Abrindo o capô…" aparecer antes do desenho pesado (PC sem placa de vídeo)
+    await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
     const play = def.play(S, ctx);
+    container.querySelector('.cz-load')?.remove();
     play.catch(() => {});
     await Promise.race([play, S.cancelP]);
     const q = await S.finish();
@@ -32,8 +37,13 @@ export async function runMinigame(faultId, opts = {}) {
   } catch (e) {
     if (e instanceof Cancelled) return { quality: 0, cancelled: true };
     console.error('[minigame]', faultId, e);
-    return { quality: Math.round(Math.max(0.3, S.q * 0.7) * 100) / 100, cancelled: false };
+    return { quality: Math.round(Math.max(0.3, S.q * 0.7) * 100) / 100, cancelled: false, ...S.extra };
   } finally {
     S.dispose();
   }
+}
+
+export async function runDiagnosis(opts = {}) {
+  const { runXray } = await import('./xray.js');
+  return runXray(opts);
 }

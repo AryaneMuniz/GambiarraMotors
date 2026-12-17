@@ -1,24 +1,28 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Consertos — dev</title>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<style>body{margin:0;background:#1d1410;color:#f4efe6;font:600 16px system-ui;padding:14px}button{font:800 16px system-ui;padding:10px 14px;margin:4px;border:3px solid #1d1410;border-radius:10px;background:#ffdf00}
-#mg{position:fixed;inset:0;display:none;z-index:5}label{margin-right:12px}</style></head>
-<body><h2>Consertos (dev)</h2><div id="btns"></div>
-<p><label><input type="checkbox" id="low"> gfx low</label><label><input type="checkbox" id="comp"> compressor</label><label><input type="checkbox" id="elev"> elevador</label><label><input type="checkbox" id="torq"> torquímetro</label></p>
+<title>Consertos 2D — dev</title>
+<style>body{margin:0;background:#1d1410;color:#f4efe6;font:600 15px system-ui;padding:12px}button{font:800 15px system-ui;padding:8px 12px;margin:3px;border:3px solid #1d1410;border-radius:10px;background:#ffdf00}
+button.x{background:#8fd3c1}#mg{position:fixed;inset:0;display:none;z-index:5}label{margin-right:10px}select{font:600 14px system-ui}</style></head>
+<body><h2 style="margin:4px 0">Consertos 2D (dev)</h2><div id="btns"></div>
+<p><label><input type="checkbox" id="low"> gfx low</label><label><input type="checkbox" id="comp"> compressor</label><label><input type="checkbox" id="elev"> elevador</label><label><input type="checkbox" id="torq"> torquímetro</label><label><input type="checkbox" id="scan"> scanner</label>
+<label>modelo <select id="model"><option>sedan</option><option>besouro</option><option>perua</option><option>quadradinho</option><option>hatchback-sports</option><option>van</option><option>suv</option><option>truck</option></select></label>
+<label>cor <input type="color" id="color" value="#d9622b"></label>
+<label>defeitos raio-X <input id="faults" value="oil,tire" size="22"></label></p>
 <pre id="out"></pre><div id="mg"></div>
 <script type="module">
-import { runMinigame } from './index.js';
-const mg = document.getElementById('mg'), out = document.getElementById('out');
+import { runMinigame, runDiagnosis } from './index.js';
+const $ = (id) => document.getElementById(id);
+const mg = $('mg'), out = $('out');
+const opts = () => ({ container: mg, car: { model: $('model').value, color: $('color').value },
+  upgrades: { compressor: $('comp').checked, elevador: $('elev').checked, torquimetro: $('torq').checked, scanner: $('scan').checked },
+  gfx: $('low').checked ? 'low' : 'high', emitSfx: (n) => console.log('sfx', n) });
+const run = async (name, fn) => { mg.style.display = 'block'; const r = await fn(); mg.style.display = 'none'; mg.replaceChildren(); out.textContent = name + ' → ' + JSON.stringify(r) + '\n' + out.textContent; window.lastResult = r; };
 for (const id of ['oil', 'spark', 'battery', 'tire', 'belt', 'head']) {
-  const b = document.createElement('button'); b.textContent = id;
-  b.onclick = async () => {
-    mg.style.display = 'block';
-    const up = { compressor: comp.checked, elevador: elev.checked, torquimetro: torq.checked };
-    const r = await runMinigame(id, { container: mg, car: { model: 'sedan', color: '#d9622b' }, upgrades: up, gfx: low.checked ? 'low' : 'high', emitSfx: (n) => console.log('sfx', n) });
-    mg.style.display = 'none'; mg.replaceChildren();
-    out.textContent = id + ' → ' + JSON.stringify(r) + '\n' + out.textContent;
-  };
-  document.getElementById('btns').append(b);
+  const b = document.createElement('button'); b.textContent = id; b.id = 'b-' + id;
+  b.onclick = () => run(id, () => runMinigame(id, opts()));
+  $('btns').append(b);
 }
+const x = document.createElement('button'); x.textContent = 'raio-X'; x.className = 'x'; x.id = 'b-xray';
+x.onclick = () => run('raio-X', () => runDiagnosis({ ...opts(), faults: $('faults').value.split(',').map((s) => s.trim()).filter(Boolean) }));
+$('btns').append(x);
 </script></body></html>
