@@ -24,7 +24,7 @@ test('economia: 15 dias de jogador médio (qualidade 0,8, preço justo)', () => 
   const med = (a) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
   console.log('mediana: 1º upgrade barato (luz) no dia', med(lux), '| elevador no dia', med(elev), '| dinheiro no dia 15:', med(d15));
   assert.ok(med(lux) >= 2 && med(lux) <= 4, 'primeiro upgrade barato em 2–4 dias (mediana ' + med(lux) + ')');
-  assert.ok(med(elev) >= 12 && med(elev) <= 20, 'elevador entre dia 12 e 20 (mediana ' + med(elev) + ')');
+  assert.ok(med(elev) >= 20 && med(elev) <= 45, 'dinheiro pro elevador entre dia 20 e 45 (ele só libera no dia 50) (mediana ' + med(elev) + ')');
 });
 
 test('economia: jogador ruim (qualidade 0,3) não enriquece', () => {

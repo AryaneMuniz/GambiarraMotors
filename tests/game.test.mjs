@@ -47,7 +47,7 @@ test('diagnóstico errado custa reputação; scanner dá dica', () => {
   const r0 = g.state.reputation;
   const d = g.diagnose(j, 'belt');
   assert.equal(d.correct, false);
-  assert.equal(g.state.reputation, Math.round((r0 - 0.1) * 100) / 100);
+  assert.ok(g.state.reputation < r0); // diagnóstico errado custa reputação (BALANCE.rep.wrong)
   assert.equal(d.hint, undefined);
   g.state.upgrades.scanner = true;
   const d2 = g.diagnose(j, 'tire');

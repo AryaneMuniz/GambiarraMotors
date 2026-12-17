@@ -6,6 +6,7 @@ import { FAULTS, FAULT_BY_ID } from '../data/faults.js';
 import { PARTS, PART_BY_ID } from '../data/parts.js';
 import { UPGRADES, UPGRADE_BY_ID, PHASES } from '../data/upgrades.js';
 import { SPECIALS, SPECIAL_BY_ID } from '../data/specials.js';
+import { fameTitle } from '../data/fame.js';
 import { PIECE_BY_ID, SLOT_BY_ID, GUARDADO, fits, SIGN_COLOR_BY_ID, GRAFITE_WORDS, GRAFITE_CORES } from '../data/decor.js';
 import { CARS, CAR_COLORS, RARE_COLORS, MODEL_COLORS, makePlate } from '../data/cars.js';
 import { ARCHETYPES, ARCHETYPE_BY_ID, rollCustomerLook } from '../data/archetypes.js';
@@ -26,7 +27,9 @@ export const BALANCE = {
   power: 18, powerStep: 2, powerEvery: 10,
   powerByUpgrade: { geladeira: 4, compressor: 3, elevador: 3, ventilador: 1, radio: 1, luz: 1 },
   fiadoChance: 0.2,
-  rep: { wrong: -0.1, ruim: -0.3, ok: 0.05, bom: 0.1, otimo: 0.15 },
+  rep: { wrong: -0.05, ruim: -0.45, ok: 0.05, bom: 0.1, otimo: 0.15 },
+  repGain: { A: 0.45, B: 0.3 },  // fama (calibrado: caprichoso ★2 dia 12, ★3 dia 25, ★4 dia 50): ganho = base * A * e^(-B * estrelas) -> cada estrela custa mais que a anterior
+  repLossFame: 0.15,              // perda cresce 15% por estrela (o povo cobra mais de quem é famoso)
 };
 
 const DEFAULT_PLAYER = { name: 'Mecânico', body: 'cara', skin: 2, hair: 'curto', hairColor: '#2a1810', outfit: '#009c3b', hat: null };
@@ -364,8 +367,11 @@ export function createGame(saved, opts = {}) {
         const c = comfort();
         if (rng() < Math.min(0.9, arch.tipChance + c * 0.03)) tip = Math.max(2, Math.round(price * (0.05 + Math.min(c, 12) * 0.012) * arch.tipMult));
       }
-      repDelta = Math.round(repDelta * 100) / 100;
-      state.reputation = clamp(Math.round((state.reputation + repDelta) * 100) / 100, 0, 5);
+      repDelta = repDelta > 0 ? repDelta * BALANCE.repGain.A * Math.exp(-BALANCE.repGain.B * state.reputation) : repDelta * (1 + BALANCE.repLossFame * state.reputation);
+      repDelta = Math.round(repDelta * 1000) / 1000;
+      const titleBefore = fameTitle(state.reputation);
+      state.reputation = clamp(Math.round((state.reputation + repDelta) * 1000) / 1000, 0, 5);
+      const newTitle = fameTitle(state.reputation) !== titleBefore ? { name: fameTitle(state.reputation), up: repDelta > 0 } : null;
       state.money += paid + tip;
       state.dayIncome += paid + tip;
       state.stats.served++; state.stats.earned += paid + tip; state.stats.tips += tip;
@@ -378,7 +384,7 @@ export function createGame(saved, opts = {}) {
         if (sp.gift && q >= 0.85 && !state.upgrades[sp.gift]) { state.upgrades[sp.gift] = true; gift = { id: sp.gift, line: sp.giftLine }; bus.emit('upgrade:bought', { id: sp.gift, upgrades: state.upgrades }); }
       }
       job.stage = 'done';
-      const result = { paid, tip, repDelta, line, quality: q, kind, gift };
+      const result = { paid, tip, repDelta, line, quality: q, kind, gift, newTitle };
       job.result = result;
       bus.emit('job:done', { job, result });
       changed();

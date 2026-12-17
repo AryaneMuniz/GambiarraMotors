@@ -147,6 +147,7 @@ async function playJob(job) {
   const res = game.finishJob(job);
   bus.emit('sfx', { name: 'caixa' });
   await say(job, res.line, null, res.repDelta >= 0 ? 'feliz' : 'bravo');
+  if (res.newTitle) ui.toast?.(res.newTitle.up ? `A fama subiu! Agora a oficina é "${res.newTitle.name}".` : `Ih, a fama caiu… o povo agora te chama de "${res.newTitle.name}".`, res.newTitle.up ? 'ok' : 'erro');
   if (res.gift) { // presente de cliente especial: aparece na oficina na hora
     garage.setUpgrades(game.state.upgrades, game.state.decor);
     bus.emit('sfx', { name: 'caixa' });

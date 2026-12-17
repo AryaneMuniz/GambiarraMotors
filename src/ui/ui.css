@@ -582,3 +582,8 @@
 /* loja: melhoria de fase futura (trancada) */
 .gm-shop-item.locked { opacity: .55; filter: grayscale(.6); }
 .gm-shop-item.locked .gm-shop-name::before { content: '🔒 '; }
+
+/* título da oficina (fama) embaixo das estrelas */
+.gm-hud-rep { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.gm-hud-title { font-size: 11px; line-height: 1.1; color: #f1c43c; white-space: nowrap; }
+@media (max-height: 520px) { .gm-hud-title { font-size: 9px; } }
