@@ -2,44 +2,46 @@
 import { W, H, TAU, shade, rr, hgrad, vgrad, ink, slab, metal, hexNut, backdrop, grime, warmLight, hose, label, brushIn, fillShaded, rect, contact, eIn, eOut, lerp } from './paintkit.js';
 
 const K = 420, X = (x) => 640 + x * K, Y = (y) => 380 - y * K;
-const P = [
+const P_ = [
   { id: 'crank', name: 'virabrequim', x: 0, y: -0.5, r: 0.16, col: '#8d9496' },
   { id: 'tens', name: 'tensor', x: 0.38, y: -0.05, r: 0.08, col: '#e8e2d6' },
   { id: 'cam', name: 'comando', x: 0.05, y: 0.55, r: 0.2, col: '#8d9496' },
   { id: 'idler', name: 'polia lisa', x: -0.4, y: 0.3, r: 0.07, col: '#e8e2d6' },
   { id: 'pump', name: "bomba d'água", x: -0.35, y: -0.2, r: 0.11, col: '#4f8fa6' },
 ];
+const P = P_;
 
-function bg(S, color) {
-  return S.paintBg((g, rng) => {
-    backdrop(g, rng, '#2b1f1a', '#3a2a22', 1.2);
-    for (const [x, w] of [[0, 150], [1130, 150]]) { fillShaded(g, rng, rect(x, 0, w, H), color, { brush: 1 }); g.fillStyle = 'rgba(255,240,210,.25)'; g.fillRect(x + w * 0.6, 0, 8, H); }
-    // bloco/tampa da distribuição
-    g.beginPath(); g.moveTo(330, 30); g.lineTo(960, 30); g.lineTo(990, 690); g.lineTo(310, 690); g.closePath(); g.fillStyle = hgrad(g, 310, 990, '#6d7275', -0.4, 0.25); g.fill();
-    g.beginPath(); g.moveTo(330, 30); g.lineTo(960, 30); g.lineTo(990, 690); g.lineTo(310, 690); g.closePath(); brushIn(g, rng, 310, 30, 680, 660, '#6d7275', 1.2);
-    g.beginPath(); g.moveTo(330, 30); g.lineTo(960, 30); g.lineTo(990, 690); g.lineTo(310, 690); g.closePath(); ink(g, 3);
-    grime(g, rng, 340, 60, 620, 600, 14, 0.35);
-    for (const [x, y] of [[360, 70], [930, 70], [350, 650], [950, 650], [880, 330], [380, 360]]) { g.save(); g.translate(x, y); hexNut(g, 10, '#9aa0a6'); g.restore(); }
-    hose(g, [[1000, 560], [1060, 600], [1110, 520], [1130, 470]], 26, '#2b2422');
+// ---------- pixel art nativa (grade 320x180; 1 pixel = 4 pontos) ----------
+const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+const dither = (pal, t, x, y) => pal[Math.max(0, Math.min(pal.length - 1, Math.floor(t * (pal.length - 1) + BAYER[y & 3][x & 3] / 16)))];
+function bg(S, color) { // frente do motor com o capô aberto: para-lamas dos lados, tampa da distribuição no meio
+  return S.pixBg((P) => {
+    for (let y = 0; y < 180; y++) for (let x = 0; x < 320; x++) P.set(x, y, dither(['#1d1512', '#2b1f1a', '#3a2a22'], 0.35 + 0.4 * Math.sin(x / 320 * Math.PI), x, y));
+    for (const [x0, x1] of [[0, 37], [282, 319]]) { P.rect(x0, 0, x1, 179, color); P.rect(x0 + 22, 0, x0 + 23, 179, shade(color, 0.25)); P.rect(x0 === 0 ? x1 : x0, 0, x0 === 0 ? x1 : x0, 179, shade(color, -0.35)); }
+    P.rect(0, 0, 319, 6, shade(color, -0.45)); for (let x = 50; x < 280; x += 40) P.rect(x, 1, x + 24, 4, shade(color, -0.3)); // capô aberto
+    // tampa da distribuição (cinza, pontilhada) com parafusos
+    P.poly([[82, 8], [240, 8], [247, 172], [77, 172]], (x, y) => dither(['#4e5356', '#5f6466', '#6d7275', '#7d8285'], 0.25 + (x - 77) / 170 * 0.7, x, y));
+    for (const [x, y] of [[90, 17], [232, 17], [88, 162], [237, 162], [220, 82], [95, 90]]) { P.rect(x - 2, y - 2, x + 2, y + 2, '#9aa0a6'); P.set(x + 2, y + 2, '#4a4e52'); P.set(x - 2, y - 2, '#c9cfd1'); }
+    for (let k = 0; k < 16; k++) P.set(90 + Math.floor(Math.abs(Math.sin(k * 7.1)) * 140), 15 + Math.floor(Math.abs(Math.sin(k * 3.3)) * 150), '#3a3e42'); // sujeirinha
+    P.line(250, 140, 265, 150, '#2b2422', 6); P.line(265, 150, 278, 130, '#2b2422', 6); P.line(278, 130, 283, 118, '#2b2422', 6); // mangueira
     // setinhas fixas das marcas (comando e virabrequim)
-    for (const id of ['crank', 'cam']) {
-      const p = P.find((q) => q.id === id), x = X(p.x), y = Y(p.y) - p.r * K - 14;
-      g.beginPath(); g.moveTo(x - 14, y - 26); g.lineTo(x + 14, y - 26); g.lineTo(x, y); g.closePath(); g.fillStyle = '#f1c43c'; g.fill(); ink(g, 2);
-    }
-    warmLight(g);
+    for (const id of ['crank', 'cam']) { const p = P_.find((q) => q.id === id), x = X(p.x) / 4, y = (Y(p.y) - p.r * K - 14) / 4;
+      P.poly([[x - 3.5, y - 6.5], [x + 3.5, y - 6.5], [x, y]], '#f1c43c'); }
   });
 }
-function pulleySprite(S, p) {
-  const r = p.r * K, toothed = p.id === 'crank' || p.id === 'cam';
-  return S.sprite(r * 2 + 16, r * 2 + 16, (g) => {
-    g.beginPath(); g.arc(3, 4, r, 0, TAU); g.fillStyle = 'rgba(20,10,5,.45)'; g.fill();
-    const gr = g.createRadialGradient(r * 0.3, -r * 0.35, r * 0.1, 0, 0, r); gr.addColorStop(0, shade(p.col, 0.45)); gr.addColorStop(0.7, p.col); gr.addColorStop(1, shade(p.col, -0.45));
-    g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fillStyle = gr; g.fill(); ink(g, 2.4);
-    if (toothed) { g.strokeStyle = 'rgba(30,20,15,.6)'; g.lineWidth = 2; const n = Math.round(r / 3); for (let i = 0; i < n; i++) { const a = (i / n) * TAU; g.beginPath(); g.moveTo(Math.cos(a) * (r - 7), Math.sin(a) * (r - 7)); g.lineTo(Math.cos(a) * r, Math.sin(a) * r); g.stroke(); } }
-    g.beginPath(); g.arc(0, 0, r * 0.82, 0, TAU); g.strokeStyle = 'rgba(30,20,15,.4)'; g.lineWidth = 2; g.stroke();
-    if (r > 40) for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU + 0.4; g.beginPath(); g.arc(Math.cos(a) * r * 0.5, Math.sin(a) * r * 0.5, r * 0.14, 0, TAU); g.fillStyle = '#2b2422'; g.fill(); ink(g, 1.2); }
-    g.save(); g.scale(r * 0.016, r * 0.016); hexNut(g, 18, '#5f6668'); g.restore();
-    if (toothed) { g.beginPath(); g.moveTo(-6, -r * 0.92); g.lineTo(6, -r * 0.92); g.lineTo(4, -r * 0.6); g.lineTo(-4, -r * 0.6); g.closePath(); g.fillStyle = '#f1c43c'; g.fill(); ink(g, 1.6); }
+function pulleySprite(S, p) { // polia em pixel: disco com luz de cima, dentes (nas dentadas), furos, miolo sextavado e marquinha amarela
+  const r = p.r * K / 4, toothed = p.id === 'crank' || p.id === 'cam', n = Math.ceil(r * 2 + 4), c = n / 2;
+  return S.pixSprite(n, n, (L) => {
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const dx = x + 0.5 - c, dy = y + 0.5 - c, d = Math.hypot(dx, dy); if (d > r) continue;
+      let col = (dx + dy) < -r * 0.5 ? shade(p.col, 0.35) : (dx + dy) > r * 0.6 ? shade(p.col, -0.35) : p.col;
+      if (toothed && d > r - 1.6 && Math.floor((Math.atan2(dy, dx) + Math.PI) / (Math.PI * 2) * Math.round(r * 2)) % 2) col = shade(p.col, -0.5);
+      if (Math.abs(d - r * 0.8) < 0.5) col = shade(p.col, -0.3);
+      if (d < Math.max(2, r * 0.22)) col = '#5f6668'; if (d < Math.max(1, r * 0.1)) col = '#3b3d40';
+      L.set(x, y, col);
+    }
+    if (r > 10) for (let k = 0; k < 4; k++) { const a = (k / 4) * Math.PI * 2 + 0.4; L.ellipse(c + Math.cos(a) * r * 0.5, c + Math.sin(a) * r * 0.5, r * 0.14, r * 0.14, '#2b2422'); }
+    if (toothed) L.poly([[c - 1.5, c - r * 0.92], [c + 1.5, c - r * 0.92], [c + 1, c - r * 0.6], [c - 1, c - r * 0.6]], '#f1c43c');
   });
 }
 // laço externo da correia (tangentes + arcos), em coordenadas do motor (y pra cima)
