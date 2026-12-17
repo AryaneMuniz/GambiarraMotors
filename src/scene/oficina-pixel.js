@@ -389,6 +389,30 @@ const DECOR_DRAW = {
     for (let i = 0; i < 6; i++) { T.set(x0 + 4 + i, y0 + 3 + i, '#e8f0f0'); T.set(x0 + 13 + i, y0 + 15 + i, '#e8f0f0'); } // reflexo do vidro
     wallPlace(L, T, s, x0 + w / 2 - 0.5, y0 + h / 2 - 0.5, 0.6, 0.75);
   },
+  filtro_barro(L, X, Z, s, up, K) { // filtro de barro (2 partes, 50 cm) num suporte de ferro de 50 cm, pintado
+    for (const [dx, dz] of [[-0.12, -0.12], [0.12, -0.12], [-0.12, 0.12], [0.12, 0.12]]) { const [ax, ay] = proj(X + dx, 0.5, Z + dz), [bx, by] = proj(X + dx * 1.15, 0, Z + dz * 1.15); L.line(ax, ay, bx, by, K.dark, 1); }
+    const [rx0, ry] = proj(X - 0.13, 0.2, Z - 0.12), [rx1] = proj(X + 0.13, 0.2, Z - 0.12); L.line(rx0, ry, rx1, ry, K.dark); // travessa
+    cyl3d(L, X, Z, 0.15, 0.47, 0.5, K.bg, { topCol: K.bg });                                                  // aro do suporte
+    const lo = cyl3d(L, X, Z, 0.13, 0.5, 0.76, '#b0603a');                                                     // parte de baixo (reservatório)
+    const hi = cyl3d(L, X, Z, 0.12, 0.79, 0.99, '#cf8250', { topCol: '#a85a32' });                            // parte de cima (velas), mais clara
+    cyl3d(L, X, Z, 0.14, 0.76, 0.79, '#7e3c22', { topCol: '#9c4f2e' });                                       // aro da junta, escuro
+    for (const c of [lo, hi]) { const x = Math.round(c.cx - c.rx * 0.55); L.line(x, c.ct + 2, x, c.cb - 2, '#e6a676'); } // brilho do barro
+    cyl3d(L, X, Z, 0.08, 0.99, 1.02, '#b0603a', { topCol: '#cf8250' });                                       // tampa
+    const [kx, ky] = proj(X, 1.05, Z); L.rect(Math.round(kx) - 1, Math.round(ky), Math.round(kx), Math.round(ky) + 1, '#9c4f2e'); // pegador
+    const [tx, ty] = proj(X, 0.56, Z - 0.13); L.rect(Math.round(tx), Math.round(ty), Math.round(tx) + 1, Math.round(ty), '#c9cfd1'); L.set(Math.round(tx) + 1, Math.round(ty) + 1, '#9aa1a3'); // torneirinha
+  },
+  sao_cristovao(L, X, Z, s, up, K) { // quadrinho 30 x 40 cm: o santo atravessando o rio com o menino no ombro
+    const T = new Px(L.w, L.h), x0 = 95, y0 = 93, x1 = 104, y1 = 106;
+    T.rect(x0, y0, x1, y1, K.bg); T.rect(x0, y0, x1, y0, K.ink === '#2b2422' ? '#f0d070' : sh(K.bg, 0.25));      // moldura
+    T.rect(x0 + 1, y0 + 1, x1 - 1, y1 - 1, '#f2dfae');                                                           // céu dourado
+    for (let x = x0 + 1; x <= x1 - 1; x++) { T.set(x, y1 - 2, (x % 2) ? '#4f8fc6' : '#6aa6d8'); T.set(x, y1 - 1, '#3f6fb4'); } // rio
+    const c = x0 + 5;
+    T.rect(c - 1, y0 + 6, c + 1, y1 - 3, '#7a3a2a'); T.set(c + 2, y0 + 7, '#7a3a2a');                             // manto
+    T.set(c, y0 + 4, '#c98a5a'); T.set(c, y0 + 5, '#c98a5a'); T.set(c - 1, y0 + 3, '#f1c43c'); T.set(c, y0 + 3, '#f1c43c'); T.set(c + 1, y0 + 3, '#f1c43c'); // cabeça e auréola
+    T.set(c + 2, y0 + 4, '#c98a5a'); T.set(c + 2, y0 + 5, '#4f8fc6');                                            // menino no ombro
+    for (let y = y0 + 3; y <= y1 - 2; y++) T.set(c - 3, y, '#5a3a24');                                            // cajado
+    wallPlace(L, T, s, (x0 + x1) / 2, (y0 + y1) / 2, 0.3, 0.4);
+  },
   cafezinho(L, X, Z, s, up, K) { // garrafa térmica (36 cm) e copinho de café
     const T0 = s.top ?? 0.95;
     cyl3d(L, X, Z + 0.03, 0.06, T0, T0 + 0.32, K.bg, { label: K.ink, topCol: '#2b2422' });

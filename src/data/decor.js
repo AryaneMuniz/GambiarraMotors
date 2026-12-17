@@ -35,6 +35,8 @@ export const DECOR_PIECES = [
   { id: 'calendario', upgrade: 'calendario', name: 'Calendário', art: 'o', kind: 'parede', along: 0.5, deep: 0.02, h: 0.64, def: 'parede_dir' },
   { id: 'cafezinho', upgrade: 'cafezinho', name: 'Cafezinho', art: 'o', kind: 'bancada', along: 0.25, deep: 0.14, h: 0.35, def: 'peitoril_1' },
   { id: 'camisa', upgrade: 'camisa', name: 'Camisa autografada', art: 'a', kind: 'parede', along: 0.6, deep: 0.05, h: 0.75, def: 'parede_dir_2' },
+  { id: 'filtro_barro', upgrade: 'filtro_barro', name: 'Filtro de barro', art: 'o', kind: 'chao', along: 0.35, deep: 0.35, h: 1.05, def: 'chao_esq' },
+  { id: 'sao_cristovao', upgrade: 'sao_cristovao', name: 'São Cristóvão', art: 'o', kind: 'parede', along: 0.3, deep: 0.03, h: 0.4, def: 'parede_esq_alto' },
   { id: 'radio', upgrade: 'radio', name: 'Rádio', art: 'o', kind: 'bancada', along: 0.38, deep: 0.2, h: 0.22, def: 'bancada_1' },
 ];
 export const PIECE_BY_ID = Object.fromEntries(DECOR_PIECES.map(p => [p.id, p]));
@@ -51,7 +53,7 @@ export const SIGN_COLORS = [
 ];
 export const SIGN_COLOR_BY_ID = Object.fromEntries(SIGN_COLORS.map(c => [c.id, c]));
 // cor de cada item (decor.cores[id]); antes de escolher, usa a padrão
-export const DEFAULT_COLOR = { letreiro: 'vermelho', espada: 'vermelho', samambaia: 'preto', comigo: 'amarelo', relogio: 'preto', calendario: 'vermelho', cafezinho: 'vermelho' };
+export const DEFAULT_COLOR = { letreiro: 'vermelho', espada: 'vermelho', samambaia: 'preto', comigo: 'amarelo', relogio: 'preto', calendario: 'vermelho', cafezinho: 'vermelho', filtro_barro: 'preto', sao_cristovao: 'azul' };
 export const colorOf = (decor, id) => SIGN_COLOR_BY_ID[decor?.cores?.[id]] || SIGN_COLOR_BY_ID[DEFAULT_COLOR[id] || 'vermelho'];
 
 // a peça cabe no espaço? (mesmo tipo de lugar e cabe em comprimento, profundidade e altura)
