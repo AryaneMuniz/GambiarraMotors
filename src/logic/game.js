@@ -59,6 +59,8 @@ export function migrateState(saved) {
   if (saved.upgrades?.plantas) for (const k of ['comigo', 'espada', 'samambaia']) s.upgrades[k] = true; // save antigo: "Plantinhas" virou 3 itens
   s.specials = { ...(saved.specials || {}) }; // clientes especiais que já vieram
   s.decor = {}; // onde o jogador pôs cada peça de decoração
+  if (saved.decor?.filtro_barro && !saved.decor.filtro) saved.decor.filtro = saved.decor.filtro_barro; // peça renomeada
+  if (saved.upgrades?.filtro_barro) s.upgrades.filtro_plastico = true; // quem já tinha o de barro passou pelo de plástico
   for (const [k, v] of Object.entries(saved.decor || {})) if (PIECE_BY_ID[k] && (v === GUARDADO || fits(PIECE_BY_ID[k], SLOT_BY_ID[v]))) s.decor[k] = v;
   s.decor.cores = {}; // cor de cada item, escolhida uma vez na compra
   for (const [k, v] of Object.entries(saved.decor?.cores || {})) if (UPGRADE_BY_ID[k]?.color && SIGN_COLOR_BY_ID[v]) s.decor.cores[k] = v;
@@ -419,7 +421,7 @@ export function createGame(saved, opts = {}) {
     // decoração: põe a peça num espaço livre onde ela cabe (ou guarda). Quem estava lá volta pro lugar padrão.
     placeDecor(pieceId, slotId) {
       const p = PIECE_BY_ID[pieceId];
-      if (!p || (p.upgrade && !has(p.upgrade))) return { ok: false, reason: 'Você não tem essa peça.' };
+      if (!p || (p.upgrade && ![].concat(p.upgrade).some(has))) return { ok: false, reason: 'Você não tem essa peça.' };
       if (slotId !== GUARDADO && !fits(p, SLOT_BY_ID[slotId])) return { ok: false, reason: 'Não cabe nesse espaço.' };
       for (const [k, v] of Object.entries(state.decor)) if (k !== pieceId && v === slotId && slotId !== GUARDADO) delete state.decor[k];
       state.decor[pieceId] = slotId;

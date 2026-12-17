@@ -389,7 +389,20 @@ const DECOR_DRAW = {
     for (let i = 0; i < 6; i++) { T.set(x0 + 4 + i, y0 + 3 + i, '#e8f0f0'); T.set(x0 + 13 + i, y0 + 15 + i, '#e8f0f0'); } // reflexo do vidro
     wallPlace(L, T, s, x0 + w / 2 - 0.5, y0 + h / 2 - 0.5, 0.6, 0.75);
   },
-  filtro_barro(L, X, Z, s, up, K) { // filtro de barro (2 partes, 50 cm) num suporte de ferro de 50 cm, pintado
+  filtro(L, X, Z, s, up) { // filtro de água: de plástico azul (começo) -> de barro no suporte pintado
+    if (!up.filtro_barro) { // bebedouro de galão: base branca com torneirinha e bandejinha, galão azul de cabeça pra baixo em cima
+      const x0 = X - 0.16, x1 = X + 0.16, z0 = Z - 0.16, z1 = Z + 0.16;
+      box3d(L, x0, x1, 0, 0.95, z0, z1, '#f1ede4', { side: '#d8d2c4', top: '#f8f6f0' });                                         // corpo
+      const [r0, ry0] = proj(x0 + 0.05, 0.86, z0), [r1, ry1] = proj(x1 - 0.05, 0.55, z0); L.rect(Math.round(r0), Math.round(ry0), Math.round(r1), Math.round(ry1), '#c9c2b4'); // nicho
+      const [t0, ty] = proj(X - 0.05, 0.8, z0), [t1] = proj(X + 0.05, 0.8, z0); L.rect(Math.round(t0) - 1, Math.round(ty), Math.round(t0), Math.round(ty) + 2, '#4f8fd8'); L.rect(Math.round(t1), Math.round(ty), Math.round(t1) + 1, Math.round(ty) + 2, '#c7453b'); // torneirinhas
+      const [g0, gy] = proj(x0 + 0.06, 0.58, z0), [g1] = proj(x1 - 0.06, 0.58, z0); L.rect(Math.round(g0), Math.round(gy), Math.round(g1), Math.round(gy) + 1, '#9aa1a3'); // bandejinha
+      cyl3d(L, X, Z, 0.06, 0.95, 1.0, '#3f7fd0', { topCol: '#3f7fd0' });                                                       // gargalo
+      const gal = cyl3d(L, X, Z, 0.14, 1.0, 1.38, '#4f8fd8', { topCol: '#6aa6e8' });                                          // galão
+      for (const y of [1.1, 1.2, 1.3]) { const [a0, ay] = proj(X - 0.13, y, Z - 0.05), [a1] = proj(X + 0.13, y, Z - 0.05); L.line(a0, ay, a1, ay, '#3a72c0'); } // gomos
+      { const x = Math.round(gal.cx - gal.rx * 0.5); L.line(x, gal.ct + 2, x, gal.cb - 2, '#a8d0f6'); }                          // brilho
+      return;
+    }
+    const K = colorOf(s._decor, 'filtro_barro'); // filtro de barro (2 partes, 50 cm) num suporte de ferro de 50 cm, pintado
     for (const [dx, dz] of [[-0.12, -0.12], [0.12, -0.12], [-0.12, 0.12], [0.12, 0.12]]) { const [ax, ay] = proj(X + dx, 0.5, Z + dz), [bx, by] = proj(X + dx * 1.15, 0, Z + dz * 1.15); L.line(ax, ay, bx, by, K.dark, 1); }
     const [rx0, ry] = proj(X - 0.13, 0.2, Z - 0.12), [rx1] = proj(X + 0.13, 0.2, Z - 0.12); L.line(rx0, ry, rx1, ry, K.dark); // travessa
     cyl3d(L, X, Z, 0.15, 0.47, 0.5, K.bg, { topCol: K.bg });                                                  // aro do suporte
@@ -428,10 +441,72 @@ const DECOR_DRAW = {
     for (let i = 0; i < 10; i++) { const [px, py] = proj(x0 + 0.08 + (i % 5) * 0.11, 0.85, z0 + 0.2 + Math.floor(i / 5) * 0.45); L.set(Math.round(px), Math.round(py), cols[i % cols.length]); L.set(Math.round(px) + 1, Math.round(py), cols[(i + 2) % cols.length]); }
     const [fx, fy] = proj(X + 0.3, 0.45, Z), [, fy2] = proj(X + 0.3, 0.3, Z); L.rect(Math.round(fx) - 1, Math.round(fy), Math.round(fx), Math.round(fy2), '#c9cfd1'); // puxador
   },
-  cafezinho(L, X, Z, s, up, K) { // garrafa térmica (36 cm) e copinho de café
-    const T0 = s.top ?? 0.95;
-    cyl3d(L, X, Z + 0.03, 0.06, T0, T0 + 0.32, K.bg, { label: K.ink, topCol: '#2b2422' });
-    cyl3d(L, X, Z - 0.08, 0.035, T0, T0 + 0.08, '#f4efe6', { topCol: '#6b3c1e' });
+  assento(L, X, Z, s, up) { // lugar do cliente: banquinho de plástico branco -> cadeira de bar de plástico -> poltrona de espera (de frente pra câmera)
+    const part = (fn) => { const T = new Px(L.w, L.h); fn(T); T.outline(-0.5); T.stamp(L); };
+    // cadeira e poltrona ficam de costas pra parede (janela) e de frente pra sala: desenho em coordenadas locais girado
+    const W = s.wall === 'esq' ? -1 : 1, map = (x, y, z) => [X + W * (z - Z), y, Z + (x - X)], pj = (x, y, z) => proj(...map(x, y, z));
+    const B = (T, xa, xb, ya, yb, za, zb, col, o) => { const [p0, , q0] = map(xa, 0, za), [p1, , q1] = map(xb, 0, zb); box3d(T, Math.min(p0, p1), Math.max(p0, p1), ya, yb, Math.min(q0, q1), Math.max(q0, q1), col, o); };
+    const surf = (T, n, fn) => { for (let a = 0; a <= n; a++) for (let b = 0; b <= n; b++) { const r = fn(a / n, b / n); if (!r) continue; const [px, py] = pj(r[0], r[1], r[2]); T.set(Math.round(px), Math.round(py), r[3]); } };
+    if (up.poltrona) { // poltrona gordinha 78 x 75 cm: braços enrolados, almofadona com frente redonda, encosto alto de topo redondo, pezinho de madeira
+      const K = colorOf(s._decor, 'poltrona'), c = sh(K.bg, 0.12), hi = sh(c, 0.16), lo = sh(c, -0.14), dk = sh(c, -0.26);
+      const x0 = X - 0.39, x1 = X + 0.39, z0 = Z - 0.37, z1 = Z + 0.37, armW = 0.15;
+      for (const [fx, fz] of [[x0 + 0.06, z0 + 0.06], [x1 - 0.06, z0 + 0.06], [x0 + 0.06, z1 - 0.06], [x1 - 0.06, z1 - 0.06]]) { const [a, ay] = pj(fx, 0.08, fz), [, by] = pj(fx, 0, fz); L.rect(Math.round(a), Math.round(ay), Math.round(a) + 1, Math.round(by), '#5a3a24'); }
+      part((T) => {
+        // encosto: bloco + rolo em cima
+        B(T, x0, x1, 0.08, 0.8, z1 - 0.22, z1, c, { side: lo, top: c }); // encosto na largura toda (os braços emendam na frente dele)
+        surf(T, 60, (u, v) => { const a = Math.PI * v; return [x0 + (x1 - x0) * u, 0.8 + 0.11 * Math.sin(a), z1 - 0.11 - 0.11 * Math.cos(a), Math.sin(a) > 0.97 ? hi : Math.cos(a) < -0.6 ? lo : c]; }); // rolo do encosto: um tom só, fiozinho de brilho
+        // braços: bloco + rolo em cima (ao longo da profundidade) + a voltinha na frente
+        const arm = (ax) => {
+          B(T, ax, ax + armW, 0.08, 0.54, z0, z1 - 0.22, sh(c, -0.08), { side: sh(lo, -0.06), top: sh(c, -0.04) });
+          surf(T, 60, (u, v) => { const a = Math.PI * v; return [ax + armW / 2 - (armW / 2 + 0.02) * Math.cos(a), 0.54 + 0.09 * Math.sin(a), z0 + (z1 - 0.22 - z0) * u, Math.sin(a) > 0.75 ? c : Math.cos(a) < 0 ? sh(lo, -0.06) : sh(c, -0.06)]; });
+          surf(T, 40, (u, v) => { const rr = 0.095 * u, t = 2 * Math.PI * v; return [ax + armW / 2 + rr * Math.cos(t), 0.54 + rr * Math.sin(t), z0 - 0.005, u > 0.85 ? dk : (u > 0.4 && u < 0.6) ? lo : c]; }); // voltinha do braço
+        };
+        arm(W > 0 ? x1 - armW : x0); // o braço mais longe da câmera vem antes da almofada
+        B(T, x0 + armW, x1 - armW, 0.08, 0.3, z0 + 0.02, z1 - 0.22, lo, { side: dk, top: c });                           // base do assento
+        // almofadona com frente redonda
+        B(T, x0 + armW, x1 - armW, 0.3, 0.52, z0 + 0.08, z1 - 0.22, sh(c, 0.1), { side: lo, top: sh(c, 0.34) });          // almofadona (alta, mais clara)
+        surf(T, 60, (u, v) => { const t = Math.PI * (v - 0.5); return [x0 + armW + (x1 - x0 - 2 * armW) * u, 0.41 + 0.11 * Math.sin(t), z0 + 0.08 - 0.08 * Math.cos(t), t > 0.6 ? sh(c, 0.34) : t > -0.5 ? sh(c, 0.14) : lo]; }); // frente redonda
+        { const [m0, my0] = pj(x0 + armW + 0.02, 0.52, (z0 + z1) / 2 - 0.08), [m1, my1] = pj(x1 - armW - 0.02, 0.52, (z0 + z1) / 2 - 0.08); T.line(m0, my0, m1, my1, lo); } // costura da almofada
+        arm(W > 0 ? x0 : x1 - armW); // o braço da frente por último
+      });
+      return;
+    }
+    if (up.cadeira_bar) { // cadeira de plástico de peça única (de frente): encosto curvo e inclinado com ripas vazadas, braço em faixa que vira a perna da frente
+      const K = colorOf(s._decor, 'cadeira_bar'), c = K.bg, hi = sh(c, 0.18), lo = sh(c, -0.14), dk = K.dark;
+      const z0 = Z - 0.21, z1 = Z + 0.21, w = 0.24;
+      part((T) => {
+        for (const sx of [-1, 1]) { const [a, ay] = pj(X + sx * (w - 0.02), 0.42, z1 - 0.03), [b, by] = pj(X + sx * (w + 0.03), 0, z1 + 0.04); T.line(a, ay, b, by, dk, 3); } // pernas de trás
+        surf(T, 70, (u, v) => { const du = 2 * u - 1, top = 0.36 + 0.07 * Math.sqrt(Math.max(0, 1 - du * du)); if (Math.abs(du) < 0.72 && ((v > 0.3 && v < 0.4) || (v > 0.52 && v < 0.62) || (v > 0.74 && v < 0.82))) return null; // ripas vazadas
+          return [X + du * w, 0.44 + v * top, z1 - 0.02 + v * 0.08, v > 0.93 ? hi : Math.abs(du) > 0.85 ? lo : c]; });                                                      // encosto curvo
+        surf(T, 60, (u, v) => [X - w + 2 * w * u, 0.42, z0 + (z1 - z0) * v, v < 0.08 ? hi : c]);                                                   // assento
+        { const [a0, ay] = pj(X - w, 0.4, z0), [a1] = pj(X + w, 0.4, z0); T.line(a0, ay, a1, ay, lo, 2); }                                      // beirada
+        for (const sx of [-1, 1]) {
+          surf(T, 50, (u, v) => { const zz = z1 + 0.03 - (z1 - z0 + 0.01) * u, yy = 0.64 - 0.03 * u; return [X + sx * (w - 0.03 + 0.06 * v), yy, zz, v < 0.5 ? hi : c]; }); // braço em faixa, saindo do encosto
+          const [a, ay] = pj(X + sx * w, 0.61, z0 + 0.02), [b, by] = pj(X + sx * (w + 0.04), 0, z0 - 0.04); T.line(a, ay, b, by, c, 4); T.line(a + sx, ay + 2, b + sx, by, lo, 1); // perna da frente
+        }
+      });
+      return;
+    }
+    // banquinho de plástico branco (45 cm): tronco de pirâmide com um arco recortado em cada lado, furinho de pegar no assento
+    part((T) => {
+      const tr = 0.15, br = 0.2, H = 0.45;
+      const face = (sideFn, col) => { for (let u = 0; u <= 1; u += 0.01) for (let v = 0; v <= 1; v += 0.01) { const du = u - 0.5; if (Math.abs(du) < 0.38 && v < 0.62 + 0.2 * Math.sqrt(Math.max(0, 1 - (du / 0.38) ** 2))) continue; const [px, py] = sideFn(u, v); T.set(Math.round(px), Math.round(py), col); } };
+      const at = (sx, sz) => (u, v) => { const r = br + (tr - br) * v, a = -r + 2 * r * u; return sx ? proj(X + sx * r, H * v, Z + a) : proj(X + a, H * v, Z + sz * r); };
+      face(at(0, 1), '#a9a294'); face(at(X > 0 ? 1 : -1, 0), '#b8b0a0');            // faces de trás (vistas pelos arcos)
+      face(at(X > 0 ? -1 : 1, 0), '#e4dfd4'); face(at(0, -1), '#f1ede4');           // faces da frente
+      box3d(T, X - tr - 0.01, X + tr + 0.01, H, H + 0.02, Z - tr - 0.01, Z + tr + 0.01, '#f4f1ea', { side: '#e4dfd4', top: '#fbf9f4' }); // tampo
+      const [hx, hy] = proj(X, H + 0.02, Z); T.rect(Math.round(hx) - 2, Math.round(hy), Math.round(hx) + 2, Math.round(hy), '#8a847a');   // furinho
+    });
+  },
+  cafezinho(L, X, Z, s, up, K) { // garrafa térmica de apertar (30 cm, gordinha) com tampa escura, biquinho e alça + copinho
+    const T0 = s.top ?? 0.95, W = s.X > 2.5 ? 1 : 0;
+    const b = cyl3d(L, X, Z + 0.03, 0.075, T0, T0 + 0.22, K.bg, { topCol: sh(K.bg, 0.1) });                 // corpo
+    cyl3d(L, X, Z + 0.03, 0.065, T0 + 0.22, T0 + 0.28, '#3a3634', { topCol: '#4e4a47' });                 // tampa de rosca
+    cyl3d(L, X, Z + 0.03, 0.03, T0 + 0.28, T0 + 0.3, '#2b2826', { topCol: '#6a6461' });                   // botão de apertar
+    const [sx, sy] = proj(X - 0.07, T0 + 0.255, Z + 0.03); L.rect(Math.round(sx) - 2, Math.round(sy), Math.round(sx), Math.round(sy), '#2b2826'); // biquinho
+    const hx = Math.round(b.cx + b.rx) + 1, [, hy0] = proj(X, T0 + 0.2, Z + 0.03), [, hy1] = proj(X, T0 + 0.06, Z + 0.03);
+    L.rect(hx, Math.round(hy0), hx, Math.round(hy1), '#3a3634'); L.set(hx - 1, Math.round(hy0), '#3a3634'); L.set(hx - 1, Math.round(hy1), '#3a3634'); // alça
+    cyl3d(L, X, Z - 0.1, 0.03, T0, T0 + 0.07, '#f4efe6', { topCol: '#6b3c1e' });                            // copinho
   },
   comigo(L, X, Z, s, up, K) {
       const T0 = s.top ?? 0.95, c = cyl3d(L, X, Z, 0.07, T0, T0 + 0.11, K.bg, { label: K.ink, topCol: '#5a3a24' }); // vaso na cor escolhida
@@ -508,7 +583,7 @@ function drawSlot(P, place, sid, up) {
   const pid = place[sid], slot = SLOT_BY_ID[sid], piece = PIECE_BY_ID[pid];
   if (!pid || !slot || !piece || !DECOR_DRAW[pid]) return;
   const [X, Z] = pieceCenter(slot, piece);
-  obj(P, (L) => DECOR_DRAW[pid](L, X, Z, slot, up, colorOf(place.decor, pid)));
+  obj(P, (L) => DECOR_DRAW[pid](L, X, Z, { ...slot, _decor: place.decor }, up, colorOf(place.decor, pid)));
 }
 /** Retângulo (na cena 1280x720) de um espaço de decoração, pra piscar no modo Decorar. */
 export function slotRect(sid) {

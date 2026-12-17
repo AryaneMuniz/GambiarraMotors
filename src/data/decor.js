@@ -6,7 +6,7 @@
 export const DECOR_SLOTS = [
   // chão, encostado nas paredes (fora da vaga do carro, que vai de X -1.35 a 1.35)
   { id: 'chao_janela', kind: 'chao', wall: 'dir', X: 2.98, Z: 2.45, along: 2.1, deep: 0.9, h: 1.2, label: 'Embaixo da janela' },
-  { id: 'chao_canto_dir', kind: 'chao', wall: 'dir', X: 2.98, Z: 0.55, along: 0.7, deep: 0.6, h: 1.4, label: 'Canto da frente, à direita' },
+  { id: 'chao_canto_dir', kind: 'chao', wall: 'dir', X: 2.98, Z: 0.55, along: 0.8, deep: 0.8, h: 1.4, label: 'Canto da frente, à direita' },
   { id: 'chao_esq', kind: 'chao', wall: 'esq', X: -2.98, Z: 4.0, along: 1.3, deep: 0.6, h: 1.4, label: 'Parede da esquerda, entre o galão e o balde' },
   // em cima da bancada (tampo a 0.95 m)
   { id: 'bancada_1', kind: 'bancada', X: -2.61, Z: 5.66, along: 0.42, deep: 0.3, h: 0.5, label: 'Bancada, do lado do quadro' },
@@ -37,10 +37,11 @@ export const DECOR_PIECES = [
   { id: 'calendario', upgrade: 'calendario', name: 'Calendário', art: 'o', kind: 'parede', along: 0.5, deep: 0.02, h: 0.64, def: 'parede_dir' },
   { id: 'cafezinho', upgrade: 'cafezinho', name: 'Cafezinho', art: 'o', kind: 'bancada', along: 0.25, deep: 0.14, h: 0.35, def: 'peitoril_1' },
   { id: 'camisa', upgrade: 'camisa', name: 'Camisa autografada', art: 'a', kind: 'parede', along: 0.6, deep: 0.05, h: 0.75, def: 'parede_dir_2' },
-  { id: 'filtro_barro', upgrade: 'filtro_barro', name: 'Filtro de barro', art: 'o', kind: 'chao', along: 0.35, deep: 0.35, h: 1.05, def: 'chao_esq' },
+  { id: 'filtro', upgrade: ['filtro_plastico', 'filtro_barro'], name: 'Filtro de água', art: 'o', kind: 'chao', along: 0.35, deep: 0.35, h: 1.38, def: 'chao_esq' },
   { id: 'sao_cristovao', upgrade: 'sao_cristovao', name: 'São Cristóvão', art: 'o', kind: 'parede', along: 0.3, deep: 0.03, h: 0.4, def: 'parede_esq_alto' },
   { id: 'toldo', upgrade: 'toldo', name: 'Toldo listrado', art: 'o', kind: 'portao', along: 3.0, deep: 0.1, h: 0.4, def: 'portao' },
   { id: 'picole', upgrade: 'picole', name: 'Geladeira de picolé', art: 'a', kind: 'chao', along: 0.9, deep: 0.6, h: 0.85, def: 'chao_esq' },
+  { id: 'assento', upgrade: null, name: 'Assento do cliente', art: 'o', kind: 'chao', along: 0.78, deep: 0.8, h: 1.0, def: 'chao_canto_dir' }, // banquinho -> cadeira de bar -> poltrona
   { id: 'radio', upgrade: 'radio', name: 'Rádio', art: 'o', kind: 'bancada', along: 0.38, deep: 0.2, h: 0.22, def: 'bancada_1' },
 ];
 export const PIECE_BY_ID = Object.fromEntries(DECOR_PIECES.map(p => [p.id, p]));
@@ -57,7 +58,7 @@ export const SIGN_COLORS = [
 ];
 export const SIGN_COLOR_BY_ID = Object.fromEntries(SIGN_COLORS.map(c => [c.id, c]));
 // cor de cada item (decor.cores[id]); antes de escolher, usa a padrão
-export const DEFAULT_COLOR = { letreiro: 'vermelho', espada: 'vermelho', samambaia: 'preto', comigo: 'amarelo', relogio: 'preto', calendario: 'vermelho', cafezinho: 'vermelho', filtro_barro: 'preto', sao_cristovao: 'azul', toldo: 'vermelho', picole: 'azul' };
+export const DEFAULT_COLOR = { letreiro: 'vermelho', espada: 'vermelho', samambaia: 'preto', comigo: 'amarelo', relogio: 'preto', calendario: 'vermelho', cafezinho: 'vermelho', filtro_barro: 'preto', sao_cristovao: 'azul', toldo: 'vermelho', picole: 'azul', cadeira_bar: 'vermelho', poltrona: 'verde' };
 export const colorOf = (decor, id) => SIGN_COLOR_BY_ID[decor?.cores?.[id]] || SIGN_COLOR_BY_ID[DEFAULT_COLOR[id] || 'vermelho'];
 
 // a peça cabe no espaço? (mesmo tipo de lugar e cabe em comprimento, profundidade e altura)
@@ -65,7 +66,7 @@ export function fits(piece, slot) {
   return !!piece && !!slot && piece.kind === slot.kind && piece.along <= slot.along + 1e-6 && piece.deep <= slot.deep + 1e-6 && piece.h <= slot.h + 1e-6;
 }
 
-export const owns = (upgrades, piece) => !piece.upgrade || !!upgrades?.[piece.upgrade];
+export const owns = (upgrades, piece) => !piece.upgrade || [].concat(piece.upgrade).some((u) => !!upgrades?.[u]); // peça com evolução: vale qualquer nível
 
 // onde cada peça está agora: { slotId: pieceId }. decor = escolhas do jogador { pieceId: slotId | 'guardado' }.
 // Escolha válida primeiro; quem não escolheu vai pro lugar padrão (ou pro primeiro espaço livre onde cabe).
