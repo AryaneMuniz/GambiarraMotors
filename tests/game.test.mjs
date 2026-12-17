@@ -124,7 +124,7 @@ test('save/migração: Node sem localStorage e save antigo incompleto', () => {
 test('catálogos seguem o contrato', () => {
   assert.deepEqual(FAULTS.map((f) => f.id), ['oil', 'spark', 'battery', 'tire', 'belt', 'head', 'lamp', 'airfilter', 'brake', 'radiator', 'fuse', 'shock', 'alternator']);
   assert.deepEqual(PARTS.map((p) => p.id).sort(), ['aditivo', 'alternador', 'amortecedor', 'bateria', 'correia', 'filtro', 'filtro_ar', 'fusivel', 'junta', 'lampada', 'mangueira', 'oleo', 'pastilha', 'pneu', 'remendo', 'vela']);
-  const ids = ['elevador', 'scanner', 'compressor', 'estoque', 'multimetro', 'torquimetro', 'luz', 'pintura', 'piso', 'azulejo', 'placa', 'letreiro', 'mural', 'bandeirinhas', 'comigo', 'espada', 'samambaia', 'geladeira', 'ventilador', 'sofa', 'radio', 'relogio', 'calendario', 'cafezinho', 'camisa', 'filtro_barro', 'sao_cristovao'];
+  const ids = ['elevador', 'scanner', 'compressor', 'estoque', 'multimetro', 'torquimetro', 'luz', 'pintura', 'piso', 'azulejo', 'placa', 'letreiro', 'mural', 'bandeirinhas', 'comigo', 'espada', 'samambaia', 'geladeira', 'ventilador', 'sofa', 'radio', 'relogio', 'calendario', 'cafezinho', 'camisa', 'filtro_barro', 'sao_cristovao', 'toldo', 'picole'];
   assert.deepEqual(UPGRADES.map((u) => u.id).sort(), [...ids].sort());
   assert.equal(ARCHETYPES.length, 10);
   for (const a of ARCHETYPES) {

@@ -413,6 +413,21 @@ const DECOR_DRAW = {
     for (let y = y0 + 3; y <= y1 - 2; y++) T.set(c - 3, y, '#5a3a24');                                            // cajado
     wallPlace(L, T, s, (x0 + x1) / 2, (y0 + y1) / 2, 0.3, 0.4);
   },
+  toldo(L, X, Z, s, up, K) { // toldo de lona do lado de fora do portão: listras e borda em ondinhas, visto pela abertura
+    const x0 = 160, x1 = 266, yTop = 83, yEdge = 93, W = '#f4efe6';
+    for (let y = yTop; y <= yEdge; y++) for (let x = x0; x <= x1; x++) { const st = Math.floor((x - x0) / 6) % 2 === 0; const shade = y < yTop + 3 ? -0.18 : 0; L.set(x, y, sh(st ? K.bg : W, shade)); }
+    for (let x = x0; x <= x1; x++) { const k = (x - x0) % 6, st = Math.floor((x - x0) / 6) % 2 === 0; const d = k === 0 || k === 5 ? 0 : k === 1 || k === 4 ? 1 : 2; for (let j = 1; j <= d; j++) L.set(x, yEdge + j, st ? K.bg : W); }
+    for (let x = x0; x <= x1; x++) L.set(x, yTop, '#3a2418');                                              // costura de cima
+  },
+  picole(L, X, Z, s, up, K) { // freezer horizontal de picolé (90 x 60 x 85 cm): branco, faixa colorida, tampa de vidro com picolé dentro
+    const x0 = X - 0.3, x1 = X + 0.3, z0 = Z - 0.45, z1 = Z + 0.45;
+    box3d(L, x0, x1, 0, 0.6, z0, z1, '#f4efe6', { side: '#ddd5c4', top: '#eae4d6' });
+    box3d(L, x0, x1, 0.6, 0.8, z0, z1, K.bg, { side: K.dark, top: K.bg });                                    // faixa
+    box3d(L, x0 + 0.02, x1 - 0.02, 0.8, 0.85, z0 + 0.02, z1 - 0.02, '#c9cfd1', { side: '#9aa1a3', top: '#bfe4ee' }); // tampa de vidro
+    const cols = ['#f1c43c', '#ff7aa8', '#c7453b', '#3f9b5a', '#8f5a38', '#f4efe6'];
+    for (let i = 0; i < 10; i++) { const [px, py] = proj(x0 + 0.08 + (i % 5) * 0.11, 0.85, z0 + 0.2 + Math.floor(i / 5) * 0.45); L.set(Math.round(px), Math.round(py), cols[i % cols.length]); L.set(Math.round(px) + 1, Math.round(py), cols[(i + 2) % cols.length]); }
+    const [fx, fy] = proj(X + 0.3, 0.45, Z), [, fy2] = proj(X + 0.3, 0.3, Z); L.rect(Math.round(fx) - 1, Math.round(fy), Math.round(fx), Math.round(fy2), '#c9cfd1'); // puxador
+  },
   cafezinho(L, X, Z, s, up, K) { // garrafa térmica (36 cm) e copinho de café
     const T0 = s.top ?? 0.95;
     cyl3d(L, X, Z + 0.03, 0.06, T0, T0 + 0.32, K.bg, { label: K.ink, topCol: '#2b2422' });
@@ -501,9 +516,10 @@ export function slotRect(sid) {
   let X0, X1, Y0, Y1;
   if (s.kind === 'chao') { X0 = s.wall === 'dir' ? s.X - s.deep : s.X; X1 = s.wall === 'dir' ? s.X : s.X + s.deep; Y0 = 0; Y1 = Math.min(s.h, 1.0); }
   else if (s.kind === 'bancada') { const t = s.top ?? 0.95; if (s.X > 2.5) { X0 = s.X - s.deep / 2; X1 = s.X + s.deep / 2; } else { X0 = s.X - s.along / 2; X1 = s.X + s.along / 2; } Y0 = t; Y1 = t + 0.3; }
+  else if (s.kind === 'portao') { X0 = s.X - s.along / 2; X1 = s.X + s.along / 2; Y0 = s.Y - s.h / 2; Y1 = s.Y + s.h / 2; }
   else if (s.kind === 'parede') { if (s.wall === 'dir') { X0 = X1 = s.X; } else { X0 = s.X - s.along / 2; X1 = s.X + s.along / 2; } Y0 = s.Y - s.h / 2; Y1 = s.Y + s.h / 2; }
   else { X0 = s.X - s.along / 2; X1 = s.X + s.along / 2; Y0 = 2.0; Y1 = 2.5; }
-  const Zs = s.kind === 'chao' || (s.kind === 'bancada' && s.X > 2.5) ? [s.Z - s.along / 2, s.Z + s.along / 2] : s.kind === 'parede' ? (s.wall === 'dir' ? [s.Z - s.along / 2, s.Z + s.along / 2] : [s.Z, s.Z]) : [s.Z - s.deep / 2, s.Z + s.deep / 2];
+  const Zs = s.kind === 'chao' || (s.kind === 'bancada' && s.X > 2.5) ? [s.Z - s.along / 2, s.Z + s.along / 2] : s.kind === 'portao' ? [s.Z, s.Z] : s.kind === 'parede' ? (s.wall === 'dir' ? [s.Z - s.along / 2, s.Z + s.along / 2] : [s.Z, s.Z]) : [s.Z - s.deep / 2, s.Z + s.deep / 2];
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   for (const X of [X0, X1]) for (const Y of [Y0, Y1]) for (const Z of Zs) { const [x, y] = proj(X, Y, Z); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
   return [x0 * 3, y0 * 3, x1 * 3, y1 * 3];
@@ -545,6 +561,7 @@ function props(P, rng, up, place) {
     L.box(155, 82, 159, 172, '#8d6a55', { dark: 2 }); L.box(267, 82, 271, 172, '#8d6a55', { dark: 2 });
   });
 
+  drawSlot(P, place, 'portao', up); // toldo listrado do lado de fora do portão
   // placa da oficina: papelão escrito à mão (começo) -> madeira pintada com luminárias (placa) -> placa de lata vermelha esmaltada com luminárias (letreiro)
   obj(P, (L) => drawSign(L, up.letreiro ? 2 : up.placa ? 1 : 0, place.placaCor));
 

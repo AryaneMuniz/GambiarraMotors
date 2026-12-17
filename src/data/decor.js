@@ -19,6 +19,8 @@ export const DECOR_SLOTS = [
   { id: 'parede_dir', kind: 'parede', X: 1.98, Z: 6, Y: 2.12, along: 0.55, deep: 0.1, h: 0.8, label: 'Parede do fundo, ao lado do portão' },
   { id: 'parede_dir_2', kind: 'parede', X: 2.6, Z: 6, Y: 2.12, along: 0.62, deep: 0.1, h: 0.8, label: 'Parede do fundo, acima da geladeira' },
   { id: 'parede_esq_alto', kind: 'parede', X: -2.23, Z: 6, Y: 3.08, along: 0.9, deep: 0.1, h: 0.5, label: 'Parede do fundo, acima do quadro' },
+  // em cima do portão, do lado de fora (só o toldo vai aqui)
+  { id: 'portao', kind: 'portao', X: 0, Z: 6, Y: 2.43, along: 3.1, deep: 0.1, h: 0.45, label: 'Em cima do portão' },
   // ganchos no teto (pendurado a ~2.1-2.3 m, acima da altura do carro)
   { id: 'teto_esq', kind: 'teto', X: -1.15, Z: 1.9, along: 0.6, deep: 0.6, h: 1.3, label: 'Gancho do teto, perto do portão' },
   { id: 'teto_canto', kind: 'teto', X: -2.14, Z: 1.9, along: 0.6, deep: 0.6, h: 1.3, label: 'Gancho do teto, no canto esquerdo' },
@@ -37,6 +39,8 @@ export const DECOR_PIECES = [
   { id: 'camisa', upgrade: 'camisa', name: 'Camisa autografada', art: 'a', kind: 'parede', along: 0.6, deep: 0.05, h: 0.75, def: 'parede_dir_2' },
   { id: 'filtro_barro', upgrade: 'filtro_barro', name: 'Filtro de barro', art: 'o', kind: 'chao', along: 0.35, deep: 0.35, h: 1.05, def: 'chao_esq' },
   { id: 'sao_cristovao', upgrade: 'sao_cristovao', name: 'São Cristóvão', art: 'o', kind: 'parede', along: 0.3, deep: 0.03, h: 0.4, def: 'parede_esq_alto' },
+  { id: 'toldo', upgrade: 'toldo', name: 'Toldo listrado', art: 'o', kind: 'portao', along: 3.0, deep: 0.1, h: 0.4, def: 'portao' },
+  { id: 'picole', upgrade: 'picole', name: 'Geladeira de picolé', art: 'a', kind: 'chao', along: 0.9, deep: 0.6, h: 0.85, def: 'chao_esq' },
   { id: 'radio', upgrade: 'radio', name: 'Rádio', art: 'o', kind: 'bancada', along: 0.38, deep: 0.2, h: 0.22, def: 'bancada_1' },
 ];
 export const PIECE_BY_ID = Object.fromEntries(DECOR_PIECES.map(p => [p.id, p]));
@@ -53,7 +57,7 @@ export const SIGN_COLORS = [
 ];
 export const SIGN_COLOR_BY_ID = Object.fromEntries(SIGN_COLORS.map(c => [c.id, c]));
 // cor de cada item (decor.cores[id]); antes de escolher, usa a padrão
-export const DEFAULT_COLOR = { letreiro: 'vermelho', espada: 'vermelho', samambaia: 'preto', comigo: 'amarelo', relogio: 'preto', calendario: 'vermelho', cafezinho: 'vermelho', filtro_barro: 'preto', sao_cristovao: 'azul' };
+export const DEFAULT_COLOR = { letreiro: 'vermelho', espada: 'vermelho', samambaia: 'preto', comigo: 'amarelo', relogio: 'preto', calendario: 'vermelho', cafezinho: 'vermelho', filtro_barro: 'preto', sao_cristovao: 'azul', toldo: 'vermelho', picole: 'azul' };
 export const colorOf = (decor, id) => SIGN_COLOR_BY_ID[decor?.cores?.[id]] || SIGN_COLOR_BY_ID[DEFAULT_COLOR[id] || 'vermelho'];
 
 // a peça cabe no espaço? (mesmo tipo de lugar e cabe em comprimento, profundidade e altura)
