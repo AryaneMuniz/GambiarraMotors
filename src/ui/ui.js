@@ -68,7 +68,7 @@ function plateEl(plate) {
 function loadFonts() {
   if (document.getElementById('gm-fonts')) return;
   const pre = h('link', { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' });
-  const l = h('link', { id: 'gm-fonts', rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Bungee&family=Baloo+2:wght@500;600;700;800&family=Permanent+Marker&display=swap' });
+  const l = h('link', { id: 'gm-fonts', rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Bungee&family=Baloo+2:wght@500;600;700;800&family=Permanent+Marker&family=Pixelify+Sans:wght@400;500;600;700&display=swap' });
   document.head.append(pre, l);
 }
 
@@ -424,6 +424,26 @@ export function createUI(root, { game, bus }) {
     clearInterval(jobTimer); jobTimer = null; jobRef = null;
     if (jobPanel) { closeLayer(jobPanel); jobPanel = null; }
   }
+  // NADA POR CIMA DE NADA (pedido da Ary): a conversa fica só no espaço livre ao lado da ordem de serviço;
+  // se a tela for estreita demais pra ficar lado a lado, a ordem de serviço encolhe e termina antes da conversa.
+  function keepClean() {
+    const dlg = root.querySelector('.gm-dlg:not(.gm-out)');
+    const job = jobPanel && jobPanel.isConnected && !jobPanel.classList.contains('gm-out') ? jobPanel : null;
+    if (job) { job.style.maxHeight = ''; job.style.overflow = ''; }
+    if (!dlg) return;
+    const W = innerWidth, pad = 10;
+    let left = pad;
+    if (job) {
+      const jr = job.getBoundingClientRect();
+      if (W - (jr.right + 12) - pad >= 420) left = jr.right + 12;
+      else { const top = dlg.getBoundingClientRect().top; job.style.maxHeight = Math.max(60, top - jr.top - 10) + 'px'; job.style.overflow = 'auto'; }
+    }
+    const avail = W - left - pad, w = Math.min(920, avail);
+    dlg.style.left = (left + (avail - w) / 2) + 'px'; dlg.style.width = w + 'px'; dlg.style.transform = 'none';
+  }
+  new MutationObserver(() => keepClean()).observe(root, { childList: true });
+  addEventListener('resize', keepClean);
+  setInterval(keepClean, 300);
   bus.on('job:done', () => refreshJob());
 
   // ================= LOJA =================

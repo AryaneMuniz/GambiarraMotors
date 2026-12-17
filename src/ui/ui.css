@@ -370,3 +370,122 @@
 .gm-thumb .gm-px { background: #efe6d4; border-radius: 6px; }
 .gm-cr-portrait .gm-px { background: transparent; }
 .gm-cr-portrait.gm-cr-full .gm-px { height: 96%; width: auto; }
+
+/* =====================================================================
+   TEMA RPG PIXEL (pedido da Ary): janelas azul-escuras com borda branca,
+   fonte pixel, setinha ▶ na opção selecionada, caixa de conversa com retrato.
+   Fica por cima do visual antigo (que continua aí embaixo).
+   ===================================================================== */
+.gm-root {
+  --f-title: 'Pixelify Sans', 'Courier New', monospace;
+  --f-text: 'Pixelify Sans', 'Courier New', monospace;
+  --f-hand: 'Pixelify Sans', 'Courier New', monospace;
+  --rpg-a: #24378f; --rpg-b: #0e174e; --rpg-line: #f4efe6; --rpg-dark: #060a24; --rpg-sel: #ffdf00; --rpg-sub: #8fd3ff;
+}
+/* janela padrão */
+.gm-root :is(.gm-card, .gm-dlg, .gm-shop-panel, .gm-job, .gm-hud-money, .gm-hud-day, .gm-hud-rep, .gm-toast, .gm-dlg-choices:not(:empty)) {
+  background: linear-gradient(180deg, var(--rpg-a), var(--rpg-b)) !important;
+  border: 3px solid var(--rpg-line) !important; border-radius: 4px !important;
+  box-shadow: 0 0 0 3px var(--rpg-dark), inset 0 0 0 2px #0a1240, 6px 6px 0 3px rgba(6,10,36,.45) !important;
+  color: var(--rpg-line);
+  --ink: #f4efe6; --papel: rgba(6,10,36,.35); --cal: #13205e;
+}
+.gm-root .gm-tape { display: none; }
+.gm-root .gm-title { color: var(--rpg-sel); text-shadow: 2px 2px 0 var(--rpg-dark); transform: none; letter-spacing: 1px; font-weight: 700; }
+
+/* botões viram opções de menu RPG: texto branco, ▶ piscando quando selecionado */
+@keyframes gm-rpg-blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+.gm-root .gm-btn {
+  position: relative; justify-content: flex-start; padding: 8px 16px 8px 30px; min-height: 44px;
+  background: linear-gradient(180deg, var(--rpg-a), var(--rpg-b)) !important; color: var(--rpg-line) !important;
+  border: 3px solid var(--rpg-line); border-radius: 4px; box-shadow: 0 0 0 2px var(--rpg-dark) !important;
+  font: 600 18px/1.1 var(--f-text); text-shadow: none; transform: none !important; filter: none !important;
+}
+.gm-root .gm-btn span { text-shadow: none !important; }
+.gm-root .gm-btn::before { content: '▶'; position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-size: 13px; color: var(--rpg-sel); opacity: 0; }
+.gm-root .gm-btn:hover, .gm-root .gm-btn:focus-visible { color: var(--rpg-sel) !important; outline: none; }
+.gm-root .gm-btn:hover::before, .gm-root .gm-btn:focus-visible::before { opacity: 1; animation: gm-rpg-blink .8s steps(1) infinite; }
+.gm-root .gm-btn:active { transform: translateY(2px) !important; }
+.gm-root .gm-btn.big { font-size: 20px; min-height: 52px; }
+.gm-root .gm-btn.big small { color: var(--rpg-sub); font-size: 13px; }
+
+/* menu inicial SIMPLES (pedido da Ary): só as opções em texto, setinha ▶, sem janela */
+.gm-root .gm-menu-btns { padding: 0; gap: 4px; background: none; border: 0; box-shadow: none; }
+.gm-root .gm-menu-btns .gm-btn { text-shadow: 2px 2px 0 var(--rpg-dark) !important; font-size: 22px; padding-left: 28px; }
+.gm-root .gm-menu-btns .gm-btn span { text-shadow: 2px 2px 0 var(--rpg-dark) !important; }
+.gm-root .gm-menu-btns .gm-btn small { color: #f6d9a8; text-shadow: 1px 1px 0 var(--rpg-dark); }
+.gm-root .gm-menu-btns .gm-btn, .gm-root .gm-dlg-choices .gm-btn {
+  background: transparent !important; border: 0 !important; box-shadow: none !important; min-height: 40px; align-items: center; flex-direction: row;
+}
+.gm-root .gm-menu-btns .gm-btn small { margin-left: 8px; }
+
+/* caixa de conversa */
+.gm-root .gm-dlg { padding: 12px !important; gap: 14px; align-items: stretch; }
+.gm-root .gm-dlg-por { border: 3px solid var(--rpg-line); border-radius: 2px; background: #0a1240 !important; box-shadow: 0 0 0 2px var(--rpg-dark); transform: none !important; width: clamp(84px, 15vw, 150px); align-self: center; }
+.gm-root .gm-dlg-por svg { image-rendering: pixelated; }
+.gm-root .gm-dlg-name { background: none !important; border: 0 !important; padding: 0; color: var(--rpg-sel); font: 700 clamp(15px, 2.2vw, 19px) var(--f-title); text-transform: uppercase; letter-spacing: 1px; transform: none !important; box-shadow: none !important; }
+.gm-root .gm-dlg-name::after { content: ':'; }
+.gm-root .gm-dlg-right .gm-dlg-name { align-self: flex-start; margin: 0; }
+.gm-root .gm-dlg-right { flex-direction: row; }
+.gm-root .gm-dlg-bubble { background: none !important; border: 0 !important; box-shadow: none !important; padding: 2px 4px 18px; min-height: 64px; }
+.gm-root .gm-dlg-bubble::before, .gm-root .gm-dlg-bubble::after { display: none; }
+.gm-root .gm-dlg-text { color: var(--rpg-line); font: 500 clamp(17px, 2.2vw, 21px)/1.45 var(--f-text); }
+.gm-root .gm-dlg-next { border-top-color: var(--rpg-line); }
+.gm-root .gm-dlg.typed:not(.has-choices) .gm-dlg-next { animation: gm-rpg-blink .8s steps(1) infinite; }
+.gm-root .gm-dlg-choices:not(:empty) { padding: 6px 6px; gap: 0; box-shadow: 0 0 0 2px var(--rpg-dark) !important; }
+.gm-root .gm-choice { font-size: 18px; background: transparent !important; }
+.gm-root .gm-choice-k { background: none; color: var(--rpg-sub); width: auto; font: 600 14px var(--f-text); }
+.gm-root .gm-choice-k::after { content: '.'; }
+
+/* HUD: janelinhas de status */
+.gm-root .gm-hud-money, .gm-root .gm-hud-day { padding: 5px 12px 6px !important; border-top-width: 3px !important; }
+.gm-root .gm-hud-money small, .gm-root .gm-hud-day small { color: var(--rpg-sub); font: 600 11px var(--f-text); }
+.gm-root .gm-hud-money b { color: #7cf09a; font: 700 22px var(--f-title); text-shadow: 2px 2px 0 var(--rpg-dark); }
+.gm-root .gm-hud-money.up b { color: #b8ffc8; } .gm-root .gm-hud-money.down b { color: #ff8a7a; }
+.gm-root .gm-hud-day b { color: var(--rpg-line); font: 700 22px var(--f-title); }
+.gm-root .gm-icon-btn { border-radius: 4px; background: linear-gradient(180deg, var(--rpg-a), var(--rpg-b)); color: var(--rpg-line); border-color: var(--rpg-line); box-shadow: 0 0 0 2px var(--rpg-dark); }
+
+/* ordem de serviço, loja, resumo */
+.gm-root .gm-job * , .gm-root .gm-shop-panel * { box-shadow: none; }
+.gm-root .gm-shop-head { background: none !important; border-bottom: 3px solid var(--rpg-line); }
+.gm-root .gm-shop-head span { color: var(--rpg-sel); text-shadow: 2px 2px 0 var(--rpg-dark); transform: none; }
+.gm-root .gm-shop-head small { color: var(--rpg-sub); }
+.gm-root .gm-shop-sub { background: rgba(6,10,36,.55); }
+.gm-root .gm-tab { background: transparent; color: var(--rpg-line); border-color: var(--rpg-line); }
+.gm-root .gm-tab.on { background: rgba(255,223,0,.15); color: var(--rpg-sel); border-bottom-color: transparent; }
+.gm-root .gm-shop-item { color: var(--rpg-line); border-bottom: 1px dashed rgba(244,239,230,.25); position: relative; padding-left: 24px; }
+.gm-root .gm-shop-item.on { background: rgba(255,223,0,.12) !important; box-shadow: none; color: var(--rpg-sel); }
+.gm-root .gm-shop-item.on::before { content: '▶'; position: absolute; left: 8px; font-size: 11px; animation: gm-rpg-blink .8s steps(1) infinite; }
+.gm-root .gm-shop-detail { background: rgba(6,10,36,.35); border-top: 3px solid var(--rpg-line); }
+.gm-root .gm-shop-x { border-radius: 4px; background: var(--rpg-b); color: var(--rpg-line); border-color: var(--rpg-line); box-shadow: none; }
+.gm-root .gm-job-head { background: rgba(6,10,36,.4); }
+
+/* criador */
+.gm-root .gm-cr-tabs { background: transparent; }
+.gm-root .gm-cr-tab { background: transparent; color: var(--rpg-line); border: 3px solid var(--rpg-line); border-radius: 4px; box-shadow: none; transform: none; }
+.gm-root .gm-cr-tab.on { color: var(--rpg-sel); background: rgba(255,223,0,.14); border-color: var(--rpg-sel); }
+.gm-root .gm-cr-sec h3 { color: var(--rpg-sub); font-weight: 700; }
+.gm-root .gm-thumb { background: #0a1240; border-color: rgba(244,239,230,.6); border-radius: 4px; box-shadow: none; color: var(--rpg-line); }
+.gm-root .gm-thumb.on { border-color: var(--rpg-sel); color: var(--rpg-sel); background: #1b2a78; }
+.gm-root .gm-thumb .gm-px { background: #16236a; }
+.gm-root .gm-cr-portrait { background: #0a1240 !important; border: 3px solid var(--rpg-line); border-radius: 4px; box-shadow: 0 0 0 2px var(--rpg-dark); }
+.gm-root .gm-cr-name { background: #0a1240; color: var(--rpg-line); border: 3px solid var(--rpg-line); border-radius: 4px; font-family: var(--f-text); }
+.gm-root .gm-seg { border-radius: 4px; box-shadow: none; border-color: var(--rpg-line); }
+.gm-root .gm-seg-btn { background: transparent; color: var(--rpg-line); }
+.gm-root .gm-seg-btn.on { background: rgba(255,223,0,.16); color: var(--rpg-sel); }
+.gm-root .gm-swatch { border-radius: 2px; }
+.gm-root .gm-cr-patch { transform: none; }
+.gm-root, .gm-root * { font-variant-ligatures: none; font-feature-settings: "liga" 0, "clig" 0; }
+.gm-root .gm-menu-btns .gm-btn, .gm-root .gm-dlg-choices .gm-btn { justify-content: flex-start !important; text-align: left; }
+.gm-root .gm-hud-money small, .gm-root .gm-hud-day small { font-size: 12px; letter-spacing: .06em; }
+.gm-root .gm-choice-k { align-self: center; }
+
+.gm-root :is(.gm-card, .gm-shop-panel, .gm-job, .gm-hud-money, .gm-hud-day, .gm-hud-rep, .gm-toast) { transform: none !important; }
+.gm-root .gm-plate { --ink: #1d1410; --cal: #f4efe6; color: #1d1410; }
+.gm-root .gm-choice-k { height: auto; line-height: 1; display: inline-block; margin-right: 2px; }
+.gm-root, .gm-root * { font-variant-ligatures: none !important; font-feature-settings: "liga" 0, "clig" 0, "rlig" 0, "calt" 0 !important; }
+.gm-root .gm-menu-btns { align-items: flex-start !important; }
+.gm-root .gm-menu-btns .gm-btn { width: auto; flex-direction: row !important; align-items: baseline !important; }
+.gm-root .gm-menu-btns .gm-btn { margin: 0 !important; align-self: flex-start !important; }
+.gm-root .gm-job .gm-stamp { display: none; }
+.gm-root .gm-menu-btns { flex-direction: column !important; flex-wrap: nowrap !important; justify-content: flex-start !important; }
