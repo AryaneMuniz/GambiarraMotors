@@ -240,9 +240,9 @@
 .gm-bar i { width: 24px; height: 10px; border: 2px solid var(--ink); background: rgba(29,20,16,.12); transform: skewX(-15deg); }
 .gm-bar i.on { background: var(--verde); } .gm-bar i.half { background: linear-gradient(90deg, var(--verde) 50%, rgba(29,20,16,.12) 50%); }
 .gm-shop-buy { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.gm-tag { position: relative; background: var(--amarelo); border: 3px solid var(--ink); padding: 4px 12px 4px 22px; font: 400 20px var(--f-hand); clip-path: polygon(14px 0, 100% 0, 100% 100%, 14px 100%, 0 50%); transform: rotate(-3deg); }
-.gm-tag::before { content: ''; position: absolute; left: 10px; top: calc(50% - 4px); width: 8px; height: 8px; border-radius: 50%; background: var(--ink); }
-.gm-tag.poor { background: var(--rosa); }
+/* preço no estilo do painel (sem etiqueta amarela) */
+.gm-tag { position: relative; background: rgba(0,0,0,.28); border: 2px solid #f4efe6; border-radius: 6px; padding: 4px 12px; font: 400 20px var(--f-hand); color: #ffd84a; }
+.gm-tag.poor { color: #ff8a8a; border-color: #ff8a8a; }
 .gm-shop-foot { flex: 0 0 auto; padding: 10px 14px; border-top: 3px solid var(--ink); display: flex; justify-content: flex-end; }
 
 /* ---------- fechamento do caixa ---------- */

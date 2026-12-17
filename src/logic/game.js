@@ -474,7 +474,7 @@ export function createGame(saved, opts = {}) {
       if (!u) return { ok: false, reason: 'Essa melhoria não existe.' };
       if (has(upgradeId)) return { ok: false, reason: 'Você já tem isso!' };
       if (u.requires && !has(u.requires)) return { ok: false, reason: `Precisa de ${UPGRADE_BY_ID[u.requires].name} antes.` };
-      if ((u.phase || 1) > phaseNow()) { const ph = PHASES[(u.phase || 1) - 1]; return { ok: false, reason: `Ainda não chegou na loja: libera no dia ${ph.day} com ${ph.rep} estrelas.` }; }
+      if ((u.phase || 1) > phaseNow()) { const ph = PHASES[(u.phase || 1) - 1]; return { ok: false, reason: `Ainda não chegou na loja: libera no dia ${ph.day} com ${ph.rep.toLocaleString('pt-BR')} estrelas.` }; }
       if (state.money < u.price) return { ok: false, reason: `Falta grana: custa ${money(u.price)}.` };
       state.money -= u.price;
       state.upgrades[upgradeId] = true;

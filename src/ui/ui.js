@@ -513,7 +513,7 @@ export function createUI(root, { game, bus }) {
         const usedBy = isParts ? FAULTS.filter((f) => f.part === it.id).map((f) => f.name) : [];
         const reqMissing = !isParts && it.requires && !game.state.upgrades?.[it.requires];
         const ph = !isParts && !isOwned && (it.phase || 1) > (game.phaseNow?.() || 9) ? PHASES_UI[(it.phase || 1) - 1] : null;
-        const lockTxt = ph ? `🔒 Libera no dia ${ph.day} com ${ph.rep} estrelas (fase "${ph.name}"). Hoje: dia ${game.state.day || 0}, ${Number(game.state.reputation || 0).toFixed(1)} estrelas.` : '';
+        const lockTxt = ph ? `🔒 Libera no dia ${ph.day} com ${NUM.format(ph.rep)} estrelas (fase "${ph.name}"). Hoje: dia ${game.state.day || 0}, ${NUM.format(Number(game.state.reputation || 0))} estrelas.` : '';
         detail.replaceChildren(...[
           h('p', { class: 'gm-shop-desc', text: it.desc || '' }),
           isParts ? h('p', { class: 'gm-shop-meta' }, 'No estoque: ', h('b', { text: String(game.state.inventory?.[it.id] || 0) }), usedBy.length ? ` · serve pra: ${usedBy.join(', ')}` : '') : null,

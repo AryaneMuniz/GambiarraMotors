@@ -169,8 +169,7 @@ async function afterShop() {
   await garage.goTo('porta');
   for (const u of pending) {
     for (;;) {
-      const what = u.id === 'letreiro' ? 'o fundo da placa' : `o vaso ${u.id === 'comigo' ? 'da comigo-ninguém-pode' : u.id === 'espada' ? 'da espada-de-são-jorge' : 'da samambaia'}`;
-      const cor = await me(`${u.name} chegou! De que cor vai ${what}? Depois de pintado não dá pra trocar.`, SIGN_COLORS.map(c => ({ id: c.id, label: c.name })));
+      const cor = await me(`${u.name} chegou! De que cor ${/^(as|os) /.test(u.colorPart || '') ? 'vão' : 'vai'} ${u.colorPart || 'ele'}? Depois de pintar não dá pra trocar.`, SIGN_COLORS.map(c => ({ id: c.id, label: c.name })));
       const id = cor || SIGN_COLORS[0].id;
       garage.setUpgrades(game.state.upgrades, { ...game.state.decor, cores: { ...(game.state.decor.cores || {}), [u.id]: id } });
       const ok = await me('Ficou assim. Fechado?', [{ id: 'sim', label: 'Fechado, pode pintar' }, { id: 'outra', label: 'Quero ver outra cor' }]);
@@ -227,7 +226,7 @@ async function showAgenda() {
   for (const sp of [...SPECIALS].sort((a, b) => a.day - b.day)) {
     if (!sp.calendar) continue;
     if (game.state.specials?.[sp.id]) lines.push(`Dia ${sp.day} · ${sp.calendar.title}: já passou${sp.gift && game.state.upgrades[sp.gift] ? ' (ganhou presente!)' : game.state.specials[sp.id] === 'perdeu' ? ' (ele foi em outra oficina…)' : ''}.`);
-    else if (sp.minRep && game.state.reputation < sp.minRep) { const n = sp.day - d; lines.push(`Dia ${sp.day} · ${sp.calendar.title} (${n <= 0 ? 'hoje!' : `daqui a ${n} dias`}): ${sp.calendar.hint} Mas só vem se a oficina tiver fama de ${sp.minRep} estrelas.`); }
+    else if (sp.minRep && game.state.reputation < sp.minRep) { const n = sp.day - d; lines.push(`Dia ${sp.day} · ${sp.calendar.title} (${n <= 0 ? 'hoje!' : `daqui a ${n} dias`}): ${sp.calendar.hint} Mas só vem se a oficina tiver fama de ${sp.minRep.toLocaleString('pt-BR')} estrelas.`); }
     else { const n = sp.day - d; lines.push(`Dia ${sp.day} · ${sp.calendar.title} (${n <= 0 ? 'hoje!' : n === 1 ? 'amanhã' : `daqui a ${n} dias`}): ${sp.calendar.hint}`); }
   }
   await me(lines.length ? lines.join(' ') : 'Nada marcado no calendário por enquanto.', [{ id: 'ok', label: 'Fechar o calendário' }]);
