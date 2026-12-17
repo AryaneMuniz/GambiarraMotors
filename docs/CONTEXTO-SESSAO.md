@@ -97,4 +97,5 @@ Depois disso, fazer os carros (vistos de frente) e os minigames no mesmo traço.
 ## Atualização: oficina em pixel art nativo (feito)
 - `src/scene/oficina-pixel.js` desenha a oficina pixel a pixel numa grade de 427×240, com contorno, 2 a 3 tons e as melhorias.
 - `ambiente.js` usa esse desenho quando `pixelOn` está ligado (padrão). Lâmpadas, pipa, passarinhos e poeira também são pixel.
-- Falta: os **carros** ainda são o desenho pintado com filtro (`bake` no `carCv`), e os **minigames** também (`bakePixel` no `paintkit`). Esses são os próximos passos, um de cada vez.
+- Carros em pixel: `src/scene/carros-pixel.js` (9 modelos de frente + capô aberto com motor). Falta: **minigames** (ainda com filtro `bakePixel` no `paintkit`).
+- Ary pediu **menus estilo RPG pixel**: caixa azul-escura com borda branca, setinha ▶ de seleção, fonte pixel, caixa de conversa com retrato.

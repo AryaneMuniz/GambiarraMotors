@@ -3,6 +3,7 @@
 // traço pintado quente de fim de tarde (ref "morro ilustrado"). Original.
 import { makeRng } from '../core/rng.js';
 import { pixelSprite } from '../ui/pixel.js';
+import { carSprite, carShadow, engineBaySprite } from './carros-pixel.js';
 import { drawOficinaPixel, lampSprite, glowSprite, GW, GH } from './oficina-pixel.js';
 
 const W = 1280, H = 720;
@@ -672,8 +673,12 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
   }
   function buildCar(c) {
     const k = carCv.getContext('2d'); k.clearRect(0, 0, carCv.width, carCv.height);
-    drawCarFront(k, makeRng(11), c.color || '#5aa0c8', c.kind || KIND_BY_MODEL[c.model] || 'sedan', c.plate);
-    if (pixelOn) bake(carCv, PXU);
+    const kind = c.kind || KIND_BY_MODEL[c.model] || 'sedan';
+    if (pixelOn) { // carro em pixel art: sombra transparente + sprite, ampliados sem suavizar
+      k.imageSmoothingEnabled = false; k.globalAlpha = 0.45; k.drawImage(carShadow(kind), 0, 0, carCv.width, carCv.height); k.globalAlpha = 1;
+      k.drawImage(carSprite(c.color || '#5aa0c8', kind, c.plate), 0, 0, carCv.width, carCv.height); k.imageSmoothingEnabled = true; return;
+    }
+    drawCarFront(k, makeRng(11), c.color || '#5aa0c8', kind, c.plate);
   }
 
   function lampSwing(x, y, len, phase) {
@@ -749,7 +754,7 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
       const squash = car.state === 'in' && p > 0.9 ? 1 + Math.sin((p - 0.9) * 31) * 0.04 : 1;
       const dw = carCv.width * s, dh = carCv.height * s / squash;
       ctx.imageSmoothingEnabled = !pixelOn; ctx.drawImage(carCv, 640 - dw / 2, y - dh + bounce, dw, dh); ctx.imageSmoothingEnabled = true;
-      if (hood > 0.001) { ctx.save(); ctx.translate(640 - dw / 2, y - dh + bounce); ctx.scale(s, s / squash); drawEngineBay(ctx, car.color, hood); ctx.restore(); }
+      if (hood > 0.001) { ctx.save(); ctx.translate(640 - dw / 2, y - dh + bounce); ctx.scale(s, s / squash); if (pixelOn) { ctx.imageSmoothingEnabled = false; ctx.drawImage(engineBaySprite(car.color || '#5aa0c8', hood), 0, 0, carCv.width, carCv.height); ctx.imageSmoothingEnabled = true; } else drawEngineBay(ctx, car.color, hood); ctx.restore(); }
       car.box = [640 - dw / 2, y - dh, 640 + dw / 2, y];
       if (car.smoke) smoke(640, y - dh * 0.5, s, car.smoke);
       if (p >= 1 && car.state !== 'parked') { const r = car.resolve; if (car.state === 'out') car = null; else car.state = 'parked'; r && r(); }
