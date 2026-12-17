@@ -4,6 +4,10 @@
 // A cena (1280x720 lógicos) cabe inteira (contain) na área de jogo. Desistir cancela tudo (Cancelled).
 import { C, shade, jitter, poly, rect, line, outline, paint, brushIn, fillShaded, box3, cyl, contact, tireFlat } from '../scene/ambiente.js';
 import { makeRng } from '../core/rng.js';
+import { Px } from '../scene/oficina-pixel.js';
+export { Px };
+// pixel art nativa nos consertos: 1 pixel = PU pontos da cena (1280x720 vira 320x180)
+export const PU = 4;
 export { C, shade, jitter, poly, rect, line, outline, paint, brushIn, fillShaded, box3, cyl, contact, tireFlat, makeRng };
 
 export const W = 1280, H = 720;
@@ -245,6 +249,10 @@ export function createStage(opts) {
     rng: makeRng(1234 + Math.floor(Math.random() * 99999)), bg: null, cursor: 'hand', pressed: false, btnPressed: false, ptr: null, lastMove: 0, input: null, bgS };
   S.sfx = (n) => { try { emitSfx(n); } catch (e) { /* som é opcional */ } };
   S.sprite = (w, h, fn) => bakePixel(makeSprite(w, h, fn, bgS), pxU);
+  // pixel art de verdade (sem filtro): desenha numa grade e amplia sem suavizar
+  const upscale = (P, w, h) => { const src = P.toCanvas(), c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(src, 0, 0, w, h); return c; };
+  S.pixBg = (fn) => { const P = new Px(W / PU, H / PU); fn(P, S.rng); const c = upscale(P, W, H); c.lw = W; c.lh = H; return c; };
+  S.pixSprite = (gw, gh, fn, outlineAmt = -0.6) => { const P = new Px(gw, gh); fn(P); if (outlineAmt !== false) P.outline(outlineAmt); const c = upscale(P, gw * PU, gh * PU); c.lw = gw * PU; c.lh = gh * PU; return c; };
   S.paintBg = (fn) => { const c = document.createElement('canvas'); c.width = Math.ceil(W * bgS); c.height = Math.ceil(H * bgS); const g = c.getContext('2d'); g.setTransform(bgS, 0, 0, bgS, 0, 0); fn(g, S.rng); c.lw = W; c.lh = H; return bakePixel(c, pxU); };
   let bgOld = null, bgFade = 0, fadeRate = 2;
   S.setBg = (c, fade = 0) => { if (fade && S.bg) { bgOld = S.bg; bgFade = 1; fadeRate = 1000 / fade; } S.bg = c; };
