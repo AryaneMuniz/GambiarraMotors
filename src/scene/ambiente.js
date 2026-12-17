@@ -776,7 +776,7 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
     closeHood() { if (hood <= 0) return Promise.resolve(); hoodTarget = 0; return new Promise((r) => { hoodResolve = r; }); },
     setCustomer(look) {
       if (!look) { customer = null; return; }
-      const el = renderFullBody(look, { height: 600, animated: false, mood: 'neutro' });
+      const el = renderFullBody(look, { height: 600, animated: false, mood: 'neutro', civil: true });
       const svg = el.tagName?.toLowerCase() === 'svg' ? el : el.querySelector('svg');
       if (!svg.getAttribute('xmlns')) svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
       const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.outerHTML);
@@ -787,3 +787,6 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
 }
 
 export async function createGarage(canvas, opts = {}) { return createAmbiente(canvas, opts); }
+
+// pincel compartilhado (consertos e raio-X usam o mesmo traço da oficina)
+export { C, VP, shade, jitter, poly, rect, line, outline, paint, brushIn, fillShaded, box3, cyl, contact, tireFlat, wrench, screwdriver, hammer, roundLamp, chromeBar, tireFront, drawEngineBay, drawCarFront, KIND_BY_MODEL };

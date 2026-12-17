@@ -356,7 +356,25 @@ function fbLids(skin) {
 
 /** Personagem de corpo inteiro (macacão de mecânico). Retorna um <svg>; anime com {animated:true}.
  *  Para repetir o "pulinho" de pose num elemento já montado, use poseFullBody(el). */
-export function renderFullBody(look, { height = 360, mood = 'neutro', animated = true } = {}) {
+// roupa de cliente (civil): camiseta + calça, sem ferramenta, sem crachá
+function fbTorsoCivil(look, o, oSh, oHi) {
+  const mina = look.body === 'mina';
+  let s = P(mina
+    ? 'M64,162 C64,150 76,146 86,146 Q100,158 114,146 C124,146 136,150 136,162 L130,204 Q128,220 134,236 L66,236 Q72,220 70,204 Z'
+    : 'M60,162 C60,150 74,146 86,146 Q100,158 114,146 C126,146 140,150 140,162 L140,236 L60,236 Z', o);
+  s += `<path d="${mina ? 'M124,152 C134,156 136,168 133,182 L128,204 Q126,222 131,234 L124,234 Z' : 'M126,152 C137,156 139,170 139,190 L139,234 L128,234 Z'}" fill="${oSh}" opacity=".9"/>`;
+  s += L('M87,147 Q100,160 113,147', INK, 2.4);
+  // estampa simples no peito (listra ou bolinha conforme a cor)
+  s += parseInt(o.slice(1, 3), 16) > 160 ? `<path d="M${mina ? 70 : 64},186 L${mina ? 130 : 136},186 L${mina ? 129 : 137},196 L${mina ? 71 : 63},196 Z" fill="${oHi}" opacity=".8"/>` : `<circle cx="100" cy="190" r="9" fill="${oHi}" opacity=".8"/>`;
+  return s;
+}
+function fbArmCivil(o, oSh, skin) {
+  return P('M68,150 C55,152 50,166 48,182 L66,184 C66,174 69,164 76,158 Z', o) +
+    P('M48,182 L66,184 L63,227 L49,227 Z', skin) +
+    `<circle cx="55" cy="232" r="9.5" fill="${skin}" stroke="${INK}" stroke-width="${SW}"/>` + L('M60,226 Q66,229 63,235', INK, 2);
+}
+
+export function renderFullBody(look, { height = 360, mood = 'neutro', animated = true, civil = false } = {}) {
   look = { ...LOOK_DEFAULT, ...(look || {}) };
   if (animated) ensureFbCss();
   const svg = document.createElementNS(NS, 'svg');
@@ -373,13 +391,14 @@ export function renderFullBody(look, { height = 360, mood = 'neutro', animated =
   const lids = animated && mood !== 'feliz' ? fbLids(hl.skin) : '';
   svg.innerHTML = `<ellipse cx="100" cy="352" rx="58" ry="8" fill="${INK}" opacity=".2"/>` +
     `<g class="fb-pose"><g class="fb-sway">` +
-      fbLeg(o, oSh, shoe) + MIRROR(fbLeg(o, oSh, shoe)) +
+      (civil ? fbLeg(look.pants || '#3d5a80', shade(look.pants || '#3d5a80', -0.3), shoe) + MIRROR(fbLeg(look.pants || '#3d5a80', shade(look.pants || '#3d5a80', -0.3), shoe))
+             : fbLeg(o, oSh, shoe) + MIRROR(fbLeg(o, oSh, shoe))) +
       `<g class="fb-breath">` +
         `<g class="fb-head">${hl.back}</g>` +
         P('M88,124 L88,152 L112,152 L112,124 Z', hl.skin) + `<path d="M89,126 L111,126 L111,138 Q100,146 89,138 Z" fill="${hl.skinSh}"/>` +
-        fbTorso(look, o, oSh, oHi) +
-        `<g class="fb-arm-l">${fbArm(o, oSh, hl.skin)}</g>` +
-        `<g class="fb-arm-r">${MIRROR(fbArm(o, oSh, hl.skin, wrench))}</g>` +
+        (civil ? fbTorsoCivil(look, o, oSh, oHi) : fbTorso(look, o, oSh, oHi)) +
+        `<g class="fb-arm-l">${civil ? fbArmCivil(o, oSh, hl.skin) : fbArm(o, oSh, hl.skin)}</g>` +
+        `<g class="fb-arm-r">${MIRROR(civil ? fbArmCivil(o, oSh, hl.skin) : fbArm(o, oSh, hl.skin, wrench))}</g>` +
         `<g class="fb-head">${hl.face}${lids}${hl.front}${hl.hat}</g>` +
       `</g>` +
     `</g></g>`;
