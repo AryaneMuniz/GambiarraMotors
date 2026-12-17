@@ -14,7 +14,7 @@ test('jeito: todo cliente tem um, com falas de chegada, espera e papo', () => {
     assert.ok(PERSONA_BY_ID[j.customer.persona]); seen.add(j.customer.persona);
     for (const k of ['chegada', 'espera', 'papo']) assert.ok(j.talk[k] && !j.talk[k].includes('{'), k);
     if (j.egg) eggs++;
-    g.state.jobsToday = 0; g.state.clientsToday = 0;
+    g.dropJob(); g.state.jobsToday = 0; g.state.clientsToday = 0;
   }
   assert.equal(seen.size, PERSONAS.length);
   assert.ok(eggs > 3 && eggs < 60, 'fala suspeita de vez em quando: ' + eggs);

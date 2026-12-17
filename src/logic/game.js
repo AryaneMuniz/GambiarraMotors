@@ -42,7 +42,7 @@ const DEFAULT_STATS = { customers: 0, served: 0, refused: 0, wrongDiag: 0, repai
 export function defaultState() {
   return {
     version: 1, day: 0, money: BALANCE.startMoney, reputation: BALANCE.startRep,
-    player: { ...DEFAULT_PLAYER }, upgrades: {}, wardrobe: {}, trajes: [null, null, null], decor: { cores: {} }, inventory: { ...BALANCE.startInventory },
+    player: { ...DEFAULT_PLAYER }, upgrades: {}, wardrobe: {}, trajes: [null, null, null], currentJob: null, decor: { cores: {} }, inventory: { ...BALANCE.startInventory },
     specials: {}, jobsToday: 0, clientsToday: 0, dayIncome: 0, dayParts: 0,
     stats: { ...DEFAULT_STATS }, settings: { ...DEFAULT_SETTINGS },
   };
@@ -74,7 +74,9 @@ export function migrateState(saved) {
   s.wardrobe = {}; // roupas compradas no Brechó da Esquina
   for (const [k, v] of Object.entries(saved.wardrobe || {})) if (v && BRECHO_BY_KEY[k]) s.wardrobe[k] = true;
   for (const k of brechoWorn(s.player)) s.wardrobe[k] = true; // o que já veste continua seu
-  s.trajes = [0, 1, 2].map((i) => cleanTraje(saved.trajes?.[i])); // 3 trajes guardados no provador
+  s.trajes = [0, 1, 2].map((i) => cleanTraje(saved.trajes?.[i]));
+  const cj = saved.currentJob; // cliente que estava sendo atendido quando a página fechou
+  s.currentJob = cj && typeof cj === 'object' && cj.stage !== 'done' && Array.isArray(cj.faults) && cj.faults.every((f) => FAULT_BY_ID[f]) && cj.customer?.look && cj.car?.model ? cj : null; // 3 trajes guardados no provador
   s.specials = { ...(saved.specials || {}) }; // clientes especiais que já vieram
   s.decor = {}; // onde o jogador pôs cada peça de decoração
   if (saved.decor?.filtro_barro && !saved.decor.filtro) saved.decor.filtro = saved.decor.filtro_barro; // peça renomeada
@@ -297,6 +299,7 @@ export function createGame(saved, opts = {}) {
     },
 
     nextJob() {
+      if (state.currentJob && state.currentJob.stage !== 'done') { state.currentJob.resumed = true; return state.currentJob; } // recarregou: o mesmo cliente volta
       if (!state.clientsToday) state.clientsToday = clientsForToday();
       if (state.jobsToday >= state.clientsToday) return null;
       state.jobsToday++;
@@ -305,6 +308,7 @@ export function createGame(saved, opts = {}) {
       if (sp && sp.minRep && state.reputation < sp.minRep) { // fama baixa: o famoso vai em outra oficina (uma vez só)
         state.specials = { ...(state.specials || {}), [sp.id]: 'perdeu' }; state.lostSpecial = sp.lostLine || `${sp.look.name} foi em outra oficina…`; sp = null; }
       const job = sp ? makeSpecialJob(sp) : makeJob();
+      state.currentJob = job;
       bus.emit('job:new', { job });
       changed();
       return job;
@@ -369,6 +373,9 @@ export function createGame(saved, opts = {}) {
       job.paidUpfront = true; state.money += job.price; state.dayIncome += job.price; state.stats.earned += job.price; changed();
       return { ok: true, line, arch: arch?.id };
     },
+
+    /** O cliente foi embora (recusou, desistiu): não volta mais ao recarregar. */
+    dropJob() { state.currentJob = null; changed(); },
 
     canRepair(job, faultId) {
       const f = FAULT_BY_ID[faultId];
@@ -436,7 +443,7 @@ export function createGame(saved, opts = {}) {
         state.specials = { ...(state.specials || {}), [sp.id]: true };
         if (sp.gift && q >= 0.85 && !state.upgrades[sp.gift]) { state.upgrades[sp.gift] = true; gift = { id: sp.gift, line: sp.giftLine }; bus.emit('upgrade:bought', { id: sp.gift, upgrades: state.upgrades }); }
       }
-      job.stage = 'done';
+      job.stage = 'done'; state.currentJob = null;
       const result = { paid: paid + (job.paidUpfront ? job.price : 0), calote, tip, repDelta, line, quality: q, kind, gift, newTitle };
       job.result = result;
       bus.emit('job:done', { job, result });
@@ -445,7 +452,7 @@ export function createGame(saved, opts = {}) {
     },
 
     endDay() {
-      state.dayOpen = false;
+      state.dayOpen = false; state.currentJob = null;
       const d = Math.max(1, state.day);
       const expenses = [
         { label: 'Aluguel', value: BALANCE.rent + BALANCE.rentStep * Math.floor((d - 1) / BALANCE.rentEvery) },

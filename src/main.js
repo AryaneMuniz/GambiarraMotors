@@ -67,7 +67,7 @@ const say = (job, text, choices, mood) => ui.showDialogue({ speaker: 'customer',
 const me = (text, choices, mood) => ui.showDialogue({ speaker: 'player', look: game.state.player, name: game.state.player.name, text, choices, mood });
 const station = (faultId) => (faultId === 'tire' ? 'roda' : 'capo');
 
-async function leave() { garage.setCustomer(null); await garage.carLeave(); ui.hideJobPanel(); game.save(); }
+async function leave() { game.dropJob?.(); garage.setCustomer(null); await garage.carLeave(); ui.hideJobPanel(); game.save(); }
 
 async function playJob(job) {
   ui.showJobPanel(job);
@@ -76,12 +76,17 @@ async function playJob(job) {
   await garage.carArrive(job.car);
   garage.setCustomer(job.customer.look);
   garage.setCarState(job.carState || { smoke: null, shaking: false });
-  await say(job, job.greeting || 'Bom dia, chefe!');
+  const resumeRepairs = !!(job.resumed && job.price > 0 && job.stage !== 'arrived'); // voltou depois de recarregar, com o preço já combinado
+  if (job.resumed) await say(job, resumeRepairs ? 'Voltei! Bora continuar de onde parou?' : 'Voltei! Deu uma travadinha aqui, mas tô de volta. Olha ela de novo pra mim?', null, 'feliz');
+  else { await say(job, job.greeting || 'Bom dia, chefe!');
   await say(job, job.complaint, null, 'pensando');
   if (job.talk?.chegada) await say(job, job.talk.chegada, null, job.customer.persona === 'desconfiado' || job.customer.persona === 'apressado' ? 'pensando' : 'feliz');
   if (job.egg) await say(job, job.egg, null, 'pensando'); // fala suspeita (easter egg)
   if (job.tell) await say(job, job.tell, null, 'feliz'); // a frase que entrega o trambiqueiro (às vezes um honesto fala também)
+  }
   await garage.goTo('carro');
+  if (job.resumed && !resumeRepairs) job.diagnosed = []; // voltou antes do orçamento: olha de novo
+  if (!resumeRepairs) {
 
   // diagnóstico: inspeção com lanterna (ou escolha na lista, se não houver)
   if (MG.runDiagnosis) {
@@ -127,9 +132,12 @@ async function playJob(job) {
     const c = await me(game.faro(job).trambique ? 'Hmm… tô sentindo cheiro de trambique.' : 'Hmm… esse papo de pagar depois…', [{ id: 'adiantado', label: 'Cobrar adiantado' }, { id: 'confiar', label: 'Confiar e fazer o serviço' }], 'pensando');
     if (c === 'adiantado') { const u = game.chargeUpfront(job); if (u.ok) bus.emit('sfx', { name: 'caixa' }); await say(job, u.line, null, u.ok ? 'pensando' : 'bravo'); if (!u.ok) return leave(); }
   }
+  game.save(); // preço combinado: se recarregar, volta direto pros consertos
+  }
 
   // consertos
   for (const faultId of job.faults) {
+    if (job.repairs[faultId] != null) continue; // já consertado antes de recarregar
     for (;;) {
       const can = game.canRepair(job, faultId);
       if (can.ok) break;
@@ -151,6 +159,7 @@ async function playJob(job) {
       return leave();
     }
     game.completeRepair(job, faultId, r.quality);
+    game.save();
     if (job.talk?.papo && !job.talkedPapo) { job.talkedPapo = true; await say(job, job.talk.papo, null, 'feliz'); } // o cliente puxa papo no meio do serviço
     if (station(faultId) === 'capo') await garage.closeHood();
   }
@@ -257,7 +266,7 @@ async function playDay() {
   if (game.state.upgrades.calendario) { const sp = SPECIALS.find((x) => x.calendar && x.day === game.state.day && !game.state.specials?.[x.id]); if (sp) ui.toast?.(`Hoje tem ${sp.calendar.title} marcado no calendário!`, 'ok'); }
   bus.emit('sfx', { name: 'porta' });
   let job;
-  while ((job = game.nextJob())) { if (game.state.lostSpecial) { ui.toast?.(game.state.lostSpecial, 'erro'); game.state.lostSpecial = null; } await playJob(job); }
+  while ((job = game.nextJob())) { game.save(); if (game.state.lostSpecial) { ui.toast?.(game.state.lostSpecial, 'erro'); game.state.lostSpecial = null; } await playJob(job); }
   garage.goTo('porta');
   const sum = game.endDay();
   await ui.showDaySummary(sum);

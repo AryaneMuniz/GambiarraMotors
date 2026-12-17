@@ -27,7 +27,7 @@ export function playDay(game, { quality = 0.8, tier = 'justo', wrongChance = 0.2
       if (!can.ok) { gaveUp = true; break; }
       game.completeRepair(job, f, quality);
     }
-    if (gaveUp) continue;
+    if (gaveUp) { game.dropJob(); continue; }
     game.finishJob(job);
   }
   const sum = game.endDay();

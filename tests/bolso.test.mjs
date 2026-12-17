@@ -5,7 +5,7 @@ import { TRAMBIQUE_TELL, CALOTE } from '../src/data/bolso.js';
 
 const PECA = /\b(pneu|farol|lâmpada|buzina|freio|pastilha|bateria|óleo|vela|correia|radiador|mangueira|filtro|amortecedor|alternador|fusível|junta|cabeçote)\b/i;
 const fresh = (rep = 2) => createGame({ ...defaultState(), day: 5, reputation: rep }, { seed: 11 });
-const jobs = (g, n) => { const out = []; for (let i = 0; i < n; i++) { const j = g.nextJob(); g.state.jobsToday = 0; g.state.clientsToday = 0; if (j && !j.special) out.push(j); } return out; };
+const jobs = (g, n) => { const out = []; for (let i = 0; i < n; i++) { const j = g.nextJob(); g.dropJob(); g.state.jobsToday = 0; g.state.clientsToday = 0; if (j && !j.special) out.push(j); } return out; };
 
 test('bolso: todo cliente tem bolso; uns são trambiqueiros', () => {
   const js = jobs(fresh(), 300);
