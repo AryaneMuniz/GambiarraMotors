@@ -323,17 +323,11 @@ function drawSign(L, tier) {
     text(L, 'GAMBIARRA', tx, 60, '#5a1c14', F5); text(L, 'GAMBIARRA', tx - 1, 60, '#5a1c14', F5);
     text(L, 'GAMBIARRA', tx - 1, 59, '#f1c43c', F5); text(L, 'GAMBIARRA', tx - 2, 59, '#f1c43c', F5);
     const sw = textW('MOTORS'); text(L, 'MOTORS', 214 - Math.floor(sw / 2), 68, '#f4efe6');
-    for (const x0 of [177, 245]) { L.line(x0, 72, x0 + 4, 68, '#c9cfd1'); L.rect(x0 + 3, 66, x0 + 5, 67, '#c9cfd1'); L.set(x0 + 4, 66, null); } // chavinhas
+    for (const x0 of [190, 236]) { L.line(x0, 46, x0, 49, '#2b2f33'); L.line(x0, 49, x0 + 3, 52, '#2b2f33'); L.rect(x0 + 1, 52, x0 + 6, 53, '#3d4a4f'); L.rect(x0 + 2, 54, x0 + 5, 54, '#ffe2a0'); L.rect(x0 - 1, 45, x0 + 1, 46, '#5a5048'); } // luminárias de braço
     return;
   }
-  // letreiro de lampadinhas: caixa de metal escura, borda de lâmpadas e letras que brilham
-  L.box(169, 53, 257, 78, '#2b2f33', { dark: 2, bottom: 2 });
-  for (let x = 171; x <= 255; x += 3) { L.set(x, 55, x % 2 ? '#ffe2a0' : '#ff9a3c'); L.set(x, 76, x % 2 ? '#ff9a3c' : '#ffe2a0'); }
-  for (let y = 58; y <= 74; y += 3) { L.set(171, y, '#ffe2a0'); L.set(255, y, '#ffe2a0'); }
-  const tx = 214 - Math.floor(textW('GAMBIARRA', F5) / 2);
-  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) text(L, 'GAMBIARRA', tx - 1 + dx, 59 + dy, '#7a2e14', F5); // brilho em volta
-  text(L, 'GAMBIARRA', tx - 1, 59, '#ff7a3c', F5); text(L, 'GAMBIARRA', tx - 2, 59, '#ffb070', F5);
-  const sw = textW('MOTORS'); text(L, 'MOTORS', 214 - Math.floor(sw / 2) - 1, 68, '#1f5a6a'); text(L, 'MOTORS', 214 - Math.floor(sw / 2), 68, '#8fe3ff');
+  // 3ª evolução: a Ary ainda vai escolher (por enquanto fica a 2ª)
+  drawSign(L, 1);
 }
 
 // ---- decoração que muda de lugar: cada peça é desenhada no espaço que o jogador escolheu (régua da sala) ----
@@ -457,8 +451,8 @@ function props(P, rng, up, place) {
     L.box(155, 82, 159, 172, '#8d6a55', { dark: 2 }); L.box(267, 82, 271, 172, '#8d6a55', { dark: 2 });
   });
 
-  // placa da oficina: papelão escrito à mão (começo) -> madeira pintada (placa) -> letreiro de lampadinhas (letreiro)
-  obj(P, (L) => drawSign(L, up.letreiro ? 2 : up.placa ? 1 : 0));
+  // placa da oficina: papelão escrito à mão (começo) -> madeira pintada com luminárias (placa) -> 3ª evolução a definir
+  obj(P, (L) => drawSign(L, up.letreiro ? (typeof up.letreiro === 'string' ? up.letreiro : 2) : up.placa ? 1 : 0));
 
   // painel perfurado com ferramentas
   obj(P, (L) => {
