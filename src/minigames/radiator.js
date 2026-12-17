@@ -1,24 +1,25 @@
 // Mangueira do radiador (2D): esperar esfriar (abrir quente espirra!), soltar as abraçadeiras,
 // trocar a mangueira rachada, apertar e completar a água com aditivo no nível certo.
+import { text } from '../scene/oficina-pixel.js';
 import { W, H, TAU, shade, hgrad, vgrad, ink, slab, backdrop, grime, warmLight, hose, label, contact, eIn, eOut } from './paintkit.js';
 
 const RAD = { x: 300, y: 380 }, ENG = { x: 980, y: 400 }, TANK = { x: 640, y: 170 };
 const A = { x: 420, y: 300 }, B = { x: 860, y: 330 }; // pontas da mangueira
 
-function bg(S, color) {
-  return S.paintBg((g, rng) => {
-    backdrop(g, rng, '#8f6a55', '#a5806a', 1);
-    g.beginPath(); g.roundRect(60, 30, 1160, 600, 50); g.fillStyle = vgrad(g, 30, 630, color, 0.25, -0.35); g.fill(); ink(g, 3);
-    g.beginPath(); g.roundRect(130, 80, 1020, 500, 30); g.fillStyle = vgrad(g, 80, 580, '#3a2c26', 0.05, -0.45); g.fill(); ink(g, 3);
-    // radiador (colmeia) e motor
-    g.beginPath(); g.roundRect(RAD.x - 130, RAD.y - 190, 230, 380, 14); g.fillStyle = '#4a4f52'; g.fill(); ink(g, 3);
-    for (let y = RAD.y - 175; y < RAD.y + 180; y += 10) { g.fillStyle = 'rgba(20,20,20,.45)'; g.fillRect(RAD.x - 118, y, 206, 4); }
-    slab(g, rng, ENG.x - 140, ENG.y - 170, 280, 330, 34, '#7d8285');
-    // reservatório de expansão
-    g.beginPath(); g.roundRect(TANK.x - 70, TANK.y - 60, 140, 140, 18); g.fillStyle = 'rgba(240,235,220,.9)'; g.fill(); ink(g, 2.4);
-    for (const [t, y] of [['MÁX', TANK.y - 30], ['MÍN', TANK.y + 40]]) { g.strokeStyle = '#1d1410'; g.lineWidth = 2; g.beginPath(); g.moveTo(TANK.x + 40, y); g.lineTo(TANK.x + 66, y); g.stroke(); label(g, t, TANK.x + 100, y, { size: 13, color: '#f4efe6' }); }
-    grime(g, rng, 200, 100, 900, 460, 14, 0.3);
-    warmLight(g);
+// ---------- pixel art nativa (grade 320x180; 1 pixel = 4 pontos) ----------
+const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+const dither = (pal, t, x, y) => pal[Math.max(0, Math.min(pal.length - 1, Math.floor(t * (pal.length - 1) + BAYER[y & 3][x & 3] / 16)))];
+function bg(S, color) { // capô aberto: radiador (colmeia) à esquerda, motor à direita, reservatório de expansão com MAX/MIN
+  return S.pixBg((P) => {
+    for (let y = 0; y < 180; y++) for (let x = 0; x < 320; x++) P.set(x, y, dither(['#8f6a55', '#a5806a', '#b8937a'], 0.4 + y / 300, x, y));
+    P.poly([[25, 8], [295, 8], [306, 158], [14, 158]], (x) => (x < 25 ? shade(color, 0.1) : x > 295 ? shade(color, -0.2) : color));
+    P.rect(25, 4, 295, 10, shade(color, -0.45)); for (let x = 45; x < 285; x += 40) P.rect(x, 6, x + 24, 8, shade(color, -0.3)); P.line(282, 10, 270, 22, '#c9cfd1');
+    for (let y = 20; y < 145; y++) for (let x = 33; x < 288; x++) P.set(x, y, (x + y) % 4 ? '#2b211c' : '#33261f');
+    P.box(14, 158, 306, 172, '#2b2826'); for (let x = 22; x < 300; x += 6) P.rect(x, 161, x + 2, 169, '#1d1714');
+    P.box(42, 47, 100, 142, '#4a4f52', { dark: 3 }); for (let y = 51; y < 140; y += 3) P.rect(45, y, 96, y, '#2a2e30'); for (let x = 48; x < 98; x += 5) P.rect(x, 50, x, 139, '#3a3e40'); // radiador
+    P.box(210, 57, 280, 140, '#7d8285', { dark: 3 }); for (let y = 65; y < 138; y += 7) P.rect(214, y, 276, y, '#6a6f72');                // motor
+    P.box(142, 27, 177, 62, '#e8e0cf'); P.rect(143, 28, 176, 29, '#f8f4ea');                                                               // reservatório
+    for (const [t, y] of [['MAX', 35], ['MIN', 53]]) { P.rect(167, y, 176, y, '#1d1410'); text(P, t, 180, y - 2, '#f4efe6'); }
   });
 }
 const hosePts = () => [[A.x, A.y], [A.x + 140, A.y - 90], [B.x - 160, B.y + 80], [B.x, B.y]];
@@ -41,21 +42,26 @@ export default {
       g.fillStyle = temp > 0.5 ? '#e0554a' : '#8fd3c1'; g.font = '800 26px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(Math.round(40 + temp * 70) + '°C', 0, 2);
     } });
     const hot = S.add({ x: A.x + 230, y: A.y - 10, z: 4, hw: 160, hh: 60 });
-    const clamps = [A, B].map((p) => S.add({ x: p.x, y: p.y, z: 5, hr: 34, rot: 0, img: S.sprite(80, 80, (g) => {
-      g.beginPath(); g.ellipse(0, 0, 26, 30, 0, 0, TAU); g.strokeStyle = '#c9cfd1'; g.lineWidth = 8; g.stroke(); ink(g, 1.4);
-      g.beginPath(); g.roundRect(14, -10, 20, 20, 4); g.fillStyle = '#9aa1a3'; g.fill(); ink(g, 1.4);
-    }) }));
-    const fresh = S.add({ x: 1080, y: 640, z: 6, hw: 110, hh: 30, img: S.sprite(260, 80, (g) => { g.beginPath(); g.moveTo(-110, 10); g.bezierCurveTo(-40, -40, 40, 40, 110, -10); g.strokeStyle = '#3a3330'; g.lineWidth = 30; g.lineCap = 'round'; g.stroke(); }) });
-    const jug = S.add({ x: 200, y: 640, z: 6, hw: 50, hh: 60, img: S.sprite(130, 150, (g) => { g.beginPath(); g.roundRect(-45, -55, 90, 115, 14); g.fillStyle = '#5fd39a'; g.fill(); ink(g, 2); label(g, 'ADITIVO', 0, 6, { size: 13, color: '#1d1410', stroke: null }); }) });
+    const clamps = [A, B].map((p) => S.add({ x: p.x, y: p.y, z: 5, hr: 34, rot: 0, img: S.pixSprite(20, 20, (P) => { for (let y = 0; y < 20; y++) for (let x = 0; x < 20; x++) { const d = Math.hypot((x + 0.5 - 9) / 6.5, (y + 0.5 - 10) / 7.5); if (d > 0.72 && d < 1) P.set(x, y, x < 8 ? '#eef2f3' : '#c9cfd1'); } P.box(13, 7, 18, 12, '#9aa1a3');
+        }) }));
+    const fresh = S.add({ x: 1080, y: 640, z: 6, hw: 110, hh: 30, img: S.pixSprite(65, 20, (P) => { for (let t = 0; t <= 1; t += 0.01) { const x = 5 + t * 55, y = 10 + Math.sin(t * Math.PI * 2) * 4; P.ellipse(x, y, 4, 4, '#3a3330'); P.set(Math.round(x), Math.round(y - 3), '#55504c'); } }) });
+    const jug = S.add({ x: 200, y: 640, z: 6, hw: 50, hh: 60, img: S.pixSprite(33, 38, (P) => { P.box(2, 6, 30, 35, '#5fd39a', { dark: 3, bottom: 2 }); P.box(10, 1, 18, 6, '#2b8a5a'); P.rect(4, 6, 4, 35, '#8fe8b8'); P.rect(2, 16, 30, 24, '#f4efe6'); text(P, 'ADITIVO', 3, 18, '#1d1410'); }) });
 
     // 1. esfriar
-    S.step(0, 'O motor tá fervendo. E agora?');
-    const now = await S.choose('Motor a 110°C. Abre a tampa agora?', [{ id: 'abre', label: 'Abre logo, tô com pressa' }, { id: 'espera', label: 'Espera esfriar' }]);
-    if (now === 'abre') {
-      S.emit('smoke', TANK.x, TANK.y - 60, 14, { speed: 200, life: 1.6 }); S.boom('PSSSSHH!', TANK.x, TANK.y - 120, { size: 38, color: '#f4efe6' }); S.shake(0.4);
-      S.oops('Espirrou água fervendo! Radiador quente nunca se abre.', 0.2, 'Abriu o radiador quente');
-    }
-    await S.hold({ duration: 1.8, label: 'Segura pra esperar esfriar', onProgress: (f) => { temp = 1 - f * 0.8; } });
+    S.step(0, 'O motor tá fervendo (110°C)! Espera esfriar antes de mexer.');
+    // sem cartão: a tampinha do reservatório solta vapor; tocar nela quente = espirra água fervendo. O certo é segurar pra esperar esfriar.
+    const cap = S.add({ x: TANK.x, y: TANK.y - 70, z: 6, hr: 26, img: S.pixSprite(14, 9, (P) => { P.box(1, 2, 12, 8, '#2b2422'); P.rect(1, 2, 12, 3, '#c7453b'); P.rect(5, 0, 8, 2, '#2b2422'); }) });
+    const steam = S.tick(() => { if (temp > 0.5 && Math.random() < 0.15) S.emit('smoke', TANK.x + (Math.random() - 0.5) * 20, TANK.y - 80, 1, { speed: 50, life: 1.2, size: 8, angle: -Math.PI / 2, spread: 0.5 }); });
+    await S.task((done) => {
+      let t = 0, burned = false; const dur = 1.8;
+      S.showHold('Segura pra esperar esfriar');
+      const off = S.setInput({ down(pt) { if (S.hitObj(cap, pt) && temp > 0.5) {
+        S.emit('smoke', TANK.x, TANK.y - 60, 14, { speed: 200, life: 1.6 }); S.boom('PSSSSHH!', TANK.x, TANK.y - 120, { size: 38, color: '#f4efe6' }); S.shake(0.4);
+        S.oops(burned ? 'Ainda tá fervendo!' : 'Espirrou água fervendo! Radiador quente nunca se abre.', burned ? 0.05 : 0.2, 'Abriu o radiador quente', cap); burned = true; } } });
+      const offT = S.tick((dt) => { if (S.btnPressed) { t += dt; temp = 1 - Math.min(1, t / dur) * 0.8; S.holdProgress(Math.min(1, t / dur)); if (t >= dur) done(); } });
+      return () => { off(); offT(); S.hideHold(); };
+    });
+    steam();
     S.good('Esfriou. Agora dá pra mexer.');
     // 2. abraçadeiras
     S.step(1, 'Solta as duas abraçadeiras da mangueira.');
