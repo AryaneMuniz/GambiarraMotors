@@ -415,7 +415,7 @@ export function createUI(root, { game, bus }) {
       const close = () => { off(); moneyWatchers.delete(render); closeLayer(el); resolve(); };
       const el = layer('gm-shop', { role: 'dialog', 'aria-label': isParts ? 'Autopeças' : 'Melhorias' },
         h('div', { class: 'gm-shop-panel' + (isParts ? '' : ' up') },
-          h('div', { class: 'gm-shop-head' }, h('span', { text: isParts ? 'Autopeças do Bairro' : 'Reforma da Oficina' }), h('small', { text: isParts ? 'peça boa, preço de amigo' : 'capricha que o cliente volta' })),
+          h('div', { class: 'gm-shop-head' }, h('button', { class: 'gm-shop-x', 'aria-label': 'Fechar', title: 'Fechar (Esc)', onclick: close, text: '✕' }), h('span', { text: isParts ? 'Autopeças do Bairro' : 'Reforma da Oficina' }), h('small', { text: isParts ? 'peça boa, preço de amigo' : 'capricha que o cliente volta' })),
           tabsEl, sub, listEl, detail,
           h('div', { class: 'gm-shop-foot' }, h('button', { class: 'gm-btn cal', onclick: close }, h('span', { text: 'Voltar' })))));
       function buy(item) {

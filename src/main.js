@@ -154,6 +154,7 @@ async function playDay() {
   bus.emit('sfx', { name: 'porta' });
   let job;
   while ((job = game.nextJob())) await playJob(job);
+  garage.goTo('porta');
   const sum = game.endDay();
   await ui.showDaySummary(sum);
   game.save(); await ui.showSaving();
