@@ -460,6 +460,7 @@ export function createGame(saved, opts = {}) {
       if (!u) return { ok: false, reason: 'Essa melhoria não existe.' };
       if (has(upgradeId)) return { ok: false, reason: 'Você já tem isso!' };
       if (u.requires && !has(u.requires)) return { ok: false, reason: `Precisa de ${UPGRADE_BY_ID[u.requires].name} antes.` };
+      if (u.minDay && state.day < u.minDay) return { ok: false, reason: `Só a partir do dia ${u.minDay}. O grafiteiro tá com a agenda cheia!` };
       if (state.money < u.price) return { ok: false, reason: `Falta grana: custa ${money(u.price)}.` };
       state.money -= u.price;
       state.upgrades[upgradeId] = true;

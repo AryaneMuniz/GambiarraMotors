@@ -63,3 +63,9 @@ test('Neyrio: chega no dia 50 com a Vizinha; a camisa só vem se ele gostar', ()
     assert.notEqual(g.nextJob()?.special, 'neyrio'); // não volta
   }
 });
+
+test('grafite: só dá pra comprar a partir do dia 25', () => {
+  const g = createGame(null); g.state.money = 99999; g.state.upgrades.pintura = true;
+  g.state.day = 24; assert.equal(g.buyUpgrade('mural').ok, false);
+  g.state.day = 25; assert.equal(g.buyUpgrade('mural').ok, true);
+});

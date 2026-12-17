@@ -516,6 +516,7 @@ export function createUI(root, { game, bus }) {
           statBars(it.stats),
           !isParts && !isOwned ? h('p', { class: 'gm-shop-prev', text: '👀 Prévia: olha na oficina como fica. Só vale depois de comprar.' }) : null,
           reqMissing ? h('p', { class: 'gm-shop-req', text: 'Precisa antes: ' + nameOf(it.requires) }) : null,
+          !isParts && !isOwned && it.minDay && (game.state.day || 0) < it.minDay ? h('p', { class: 'gm-shop-req', text: `Libera no dia ${it.minDay} (hoje é dia ${game.state.day || 0})` }) : null,
           h('div', { class: 'gm-shop-buy' },
             h('span', { class: 'gm-tag' + (it.price > game.state.money && !isOwned ? ' poor' : ''), text: money(it.price) }),
             isOwned ? h('span', { class: 'gm-stamp inline ok', text: 'JÁ TEM' })
