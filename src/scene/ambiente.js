@@ -4,6 +4,7 @@
 import { makeRng } from '../core/rng.js';
 import { pixelSprite } from '../ui/pixel.js';
 import { carSprite, carShadow, engineBaySprite } from './carros-pixel.js';
+import { carSprite34, carShadow34, engineTop } from './carros34.js';
 import { drawOficinaPixel, lampSprite, glowSprite, GW, GH } from './oficina-pixel.js';
 
 const W = 1280, H = 720;
@@ -675,8 +676,8 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
     const k = carCv.getContext('2d'); k.clearRect(0, 0, carCv.width, carCv.height);
     const kind = c.kind || KIND_BY_MODEL[c.model] || 'sedan';
     if (pixelOn) { // carro em pixel art: sombra transparente + sprite, ampliados sem suavizar
-      k.imageSmoothingEnabled = false; k.globalAlpha = 0.45; k.drawImage(carShadow(kind), 0, 0, carCv.width, carCv.height); k.globalAlpha = 1;
-      k.drawImage(carSprite(c.color || '#5aa0c8', kind, c.plate), 0, 0, carCv.width, carCv.height); k.imageSmoothingEnabled = true; return;
+      k.imageSmoothingEnabled = false; k.globalAlpha = 0.45; k.drawImage(carShadow34(kind), 0, 0, carCv.width, carCv.height); k.globalAlpha = 1;
+      k.drawImage(carSprite34(c.color || '#5aa0c8', kind), 0, 0, carCv.width, carCv.height); k.imageSmoothingEnabled = true; return;
     }
     drawCarFront(k, makeRng(11), c.color || '#5aa0c8', kind, c.plate);
   }
@@ -754,7 +755,7 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
       const squash = car.state === 'in' && p > 0.9 ? 1 + Math.sin((p - 0.9) * 31) * 0.04 : 1;
       const dw = carCv.width * s, dh = carCv.height * s / squash;
       ctx.imageSmoothingEnabled = !pixelOn; ctx.drawImage(carCv, 640 - dw / 2, y - dh + bounce, dw, dh); ctx.imageSmoothingEnabled = true;
-      if (hood > 0.001) { ctx.save(); ctx.translate(640 - dw / 2, y - dh + bounce); ctx.scale(s, s / squash); if (pixelOn) { ctx.imageSmoothingEnabled = false; ctx.drawImage(engineBaySprite(car.color || '#5aa0c8', hood), 0, 0, carCv.width, carCv.height); ctx.imageSmoothingEnabled = true; } else drawEngineBay(ctx, car.color, hood); ctx.restore(); }
+      if (hood > 0.001) { ctx.save(); ctx.translate(640 - dw / 2, y - dh + bounce); ctx.scale(s, s / squash); if (!pixelOn) drawEngineBay(ctx, car.color, hood); ctx.restore(); }
       car.box = [640 - dw / 2, y - dh, 640 + dw / 2, y];
       if (car.smoke) smoke(640, y - dh * 0.5, s, car.smoke);
       if (p >= 1 && car.state !== 'parked') { const r = car.resolve; if (car.state === 'out') car = null; else car.state = 'parked'; r && r(); }
@@ -767,6 +768,8 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
     for (const m of motes) { const x = 500 + ((m.x * 600 + time * 6 * (0.3 + m.s)) % 600), y = 120 + ((m.y * 560 + Math.sin(time + m.s * 9) * 12) % 560); ctx.globalAlpha = 0.25 + 0.5 * Math.abs(Math.sin(time * 0.9 + m.s * 7)); ctx.fillRect(x, y, 2, 2); }
     ctx.restore();
     }
+    // capô aberto: corta pra vista de CIMA do motor, de perto (pedido da Ary)
+    if (pixelOn && car && hood > 0.001) { drawEngineTop(); return; }
     // cliente do lado do carro (sprite pixel art, sem suavizar), respirando 1 pixel
     if (customer?.cv) {
       const u = PXU, sw = customer.cv.width * u, shh = customer.cv.height * u;
@@ -813,6 +816,19 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
     }
     for (const m of motes) { const x = 500 + ((m.x * 600 + time * 6 * (0.3 + m.s)) % 600), y = 120 + ((m.y * 560 + Math.sin(time + m.s * 9) * 12) % 560); ctx.globalAlpha = Math.abs(Math.sin(time * 0.9 + m.s * 7)) > 0.6 ? 0.7 : 0.3; pr(x / 3, y / 3, '#ffecc8'); }
     ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = true;
+  }
+
+  function drawEngineTop() {
+    const cw = canvas.width, chh = canvas.height, px = cw / (canvas.clientWidth || cw);
+    const sa = safeFn ? safeFn() : null;
+    const sl = (sa?.left || 0) * px, sb = (sa?.bottom || 0) * px, st = (sa?.top || 0) * px;
+    const aw = Math.max(50, cw - sl), ah = Math.max(50, chh - sb - st);
+    const img = engineTop(car.color || '#5aa0c8');
+    const sc = Math.max(1, Math.floor(Math.min(aw / img.width, ah / img.height)));
+    const w = img.width * sc, h = img.height * sc, x = Math.round(sl + (aw - w) / 2), y = Math.round(st + (ah - h) / 2);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = Math.min(1, hood * 1.4); ctx.fillStyle = '#5a4234'; ctx.fillRect(0, 0, cw, chh);
+    ctx.imageSmoothingEnabled = false; ctx.drawImage(img, x, y, w, h); ctx.imageSmoothingEnabled = true; ctx.globalAlpha = 1;
   }
   const puffs = [];
   function smoke(x, y, s, kind) {
