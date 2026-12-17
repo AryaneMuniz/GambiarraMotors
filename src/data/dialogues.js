@@ -14,6 +14,21 @@ export const DIALOGUES = {
       'Bom dia! Vim de guincho de vizinho, mas vim!',
     ],
     complaint: {
+      fuse: [
+        'A buzina morreu. Agora eu tenho que gritar "SAI DA FRENTE" pela janela.',
+        'O rádio apagou do nada, e o vidro elétrico também. Será macumba?',
+        'Ela tá muda, {chefe}. Nem buzina, nem rádio, nem pisca.',
+      ],
+      shock: [
+        'Ela tá quicando que nem cama elástica de festa infantil.',
+        'Toda valeta é um pulo. Meu café vai parar no teto.',
+        'Parece que eu tô num barco, {chefe}. Balança, balança, balança.',
+      ],
+      alternator: [
+        'Troquei a bateria semana passada e ela já arriou de novo. Tô sendo roubado?',
+        'A luzinha da bateria fica acesa e o farol vai ficando fraquinho, fraquinho.',
+        'De noite o painel apaga devagarinho, que nem vela no fim.',
+      ],
       lamp: [
         'Um farol apagou. Ela tá andando de tapa-olho que nem pirata.',
         'O guarda já me parou duas vezes por causa do farol. Me salva, {chefe}!',
@@ -99,6 +114,9 @@ export const DIALOGUES = {
       'Fala, {filho}! Ô calor, hein? Parece a churrasqueira lá de casa.',
     ],
     complaint: {
+      fuse: ['A buzina não toca. Como é que eu vou cumprimentar os amigos na rua?', 'O rádio apagou no meio do jogo. Isso é crime, {chefe}.'],
+      shock: ['Ela pula mais que eu no baile da terceira idade.', 'Passo na lombada e a dentadura quase sai voando.'],
+      alternator: ['A bateria arria toda semana. Já tô ficando amigo do guincho.', 'O farol tá mais fraco que lanterna de chaveiro.'],
       lamp: ['Um farol queimou. Ela tá dando aquela piscadinha pro guarda que não é bem-vinda.', 'Só um olho acende, que nem eu depois do almoço de domingo.'],
       airfilter: ['Na subida da ladeira ela perde o gás que nem eu no churrasco às três da tarde.', 'Tá soltando uma fumacinha preta. Igual minha churrasqueira, mas sem a linguiça.'],
       brake: ['Quando eu freio sai um grito que parece minha sogra vendo a conta de luz.', 'O freio tá mole, mole. Pra parar eu rezo e jogo o pé com fé.'],
@@ -133,6 +151,9 @@ export const DIALOGUES = {
       'Licença! O GPS me trouxe aqui, então deve ser destino.',
     ],
     complaint: {
+      fuse: ['O carregador do celular parou. Sem celular eu não trabalho!', 'Vidro elétrico travado e o passageiro reclamando do calor.'],
+      shock: ['Passageiro vomitou na lombada. Uma estrela de novo.', 'Ela quica tanto que o GPS acha que eu tô voando.'],
+      alternator: ['A bateria morre no meio da corrida. Já perdi três clientes.', 'A luz da bateria acende e o ar-condicionado fica fraquinho.'],
       lamp: ['Passageiro reclamou que o farol tá apagado. Perdi uma estrela, chefe!', 'Rodo a noite toda com um farol só. Não dá, a avaliação despenca.'],
       airfilter: ['Tá gastando muito, o lucro da corrida tá indo tudo pro tanque.', 'Na subida pro aeroporto ela engasga e o passageiro olha feio pra mim.'],
       brake: ['Freio chiando alto. Passageiro achou que era o rádio e pediu pra mudar de estação.', 'O pedal afunda. Já quase beijei a traseira de um ônibus hoje.'],
@@ -167,6 +188,9 @@ export const DIALOGUES = {
       'Licença, {filho}… Aqui é a oficina ou a farmácia? A vista não ajuda.',
     ],
     complaint: {
+      fuse: ['A buzina parou, {filho}. Agora como é que eu chamo o meu neto?', 'O radinho apagou bem na hora da novela no rádio.'],
+      shock: ['Ela balança tanto que eu fico enjoada que nem no navio da excursão.', 'Cada buraco é um pulo. Meus ovos da feira quebraram tudo.'],
+      alternator: ['Já troquei a bateria duas vezes, {querido}. Ela não segura carga.', 'O farol vai apagando de noite, que nem eu depois das dez.'],
       lamp: ['Meu neto falou que o farol tá queimado. Eu nem dirijo de noite, mas vai que precisa.', 'Um farolzinho apagou. Ela tá parecendo meu gato caolho, o Bartolomeu.'],
       airfilter: ['Ela tá fraquinha na subida da igreja. Parece eu depois da procissão.', 'Tá saindo uma fumaça escura. Será que ela tá fumando escondido, {querido}?'],
       brake: ['Faz um barulho de unha no quadro quando eu freio. Me arrepia toda.', 'O freio tá esquisito, {filho}. Eu piso e ela demora pra obedecer, que nem meu neto.'],
@@ -201,6 +225,9 @@ export const DIALOGUES = {
       'Oiê! Vim aqui porque a concessionária demora um século.',
     ],
     complaint: {
+      fuse: ['O espelhinho iluminado parou de acender. Emergência total.', 'O vidro elétrico travou aberto e choveu no meu banco de couro.'],
+      shock: ['Ela pula tanto que borrou meu delineador.', 'Passei no quebra-molas e quase bati a cabeça no teto. Inaceitável.'],
+      alternator: ['Troquei a bateria e ela morreu DE NOVO. Que falta de compromisso.', 'A luz da bateria fica acesa. Não combina com o painel.'],
       lamp: ['Um farol apagou e ficou TOTALMENTE assimétrico. Isso não é estético.', 'Tá com um farol só, parece que piscou pra foto. Odeio.'],
       airfilter: ['Ela tá sem força na subida do shopping. Que vergonha na frente do valet.', 'Saiu uma fumacinha preta que estragou meu look branco.'],
       brake: ['O freio faz um barulho tipo unha na lousa, sabe? Insuportável.', 'Pisei no freio e ela demorou. Quase encostei no carro do ex. Imagina.'],
@@ -235,6 +262,9 @@ export const DIALOGUES = {
       'Salve, {chefe}! Uma vez eu vi um disco voador na estrada. Juro. Mas isso é outro causo.',
     ],
     complaint: {
+      fuse: ['Buzina muda. Taxista sem buzina é que nem samba sem pandeiro.', 'O taxímetro apagou do nada. Fusível, aposto.'],
+      shock: ['Amortecedor foi pro saco. Conheço esse balanço desde 1991.', 'Ela quica tanto que o passageiro perguntou se era brinquedo.'],
+      alternator: ['Bateria nova arriando? Isso é alternador, já vi esse filme.', 'Luz da bateria acesa no painel. No meu tempo era só bater no alternador.'],
       lamp: ['Farol queimado. Em 30 anos de praça nunca rodei caolho, não vai ser agora.', 'No meu primeiro táxi, farol durava dez anos. Esse aqui não aguenta um.'],
       airfilter: ['Ela tá fraca na subida e bebendo que nem eu no tempo do Carnaval de 88.', 'Na minha época era só soprar o filtro. Hoje acho que nem soprando.'],
       brake: ['Freio chiando. Já ouvi isso em 1994, foi pastilha. Aposto que é pastilha.', 'O pedal tá baixo. Passageiro segurou no puxador com força hoje.'],
@@ -269,6 +299,9 @@ export const DIALOGUES = {
       'Bom dia! Tem como fazer enquanto eu espero aqui do lado? Do lado mesmo.',
     ],
     complaint: {
+      fuse: ['A buzina parou e no trânsito eu fico invisível.', 'O pisca parou. Agora eu viro e ninguém sabe.'],
+      shock: ['Ela quica tanto que a pizza chega virada na caixa.', 'Toda lombada o milkshake do cliente sai voando.'],
+      alternator: ['A bateria morre no meio da entrega. Já empurrei ela três vezes hoje.', 'O farol tá fraquinho e eu entrego de noite. Socorro.'],
       lamp: ['Farol apagado e eu entrego de noite. Tô no escuro, literalmente.', 'O guarda me parou por causa do farol e o açaí derreteu.'],
       airfilter: ['Ela tá fraca na subida e eu tenho 12 entregas atrasadas.', 'Bebendo gasolina demais, o frete não tá pagando nem o combustível.'],
       brake: ['O freio tá gritando mais que cliente esperando pizza.', 'Pedal mole. Quase atropelei uma bicicleta de outro entregador. Foi mal, colega.'],
@@ -303,6 +336,9 @@ export const DIALOGUES = {
       'Ô de casa! Ô da oficina! Bom dia, sô.',
     ],
     complaint: {
+      fuse: ['A buzina parou, sô. Agora a boiada não sai da estrada.', 'O rádio apagou e eu fiquei sem a moda de viola.'],
+      shock: ['Na estrada de terra ela pula que nem cabrito.', 'Cada costela de vaca na estrada é um pulo, sô.'],
+      alternator: ['A bateria arria toda hora. Tô mais tempo empurrando que dirigindo.', 'Farol fraco igual lamparina de querosene.'],
       lamp: ['Um farol queimou. Na estrada de terra de noite fico mais perdido que boi na neblina.', 'Ela tá com um olho só, que nem a vaca Mimosa depois da briga com o touro.'],
       airfilter: ['Rodei muito na estrada de terra. O filtro deve tá parecendo cupinzeiro, sô.', 'Na subida da serra ela empaca que nem mula teimosa.'],
       brake: ['O freio chia que nem porteira velha, sô.', 'Pedal tá mole igual doce de leite no sol.'],
@@ -337,6 +373,9 @@ export const DIALOGUES = {
       'Oiê! Usa o meu cupom? Brincadeira. Mas posso te marcar?',
     ],
     complaint: {
+      fuse: ['O carregador parou e meu celular tá com 2%. É GRAVE.', 'O ring light do carro apagou. Sem conteúdo hoje.'],
+      shock: ['Ela quica tanto que dá pra fazer trend de dança sem mexer.', 'Gravei um vlog e parecia terremoto. Engajou, mas né.'],
+      alternator: ['A bateria morreu no meio da live. Perdi o recebido da marca.', 'A luzinha da bateria tá acesa. É notificação?'],
       lamp: ['Farol queimado! Isso estraga TODA a estética noturna dos meus reels.', 'Tô com um farol só. Meus seguidores acharam que era filtro novo.'],
       airfilter: ['Saiu uma fumaça preta no meio de uma live. Engajamento foi lá em cima, mas né.', 'Ela tá fraquinha na subida. Perdi o pôr do sol pro conteúdo.'],
       brake: ['O freio faz um barulho que estragou o áudio do meu vlog.', 'Pisei no freio e ela não respondeu, tipo meu ex no direct.'],
@@ -371,6 +410,9 @@ export const DIALOGUES = {
       'Paz, paz! Abençoado dia de trabalho pra você.',
     ],
     complaint: {
+      fuse: ['A buzina calou. Até ela fez voto de silêncio.', 'O rádio da rádio gospel apagou. Foi um sinal, mas acho que é fusível.'],
+      shock: ['Ela balança que nem a congregação no louvor animado.', 'Cada buraco é um salto de fé, irmão.'],
+      alternator: ['Troquei a bateria e ela morreu de novo. Já orei pela ressurreição.', 'O farol vai se apagando. A luz precisa voltar, irmão.'],
       lamp: ['Um farol apagou. Mas a luz que importa é a de dentro, não é, irmão? Mesmo assim, troca.', 'Tô andando com um farol só. Foi um teste de humildade.'],
       airfilter: ['Ela tá sem forças na subida, que nem a congregação depois da vigília.', 'Saiu uma fumaça preta. Repreendi, mas não adiantou.'],
       brake: ['O freio tá gemendo. Já orei, mas acho que precisa de pastilha.', 'O pedal afunda. Glória a Deus que eu sempre dirijo devagar.'],
@@ -405,6 +447,9 @@ export const DIALOGUES = {
       'Bom dia! Ela tá mais devagar que o lateral do meu time.',
     ],
     complaint: {
+      fuse: ['A buzina parou! Como é que eu vou comemorar gol na rua?', 'O rádio apagou bem na hora do pênalti. Sofrimento.'],
+      shock: ['Ela quica mais que a bola do meu time na trave.', 'Passa na lombada e pula que nem torcida na arquibancada.'],
+      alternator: ['A bateria arria toda hora, igual meu time no segundo tempo.', 'Farol fraquinho que nem o ataque do meu time.'],
       lamp: ['Um farol queimou. Ela tá jogando com um a menos, chefe!', 'Só um farol acende. Parece o goleiro do meu time: apagado.'],
       airfilter: ['Na subida ela perde o fôlego que nem meu time no segundo tempo.', 'Soltando fumaça preta igual sinalizador de torcida. Mas não tô comemorando.'],
       brake: ['O freio tá apitando mais que juiz ruim.', 'Pedal mole! Freio tá pior que a zaga do meu time.'],

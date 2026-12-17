@@ -15,7 +15,7 @@ export const SAVE_KEY = 'gambiarra-motors-v1';
 export const BALANCE = {
   startMoney: 150,
   startRep: 1,
-  startInventory: { oleo: 2, filtro: 1, vela: 4, remendo: 2, lampada: 2, filtro_ar: 1 },
+  startInventory: { oleo: 2, filtro: 1, vela: 4, remendo: 2, lampada: 2, filtro_ar: 1, fusivel: 3 },
   tiers: { barato: 0.8, justo: 1.0, caro: 1.35 },
   partMarkup: 1.2,              // peça é cobrada com 20% de margem
   diffStep: 0.3,                // cada nível de dificuldade acima de 1 = +30% na mão de obra
@@ -124,6 +124,9 @@ export function createGame(saved, opts = {}) {
     return {
       oil: 3, tire: 3, lamp: 2.4, spark: 2.4,
       airfilter: r >= 0.6 || d >= 2 ? 2 : 0,
+      fuse: r >= 0.8 || d >= 3 ? 1.8 : 0,
+      shock: r >= 2 || d >= 7 ? 1.4 : 0,
+      alternator: has('multimetro') && (r >= 2.4 || d >= 8) ? 1.2 : 0,
       brake: r >= 1.2 || d >= 4 ? 2 : 0,
       belt: r >= 1.4 || d >= 5 ? 1.8 : 0,
       radiator: r >= 1.8 || d >= 6 ? 1.6 : 0,

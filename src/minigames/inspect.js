@@ -6,12 +6,13 @@ import { createStage, Cancelled, W, H, clamp, lerp, eBack } from './paintkit.js'
 import { Px, sh, mix } from '../scene/oficina-pixel.js';
 
 const GW = 256, GH = 144, K = W / GW; // 1 pixel da grade = 5 px do palco
-export const IDS = ['oil', 'spark', 'battery', 'tire', 'belt', 'head', 'lamp', 'airfilter', 'brake', 'radiator'];
-const NAMES = { oil: 'óleo', spark: 'vela', battery: 'bateria', tire: 'pneu', belt: 'correia', head: 'junta do cabeçote', lamp: 'lâmpada do farol', airfilter: 'filtro de ar', brake: 'pastilha de freio', radiator: 'mangueira do radiador' };
+export const IDS = ['oil', 'spark', 'battery', 'tire', 'belt', 'head', 'lamp', 'airfilter', 'brake', 'radiator', 'fuse', 'shock', 'alternator'];
+const NAMES = { oil: 'óleo', spark: 'vela', battery: 'bateria', tire: 'pneu', belt: 'correia', head: 'junta do cabeçote', lamp: 'lâmpada do farol', airfilter: 'filtro de ar', brake: 'pastilha de freio', radiator: 'mangueira do radiador', fuse: 'fusível', shock: 'amortecedor', alternator: 'alternador' };
 // onde fica cada peça (na grade) — também é a área de clique
 const SPOT = {
   airfilter: [64, 22, 94, 50], battery: [162, 20, 192, 46], spark: [104, 44, 152, 60], head: [100, 60, 156, 70], oil: [138, 66, 160, 96],
-  belt: [62, 56, 94, 98], radiator: [160, 60, 192, 104], lamp: null, brake: null, tire: null,
+  belt: [62, 56, 86, 98], radiator: [160, 60, 192, 104], lamp: null, brake: null, tire: null, shock: null,
+  fuse: [112, 92, 134, 101], alternator: [86, 68, 97, 86],
 };
 
 function scene(color, faults, pick) {
@@ -87,6 +88,17 @@ function scene(color, faults, pick) {
     L.rect(167, 20, 171, 22, '#c7453b'); L.rect(182, 20, 186, 22, '#1b1411');
     if (has('battery')) { for (const [x, y] of [[166, 19], [170, 18], [172, 21], [168, 23], [165, 22], [173, 19]]) L.set(x, y, '#d6f0d0'); L.set(169, 17, '#9fd89a'); L.rect(163, 26, 163, 40, '#3d3a38'); L.rect(191, 26, 191, 40, '#3d3a38'); }
   });
+  // caixa de fusíveis
+  part((L) => { L.box(112, 93, 134, 101, '#2b2422', { dark: 1 }); const cols = ['#f1c43c', '#c7453b', '#4f8fc6', '#3f9b5a', '#f1c43c', '#e8e2d4'];
+    for (let i = 0; i < 6; i++) { const x = 114 + i * 3; L.rect(x, 95, x + 1, 99, cols[i]); if (has('fuse') && i === pick.fuse) { L.rect(x, 95, x + 1, 99, '#3a2e28'); L.set(x, 94, '#1d1410'); L.set(x + 1, 93, '#5a4a3a'); } } });
+  // alternador (ao lado da correia)
+  part((L) => { L.ellipse(91.5, 77, 5.5, 8, (x, y, dx, dy) => (dx * dx + dy * dy < 0.25 ? '#5a6266' : (x + y) % 3 ? '#9aa1a3' : '#7e8587'));
+    if (has('alternator')) { L.set(90, 72, '#1d1410'); L.set(93, 74, '#1d1410'); L.set(91, 70, '#5a4a3a'); L.set(95, 79, '#f1c43c'); L.set(96, 78, '#f1c43c'); } });
+  // topos dos amortecedores (nos para-lamas)
+  [[40, 18, 54, 32], [202, 18, 216, 32]].forEach(([x0, y0, x1, y1], i) => part((L) => {
+    L.ellipse((x0 + x1) / 2, (y0 + y1) / 2, 6, 6, (x, y, dx, dy) => (dx * dx + dy * dy < 0.2 ? '#c9cfd1' : '#5a6266'));
+    if (has('shock') && i === pick.shock) { for (const [dx, dy] of [[-6, 3], [-4, 6], [5, 5], [2, 8], [-1, 9]]) L.set((x0 + x1) / 2 + dx, (y0 + y1) / 2 + dy, '#1a0f08'); L.ellipse((x0 + x1) / 2, (y0 + y1) / 2 + 9, 4, 1.5, '#2a1a10'); }
+  }));
   return P;
 }
 
@@ -100,10 +112,10 @@ export async function runInspect(opts = {}) {
   const found = [], wrong = [], total = real.size;
   const upd = () => S.setStepText(`Achados ${found.length}/${total}`);
   upd();
-  const pick = { tire: Math.floor(Math.random() * 2), lamp: Math.floor(Math.random() * 2), brake: Math.floor(Math.random() * 2), spark: Math.floor(Math.random() * 4) };
+  const pick = { tire: Math.floor(Math.random() * 2), lamp: Math.floor(Math.random() * 2), brake: Math.floor(Math.random() * 2), spark: Math.floor(Math.random() * 4), fuse: Math.floor(Math.random() * 6), shock: Math.floor(Math.random() * 2) };
   const spots = { ...SPOT,
-    tire: pick.tire ? [222, 28, 252, 76] : [4, 28, 34, 76], lamp: pick.lamp ? [196, 116, 228, 130] : [28, 116, 60, 130], brake: pick.brake ? [212, 42, 224, 62] : [32, 42, 44, 62] };
-  const other = { tire: pick.tire ? [4, 28, 34, 76] : [222, 28, 252, 76], lamp: pick.lamp ? [28, 116, 60, 130] : [196, 116, 228, 130], brake: pick.brake ? [32, 42, 44, 62] : [212, 42, 224, 62] };
+    tire: pick.tire ? [222, 28, 252, 76] : [4, 28, 34, 76], lamp: pick.lamp ? [196, 116, 228, 130] : [28, 116, 60, 130], brake: pick.brake ? [212, 42, 224, 62] : [32, 42, 44, 62], shock: pick.shock ? [200, 16, 218, 38] : [38, 16, 56, 38] };
+  const other = { tire: pick.tire ? [4, 28, 34, 76] : [222, 28, 252, 76], lamp: pick.lamp ? [28, 116, 60, 130] : [196, 116, 228, 130], brake: pick.brake ? [32, 42, 44, 62] : [212, 42, 224, 62], shock: pick.shock ? [38, 16, 56, 38] : [200, 16, 218, 38] };
   // imagem acesa e imagem na penumbra (mesmo desenho, sem as pistas e escurecida)
   const lit = scene(color, real, pick).toCanvas();
   const darkP = scene(color, new Set(), pick); darkP.tint((x, y, r, g, b) => [r * 0.2, g * 0.19, b * 0.25]);

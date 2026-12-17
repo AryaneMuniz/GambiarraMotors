@@ -13,6 +13,9 @@ export const PARTS = [
   { id: 'pastilha', name: 'Jogo de pastilhas',     price: 48,  desc: 'Pastilha de freio dianteira. Freio não é lugar de economia.' },
   { id: 'mangueira', name: 'Mangueira do radiador', price: 22, desc: 'Mangueira de borracha reforçada, com abraçadeiras.' },
   { id: 'aditivo', name: 'Aditivo de radiador',    price: 14,  desc: 'Água com aditivo: não ferve, não congela, não enferruja.' },
+  { id: 'fusivel', name: 'Fusível (kit)',          price: 4,   desc: 'Cartela de fusíveis de lâmina. Sempre a mesma amperagem do queimado!' },
+  { id: 'amortecedor', name: 'Amortecedor dianteiro', price: 160, desc: 'Amortecedor a gás. Acaba com o carro quicando.' },
+  { id: 'alternador', name: 'Alternador recondicionado', price: 210, desc: 'Alternador revisado, com garantia de 3 meses.' },
 ];
 
 export const PART_BY_ID = Object.fromEntries(PARTS.map(p => [p.id, p]));

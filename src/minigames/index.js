@@ -14,6 +14,9 @@ const GAMES = {
   airfilter: () => import('./airfilter.js'),
   brake: () => import('./brake.js'),
   radiator: () => import('./radiator.js'),
+  fuse: () => import('./fuse.js'),
+  shock: () => import('./shock.js'),
+  alternator: () => import('./alternator.js'),
 };
 
 export async function runMinigame(faultId, opts = {}) {

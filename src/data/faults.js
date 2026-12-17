@@ -45,6 +45,18 @@ export const FAULTS = [
     part: 'mangueira', parts: ['mangueira', 'aditivo'], tool: 'chave de fenda e alicate', needs: null, minigame: 'radiator',
     basePrice: 45, carState: { smoke: 'white', shaking: false },
     hint: 'Tem uma poça esverdeada embaixo dela e o ponteiro da temperatura tá lá em cima.' },
+  { id: 'fuse', name: 'Fusível queimado', symptoms: 'buzina muda, vidro elétrico parado, rádio apagado',
+    part: 'fusivel', parts: ['fusivel'], tool: 'pinça de fusível', needs: null, minigame: 'fuse',
+    basePrice: 15, carState: { smoke: null, shaking: false },
+    hint: 'Apertei a buzina e nada. Silêncio total.' },
+  { id: 'shock', name: 'Amortecedor vazando', symptoms: 'carro quicando que nem cama elástica, batendo nas valetas',
+    part: 'amortecedor', parts: ['amortecedor'], tool: 'macaco e jogo de chaves', needs: null, minigame: 'shock',
+    basePrice: 80, carState: { smoke: null, shaking: true },
+    hint: 'Empurrei o para-lama e ela ficou quicando: boing, boing, boing.' },
+  { id: 'alternator', name: 'Alternador fraco', symptoms: 'luz da bateria acesa, farol fraquinho, bateria nova arriando',
+    part: 'alternador', parts: ['alternador'], tool: 'multímetro e jogo de chaves', needs: 'multimetro', minigame: 'alternator',
+    basePrice: 90, carState: { smoke: null, shaking: false },
+    hint: 'Com o motor ligado, a bateria só marca 12 V. Era pra ter uns 14.' },
 ];
 
 export const FAULT_BY_ID = Object.fromEntries(FAULTS.map(f => [f.id, f]));
