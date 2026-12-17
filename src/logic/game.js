@@ -40,13 +40,21 @@ const DEFAULT_STATS = { customers: 0, served: 0, refused: 0, wrongDiag: 0, repai
 export function defaultState() {
   return {
     version: 1, day: 0, money: BALANCE.startMoney, reputation: BALANCE.startRep,
-    player: { ...DEFAULT_PLAYER }, upgrades: {}, wardrobe: {}, decor: { cores: {} }, inventory: { ...BALANCE.startInventory },
+    player: { ...DEFAULT_PLAYER }, upgrades: {}, wardrobe: {}, trajes: [null, null, null], decor: { cores: {} }, inventory: { ...BALANCE.startInventory },
     specials: {}, jobsToday: 0, clientsToday: 0, dayIncome: 0, dayParts: 0,
     stats: { ...DEFAULT_STATS }, settings: { ...DEFAULT_SETTINGS },
   };
 }
 
 // Completa/conserta um save antigo ou incompleto.
+// Traje guardado no provador: só a roupa (corpo, pele e cabelo continuam os do personagem).
+export const TRAJE_KEYS = ['roupa', 'outfit', 'shirt', 'estampa', 'printColor', 'calca', 'pants', 'tenis', 'hat', 'hatColor', 'acess'];
+export function cleanTraje(t) {
+  if (!t || typeof t !== 'object') return null;
+  const o = {}; for (const k of TRAJE_KEYS) if (t[k] !== undefined) o[k] = k === 'acess' ? (Array.isArray(t[k]) ? t[k].filter((x) => typeof x === 'string') : []) : t[k];
+  return Object.keys(o).length ? o : null;
+}
+
 export function migrateState(saved) {
   const base = defaultState();
   if (!saved || typeof saved !== 'object') return base;
@@ -64,6 +72,7 @@ export function migrateState(saved) {
   s.wardrobe = {}; // roupas compradas no Brechó da Esquina
   for (const [k, v] of Object.entries(saved.wardrobe || {})) if (v && BRECHO_BY_KEY[k]) s.wardrobe[k] = true;
   for (const k of brechoWorn(s.player)) s.wardrobe[k] = true; // o que já veste continua seu
+  s.trajes = [0, 1, 2].map((i) => cleanTraje(saved.trajes?.[i])); // 3 trajes guardados no provador
   s.specials = { ...(saved.specials || {}) }; // clientes especiais que já vieram
   s.decor = {}; // onde o jogador pôs cada peça de decoração
   if (saved.decor?.filtro_barro && !saved.decor.filtro) saved.decor.filtro = saved.decor.filtro_barro; // peça renomeada
@@ -498,6 +507,14 @@ export function createGame(saved, opts = {}) {
       if (state.money < c.price) return { ok: false, reason: `Falta grana: custa ${money(c.price)}.` };
       state.money -= c.price;
       state.wardrobe[brechoKey(key, id)] = true;
+      changed();
+      return { ok: true };
+    },
+
+    saveTraje(i, look) {
+      if (!(i >= 0 && i < 3)) return { ok: false };
+      state.trajes = state.trajes || [null, null, null];
+      state.trajes[i] = cleanTraje(look);
       changed();
       return { ok: true };
     },

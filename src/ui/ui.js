@@ -371,6 +371,25 @@ export function createUI(root, { game, bus }) {
           onclick: () => { if (lk) return tryBuy('acess', id, names[id], () => { cur.acess = [...cur.acess, id]; }); say(); cur.acess = on ? cur.acess.filter((a) => a !== id) : [...cur.acess, id]; drawAll(); },
         }, renderPortrait({ ...cur, acess: [id] }, { size: 64, mood: 'neutro', crop: crop(id) }), h('span', { text: names[id] }), lk ? h('i', { class: 'gm-cr2-lock', text: money(c.price) }) : null); }));
       }
+      // 3 trajes guardados: cabides com nome no topo da arara (só com a oficina aberta)
+      const TK = ['roupa', 'outfit', 'shirt', 'estampa', 'printColor', 'calca', 'pants', 'tenis', 'hat', 'hatColor', 'acess'];
+      const snap = () => Object.fromEntries(TK.map((k) => [k, k === 'acess' ? [...(cur.acess || [])] : cur[k]]));
+      function trajes() {
+        if (!shopOn || typeof game.saveTraje !== 'function') return null;
+        const list = game.state.trajes || [null, null, null];
+        const guardar = (i) => { game.saveTraje(i, snap()); try { game.save?.(); } catch {} say(h('span', { text: `Guardado no Traje ${i + 1}!` })); drawAll(false); };
+        return section('Meus trajes', h('div', { class: 'gm-prov-trajes' }, list.map((t, i) => h('div', { class: 'gm-prov-slot' + (t ? '' : ' vazio') },
+          t ? renderPortrait({ ...cur, ...t }, { size: 60, mood: 'neutro', crop: 'tronco' }) : h('b', { class: 'gm-prov-slot-plus', text: '+' }),
+          h('span', { text: 'Traje ' + (i + 1) }),
+          h('div', { class: 'gm-prov-slot-btns' },
+            t ? h('button', { class: 'gm-btn verde mini', onclick: () => { Object.assign(cur, t, { acess: [...(t.acess || [])] }); sanitize(); say(h('span', { text: `Vestiu o Traje ${i + 1}.` })); drawAll(); } }, h('span', { text: 'Vestir' })) : null,
+            h('button', { class: 'gm-btn mini', onclick: () => {
+              if (!t) return guardar(i);
+              say(h('span', { text: `Guardar o visual de agora no Traje ${i + 1}? O que tá lá sai.` }),
+                h('button', { class: 'gm-btn verde', onclick: () => guardar(i) }, h('span', { text: 'Guardar' })),
+                h('button', { class: 'gm-btn', onclick: () => say() }, h('span', { text: 'Agora não' })));
+            } }, h('span', { text: 'Guardar' })))))));
+      }
       const CATS = [['corpo', 'Corpo'], ['cabelo', 'Cabelo'], ['rosto', 'Rosto'], ['cima', 'Blusa'], ['baixo', 'Calça'], ['pes', 'Pés'], ['cabeca', 'Cabeça'], ['acess', 'Acessórios']];
       if (!CATS.some(([id]) => id === tab)) tab = 'corpo';
       function drawAll(pose = true) {
@@ -403,7 +422,7 @@ export function createUI(root, { game, bus }) {
           cabeca: () => [section('Na cabeça', thumbs(HATS, 'hat', HAT_NAMES, (id) => ({ ...cur, hat: id }))), cur.hat ? section('Cor do chapéu', swatches(HAT_COLORS, 'hatColor', 'Cor do chapéu')) : null],
           acess: () => [section('Acessórios (pode marcar vários)', toggles(ACESSORIOS, ACESSORIO_NAMES, (id) => (['corrente', 'pano', 'tatuagem', 'relogio'].includes(id) ? 'tronco' : 'rosto')))],
         };
-        opts.replaceChildren(...pages[tab]().filter(Boolean));
+        opts.replaceChildren(...[trajes(), ...pages[tab]()].filter(Boolean));
         opts.scrollTop = scroll;
       }
       function finish() {

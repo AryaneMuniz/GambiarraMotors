@@ -74,14 +74,14 @@ function hairFront(G, look, hc, skin) {
       for (let y = 11; y <= 44; y++) { const w = y % 3 === 0 ? d : hc; set(14, y, w); set(15, y, y % 3 === 1 ? d : hc); set(mir(14), y, w); set(mir(15), y, y % 3 === 1 ? d : hc); }
       set(14, 45, '#c7453b'); set(15, 45, '#c7453b'); set(mir(14), 45, '#c7453b'); set(mir(15), 45, '#c7453b'); break;
     case 'coque': cap(6, 10); set(15, 11, hc); set(28, 11, d); break;
-    case 'franja': cap(6, 10); for (let x = 16; x <= 27; x++) { set(x, 11, x > 25 ? d : hc); set(x, 12, x > 25 ? d : hc); if (x % 2 === 0) set(x, 13, d); }
+    case 'franja': cap(6, 10); for (let x = 16; x <= 27; x++) { set(x, 11, x > 25 ? d : hc); if (x % 2 === 0) set(x, 12, d); }
       for (let y = 11; y <= 24; y++) { set(15, y, hc); set(16, y, y < 14 ? hc : d); set(28, y, d); set(27, y, y < 14 ? d : null); } break;
     case 'ondulado': cap(6, 10); set(20, 8, d); set(21, 9, d); for (let y = 10; y <= 27; y++) { const o = Math.round(Math.sin(y / 2.6)); set(15 + o, y, hc); set(16 + o, y, y < 14 ? hc : d); set(28 + o, y, d); if (y < 14) set(27 + o, y, d); } break;
     case 'cacheado_longo': for (let x = 16; x <= 27; x++) { set(x, 9, hc); set(x, 10, (x % 3) ? hc : d); if (x % 2) set(x, 11, d); } cap(6, 9);
       for (let y = 10; y <= 30; y++) { set(14, y, (y % 3) ? hc : d); set(15, y, hc); set(16, y, y % 4 === 0 ? d : y < 16 ? hc : null); set(27, y, y % 4 === 0 ? d : y < 16 ? d : null); set(28, y, d); set(29, y, (y % 3) ? d : hc); } break;
     case 'maria_chiquinha': cap(6, 10); for (let y = 6; y <= 9; y++) set(21, y, d); set(15, 11, hc); set(28, 11, d);
       for (const x of [14, 15, 28, 29]) { set(x, 10, '#c7453b'); set(x, 11, '#a83a31'); } break;
-    case 'pixie': cap(6, 10); for (let i = 0; i <= 7; i++) { set(16 + i, 11, i > 5 ? d : hc); if (i < 5) set(16 + i, 12, hc); if (i < 2) set(16 + i, 13, d); } rect(15, 11, 16, 15, hc); rect(27, 11, 28, 14, d); break;
+    case 'pixie': cap(6, 10); for (let i = 0; i <= 7; i++) { set(16 + i, 11, i > 5 ? d : hc); if (i < 3) set(16 + i, 12, d); } rect(15, 11, 16, 15, hc); rect(27, 11, 28, 14, d); break;
     default: cap(6, 10); break;
   }
 }
@@ -483,7 +483,7 @@ function acessorios(G, look, info, skin) {
   if (acc.includes('tatuagem') && info.sleeveEnd < 48 && (info.pose || 'idle') === 'idle') { const ink = '#2d4a63', x0 = mir(info.ax + info.aw - 1); for (const [dx, y] of [[0, 50], [1, 51], [0, 52], [1, 53], [0, 54]]) set(x0 + Math.min(dx, info.aw - 1), y, ink); }
   if (acc.includes('pano')) { const x0 = mir(info.teeL(31)) - 3; for (let y = 28; y <= 38; y++) for (let x = x0; x <= x0 + 4; x++) if (y < 31 || x > x0 + 1 + (y > 34 ? 1 : 0)) set(x, y, (x + y) % 2 ? '#c7453b' : '#a83a31'); }
   if (acc.includes('curativo')) { set(24, 20, '#e9c9a0'); set(25, 20, '#e9c9a0'); set(26, 20, '#d9b588'); set(25, 19, '#d9b588'); }
-  if (acc.includes('brinco')) { set(15 - f, 21, gold); set(28 + f, 21, goldD); }
+  if (acc.includes('brinco')) { set(14 - f, 21, gold); set(29 + f, 21, goldD); }
 }
 function acessoriosFrente(G, look) {
   const { set, mir } = G, acc = look.acess || [];
@@ -499,17 +499,17 @@ function acessoriosFrente(G, look) {
 function head(G, skin, fat, mina) {
   const { set, rect } = G;
   const s1 = sh(skin, -0.14), s2 = sh(skin, -0.26), f = fat ? 1 : 0;
-  const TOP = { 8: 3, 9: 2, 10: 1, 11: 1 }, JAW = mina ? { 21: 1, 22: 1, 23: 2, 24: 2, 25: 3 } : { 22: 1, 23: 1, 24: 2, 25: 3 };
-  for (let y = 8; y <= 25; y++) {
+  const TOP = { 10: 2, 11: 1 }, JAW = mina ? { 21: 1, 22: 1, 23: 2, 24: 2, 25: 3 } : { 22: 1, 23: 1, 24: 2, 25: 3 };
+  for (let y = 10; y <= 25; y++) {
     const inset = TOP[y] ?? Math.max(0, (JAW[y] || 0) - f);
-    const w = y >= 17 ? f : 0, x0 = 16 + inset - w, x1 = 27 - inset + w;
+    const w = y >= 17 ? f : 0, x0 = 15 + inset - w, x1 = 28 - inset + w;
     for (let x = x0; x <= x1; x++) set(x, y, x >= x1 - (y > 20 ? 0 : 1) ? s1 : x === x0 && y > 10 && y < 22 ? sh(skin, 0.06) : skin);
   }
-  { const i25 = Math.max(0, (JAW[25] || 0) - f); for (let x = 16 + i25; x <= 27 - i25; x++) set(x, 25, x > 23 ? s2 : s1); }
+  { const i25 = Math.max(0, (JAW[25] || 0) - f); for (let x = 15 + i25; x <= 28 - i25; x++) set(x, 25, x > 23 ? s2 : s1); }
   set(17 - f, 22 + (mina ? 0 : 1), sh(skin, -0.08)); // bochecha virando pro queixo
   if (fat) for (let x = 18; x <= 25; x++) set(x, 26, x > 23 ? s2 : s1); // papada
-  rect(15 - f, 15, 15 - f, 20, skin); set(15 - f, 17, s1); rect(28 + f, 15, 28 + f, 20, s1); set(28 + f, 17, s2);
-  for (let x = 17; x <= 26; x++) set(x, 11, sh(skin, -0.08));
+  rect(14 - f, 16, 14 - f, 20, skin); set(14 - f, 18, s1); rect(29 + f, 16, 29 + f, 20, s1); set(29 + f, 18, s2);
+  for (let x = 16; x <= 27; x++) set(x, 13, sh(skin, -0.08)); // sombra da linha do cabelo
 }
 
 /** Contorno: célula vazia encostada no boneco vira a cor do vizinho bem escura. */
@@ -535,15 +535,16 @@ export function pixelSprite(look, { mood = 'neutro', civil = false, blink = fals
   const skin = typeof look.skin === 'number' ? SKINS[look.skin % SKINS.length] : (look.skin || SKINS[2]);
   const hc = look.hairColor || '#2a1810';
   const G = grid();
-  hairBack(G, look, hc);
+  const G2 = { ...G, set: (x, y, c) => G.set(x, y + 2, c), get: (x, y) => G.get(x, y + 2), rect: (x0, y0, x1, y1, c) => G.rect(x0, y0 + 2, x1, y1 + 2, c) }; // cabelo/chapéu acompanham o topo da cabeça
+  hairBack(G2, look, hc);
   const info = body(G, look, skin, civil);
   head(G, skin, info.fat, look.body === 'mina');
   face(G, look, mood, skin, hc, blink);
   barba(G, look, hc);
   acessorios(G, look, info, skin);
-  hairFront(G, look, hc, skin);
+  hairFront(G2, look, hc, skin);
   acessoriosFrente(G, look);
-  if (look.hat) hat(G, look.hat, look.hatColor || '#ffdf00');
+  if (look.hat) hat(G2, look.hat, look.hatColor || '#ffdf00');
   outline(G);
   const cv = document.createElement('canvas'); cv.width = PW; cv.height = PH;
   const ctx = cv.getContext('2d'); const img = ctx.createImageData(PW, PH);

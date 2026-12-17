@@ -28,3 +28,15 @@ test('brechó: save antigo não perde a roupa que já veste', () => {
   assert.equal(s.wardrobe['acess:oculos'], true);
   assert.equal(s.wardrobe['acess:relogio'], undefined);
 });
+
+test('trajes: guarda só a roupa, 3 lugares, e sobrevive ao save', () => {
+  const g = createGame({ ...defaultState(), day: 1 });
+  assert.deepEqual(g.state.trajes, [null, null, null]);
+  g.saveTraje(1, { name: 'Ary', body: 'mina', hair: 'longo', roupa: 'regata', shirt: '#c7453b', calca: 'saia', tenis: 'chinelo', acess: ['brinco'] });
+  assert.equal(g.state.trajes[1].roupa, 'regata');
+  assert.equal(g.state.trajes[1].hair, undefined);
+  assert.equal(g.saveTraje(5, {}).ok, false);
+  const s = migrateState(JSON.parse(JSON.stringify(g.state)));
+  assert.deepEqual(s.trajes[1].acess, ['brinco']);
+  assert.equal(migrateState({ ...defaultState(), trajes: 'lixo' }).trajes.length, 3);
+});
