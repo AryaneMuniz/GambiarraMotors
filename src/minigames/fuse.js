@@ -1,32 +1,35 @@
 // Fusível queimado (2D): abrir a caixa, achar o queimado no meio dos bons, puxar com a pinça,
 // escolher um novo da MESMA amperagem (mais forte queima a fiação!), encaixar e testar a buzina.
+import { text } from '../scene/oficina-pixel.js';
+import { shade } from './paintkit.js';
 import { W, H, TAU, hgrad, vgrad, ink, slab, backdrop, grime, warmLight, hose, label, eIn, eOut } from './paintkit.js';
 
 const AMPS = [[10, '#c7453b'], [15, '#4f8fc6'], [20, '#f1c43c'], [25, '#e8e2d4'], [30, '#3f9b5a']];
 const BOX = { x: 600, y: 380 };
 
-function bg(S, color) {
-  return S.paintBg((g, rng) => {
-    backdrop(g, rng, '#8f6a55', '#a5806a', 1);
-    g.beginPath(); g.roundRect(80, 30, 1120, 600, 50); g.fillStyle = vgrad(g, 30, 630, color, 0.25, -0.35); g.fill(); ink(g, 3);
-    g.beginPath(); g.roundRect(150, 80, 980, 500, 30); g.fillStyle = vgrad(g, 80, 580, '#3a2c26', 0.05, -0.45); g.fill(); ink(g, 3);
-    slab(g, rng, 900, 140, 220, 300, 30, '#7d8285');
-    hose(g, [[300, 560], [340, 460], [390, 430]], 22, '#1d1410'); hose(g, [[860, 560], [830, 470], [800, 440]], 18, '#1d1410');
-    g.beginPath(); g.roundRect(BOX.x - 260, BOX.y - 170, 520, 340, 20); g.fillStyle = '#2b2422'; g.fill(); ink(g, 3);
-    grime(g, rng, 200, 120, 880, 420, 10, 0.3);
-    warmLight(g);
+// ---------- pixel art nativa (grade 320x180; 1 pixel = 4 pontos) ----------
+const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+const dither = (pal, t, x, y) => pal[Math.max(0, Math.min(pal.length - 1, Math.floor(t * (pal.length - 1) + BAYER[y & 3][x & 3] / 16)))];
+function bg(S, color) { // capô aberto: carroceria, grade, motor à direita, fios, base da caixa de fusíveis
+  return S.pixBg((P) => {
+    for (let y = 0; y < 180; y++) for (let x = 0; x < 320; x++) P.set(x, y, dither(['#8f6a55', '#a5806a', '#b8937a'], 0.4 + y / 300, x, y));
+    P.poly([[30, 8], [290, 8], [302, 158], [18, 158]], (x) => (x < 30 ? shade(color, 0.1) : x > 290 ? shade(color, -0.2) : color));
+    P.rect(30, 4, 290, 10, shade(color, -0.45)); for (let x = 50; x < 280; x += 40) P.rect(x, 6, x + 24, 8, shade(color, -0.3)); P.line(278, 10, 266, 22, '#c9cfd1');
+    for (let y = 20; y < 145; y++) for (let x = 38; x < 283; x++) P.set(x, y, (x + y) % 4 ? '#2b211c' : '#33261f');
+    P.box(18, 158, 302, 172, '#2b2826'); for (let x = 26; x < 296; x += 6) P.rect(x, 161, x + 2, 169, '#1d1714');
+    P.box(225, 35, 280, 110, '#7d8285', { dark: 3 }); for (let y = 43; y < 108; y += 7) P.rect(229, y, 276, y, '#6a6f72');
+    P.line(75, 140, 85, 115, '#1d1410', 5); P.line(85, 115, 97, 107, '#1d1410', 5); P.line(215, 140, 207, 117, '#1d1410', 4); P.line(207, 117, 200, 110, '#1d1410', 4); // chicotes
+    P.box(85, 52, 215, 137, '#2b2422', { dark: 3 }); P.rect(86, 53, 214, 54, '#3d3533');                       // base da caixa de fusíveis
   });
 }
-function fuseSprite(S, col, amp, burnt) {
-  return S.sprite(70, 110, (g) => {
-    g.beginPath(); g.roundRect(-24, -46, 48, 62, 8); g.fillStyle = hgrad(g, -24, 24, col, -0.3, 0.3); g.fill(); ink(g, 2);
-    g.globalAlpha = 0.6; g.fillStyle = '#fff'; g.fillRect(-14, -36, 28, 30); g.globalAlpha = 1;
-    g.strokeStyle = burnt ? '#2b1f1a' : '#c9cfd1'; g.lineWidth = 3; g.beginPath();
-    if (burnt) { g.moveTo(-8, -20); g.lineTo(-2, -26); g.moveTo(3, -16); g.lineTo(8, -22); } else { g.moveTo(-8, -18); g.lineTo(-2, -26); g.lineTo(2, -14); g.lineTo(8, -22); }
-    g.stroke();
-    if (burnt) { g.fillStyle = 'rgba(30,20,10,.55)'; g.beginPath(); g.ellipse(0, -22, 14, 10, 0, 0, TAU); g.fill(); }
-    g.fillStyle = '#c9cfd1'; g.fillRect(-16, 16, 10, 26); g.fillRect(6, 16, 10, 26);
-    label(g, String(amp), 0, 2, { size: 16, color: '#1d1410', stroke: null });
+function fuseSprite(S, col, amp, burnt) { // fusível em pixel: corpo colorido com janelinha, fiozinho (partido se queimado), pernas de metal, número
+  return S.pixSprite(18, 28, (P) => {
+    P.box(3, 2, 14, 17, col); P.rect(3, 2, 3, 17, shade(col, 0.3));
+    P.rect(5, 4, 12, 10, burnt ? '#5a4a3a' : '#f4f0e8');
+    if (burnt) { P.line(6, 8, 7, 6, '#2b1f1a'); P.line(10, 9, 11, 7, '#2b1f1a'); P.rect(7, 5, 10, 9, '#3a2a1e'); }
+    else { P.line(6, 8, 7, 5, '#a9b0b2'); P.line(7, 5, 9, 9, '#a9b0b2'); P.line(9, 9, 11, 6, '#a9b0b2'); }
+    P.rect(4, 18, 6, 26, '#c9cfd1'); P.rect(11, 18, 13, 26, '#c9cfd1');
+    const t = String(amp); text(P, t, 9 - Math.floor((t.length * 4 - 1) / 2), 11, col === '#e8e2d4' || col === '#f1c43c' ? '#1d1410' : '#f4efe6');
   });
 }
 
@@ -43,10 +46,10 @@ export default {
       const x = BOX.x - 200 + (i % 5) * 100, y = BOX.y - 70 + Math.floor(i / 5) * 140;
       fuses.push(S.add({ x, y, z: 3, hw: 28, hh: 50, amp, col, img: fuseSprite(S, col, amp, i === bad) }));
     }
-    const lid = S.add({ x: BOX.x, y: BOX.y, z: 5, hw: 260, hh: 170, img: S.sprite(540, 360, (g) => {
-      g.beginPath(); g.roundRect(-260, -170, 520, 340, 20); g.fillStyle = hgrad(g, -260, 260, '#3a3533', -0.2, 0.3); g.fill(); ink(g, 3);
-      label(g, 'FUSÍVEIS', 0, -10, { size: 34, color: '#f4efe6' }); label(g, '⚡ abre aqui', 0, 40, { size: 16, color: '#f1c43c', stroke: null });
-    }) });
+    const lid = S.add({ x: BOX.x, y: BOX.y, z: 5, hw: 260, hh: 170, img: S.pixSprite(135, 90, (P) => { // tampa da caixa de fusíveis
+      P.box(3, 3, 131, 86, '#3a3533', { dark: 3, bottom: 2 }); P.rect(4, 4, 130, 5, '#55504e');
+      text(P, 'FUSIVEIS', 67 - 15, 36, '#f4efe6'); text(P, 'ABRE AQUI', 67 - 17, 50, '#f1c43c');
+        }) });
     // 1
     S.step(0, 'Abre a tampa da caixa de fusíveis.');
     await S.pick([lid], { hintAfter: 2 });
@@ -64,15 +67,20 @@ export default {
     await S.hold({ duration: 0.9, label: 'Segura pra puxar', onProgress: (f) => { b.y = BOX.y - 70 + Math.floor(bad / 5) * 140 - f * 50; } });
     await S.tween(b, { x: 1450, y: 120, rot: 1 }, 400, eIn); b.visible = false;
     // 4
-    S.step(3, 'Pega um novo na cartela.');
-    const ai = AMPS.findIndex((a) => a[0] === b.amp), opts = [AMPS[ai - 1], AMPS[ai], AMPS[ai + 1]].filter(Boolean).map((a) => a[0]);
-    const ch = await S.choose(`O queimado era de ${b.amp}A. Qual você põe?`, opts.map((a) => ({ id: a, label: `${a}A${a > b.amp ? ' (mais forte)' : a < b.amp ? ' (mais fraco)' : ''}` })));
-    if (ch > b.amp) S.oops('Mais forte não protege nada: a fiação que queima! Tem que ser igual.', 0.2, 'Fusível com amperagem maior');
-    else if (ch < b.amp) S.oops('Mais fraco vai queimar de novo rapidinho. Tem que ser igual.', 0.1, 'Fusível com amperagem menor');
-    else S.good('Isso, mesma amperagem!');
-    const col = (AMPS.find((a) => a[0] === b.amp) || AMPS[1])[1];
-    const neu = S.add({ x: 1100, y: 620, z: 6, hw: 30, hh: 50, img: fuseSprite(S, col, b.amp, false) });
-    await S.pick([neu], { hintAfter: 2 });
+    S.step(3, `Pega um novo na cartela: o queimado era de ${b.amp}A.`);
+    // sem cartão: cartela com 3 fusíveis novos (mais fraco, igual e mais forte, embaralhados); pega o da MESMA amperagem
+    const ai = AMPS.findIndex((a) => a[0] === b.amp), opts = [AMPS[ai - 1], AMPS[ai], AMPS[ai + 1]].filter(Boolean).sort(() => Math.random() - 0.5);
+    const card = S.add({ x: 1110, y: 615, z: 5, img: S.pixSprite(70, 34, (P) => { P.box(2, 2, 67, 31, '#f4efe6', { dark: 2, bottom: 2 }); text(P, 'CARTELA', 21, 27, '#8a8070'); }) });
+    const spares = opts.map(([amp, col], k) => S.add({ x: 1030 + k * 80, y: 600, z: 6, hw: 30, hh: 50, amp, img: fuseSprite(S, col, amp, false) }));
+    let neu, wrongs = 0;
+    for (;;) {
+      const f = await S.pick(spares, { hint: false });
+      if (f.amp === b.amp) { neu = f; S.good('Isso, mesma amperagem!'); break; }
+      if (f.amp > b.amp) S.oops('Mais forte não protege nada: a fiação que queima! Tem que ser igual.', wrongs ? 0.05 : 0.2, 'Fusível com amperagem maior', f);
+      else S.oops('Mais fraco vai queimar de novo rapidinho. Tem que ser igual.', wrongs ? 0.05 : 0.1, 'Fusível com amperagem menor', f);
+      wrongs++;
+    }
+    for (const f of spares) if (f !== neu) f.visible = false; card.visible = false;
     await S.tween(neu, { x: BOX.x - 200 + (bad % 5) * 100, y: BOX.y - 70 + Math.floor(bad / 5) * 140 }, 500, eOut);
     S.sfx('clique'); S.squash(neu);
     // 5
