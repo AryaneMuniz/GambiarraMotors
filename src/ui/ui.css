@@ -803,3 +803,12 @@ body.gm-bigtext .gm-toast, body.gm-bigtext .cz-hint, body.gm-bigtext .gm-shop-de
 @media (max-height: 640px) { .gm-root .gm-prov .gm-cr-portrait.gm-cr-full { height: min(30dvh, 230px) !important; } }
 @media (max-width: 820px) { .gm-root .gm-prov .gm-cr-portrait.gm-cr-full { height: min(26dvh, 210px) !important; } }
 .gm-prov-room { gap: 4px; }
+/* fechamento do caixa: cada linha ocupa uma pauta do caderno (30px) e o texto senta em cima do risco */
+.gm-root .gm-receipt { padding-top: 29px; }
+.gm-root .gm-receipt-head { height: 30px; margin: 0; align-items: flex-end; padding-bottom: 3px; line-height: 1; }
+.gm-root .gm-receipt-tab { border-spacing: 0; }
+.gm-root .gm-receipt-tab td { height: 30px; padding: 0 0 4px; line-height: 1; vertical-align: bottom; }
+.gm-root .gm-receipt-net { height: 60px; margin: 0; padding: 0 0 4px; align-items: flex-end; line-height: 1; }
+.gm-root .gm-receipt-row { height: 30px; padding-bottom: 4px; align-items: flex-end; line-height: 1; }
+.gm-root .gm-receipt-row .gm-stars, .gm-root .gm-receipt-row > :last-child { line-height: 1; }
+.gm-root .gm-receipt .gm-stamp.big { margin: 14px auto 16px; }

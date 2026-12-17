@@ -88,7 +88,7 @@ export default {
     if (!lift) {
       S.step(si++, 'Bombeia o macaco pra levantar o carro.');
       let last = 0;
-      await S.hold({ duration: 1.8, label: 'Segura pra bombear', sfx: 'clique', onProgress: (f) => { st.L = f; jack.pump = 1; if (f - last > 0.3) { last = f; S.boom('TEC TEC', 1080, 430, { size: 18, life: 0.6 }); } } });
+      await S.hold({ at: jack, duration: 1.8, label: 'Segura pra bombear', sfx: 'clique', onProgress: (f) => { st.L = f; jack.pump = 1; if (f - last > 0.3) { last = f; S.boom('TEC TEC', 1080, 430, { size: 18, life: 0.6 }); } } });
       jack.pump = 0;
     }
     // achar o furo
@@ -166,7 +166,8 @@ export default {
       const hp = () => ({ x: wheel.x, y: wheel.y - hole.r });
       let f0 = 0;
       const offT = S.overlay((g) => { const p = hp(); const d = 80 - f0 * 70; g.translate(p.x, p.y - d); hose(g, [[0, -60], [0, 20]], 8, '#8d9496'); hose(g, [[-40, -60], [40, -60]], 16, '#c7453b'); });
-      await S.hold({ duration: 1.5, label: 'Segura pra remendar', sfx: 'parafuso', sfxEvery: 0.5, onProgress: (f) => { f0 = f; } });
+      const furo = S.add({ x: hp().x, y: hp().y, z: 0, hr: 60 });
+      await S.hold({ at: furo, duration: 1.5, label: 'Segura pra remendar', sfx: 'parafuso', sfxEvery: 0.5, onProgress: (f) => { f0 = f; } });
       offT(); S.boom('TCHAC!', hp().x + 90, hp().y - 80, { size: 32 }); foam.length = 0;
     } else {
       await S.tween(wheel, { x: 1600 }, 500, eIn, () => { wheel.rot += 0.08; });
@@ -200,7 +201,7 @@ export default {
     S.good('Estrelinha perfeita!', 'clique');
     if (!lift) {
       S.step(si++, 'Baixa o macaco.');
-      await S.hold({ duration: 1, label: 'Segura pra baixar', onProgress: (f) => { st.L = 1 - f; } });
+      await S.hold({ at: jack, duration: 1, label: 'Segura pra baixar', onProgress: (f) => { st.L = 1 - f; } });
       jack.on = false; S.boom('TUM!', 820, 520, { size: 26 }); S.shake(0.2);
     }
     S.step(si++, 'Calibra o pneu: tem que dar 32 libras.');

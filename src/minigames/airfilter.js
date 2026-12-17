@@ -67,7 +67,8 @@ export default {
     await S.tween(dirty, { x: 1450, y: 180, rot: 0.6 }, 600, eIn); dirty.visible = false;
     // 4. limpar
     S.step(3, 'Limpa a caixa com o pano. Segura!');
-    await S.hold({ duration: 1.4, label: 'Segura pra limpar', sfx: 'clique', sfxEvery: 0.3, onProgress: (f) => { if (Math.random() < 0.3) S.emit('puff', BOX.x - 200 + Math.random() * 400, BOX.y + Math.random() * 80 - 40, 1, { speed: 60, life: 0.8 }); } });
+    const caixa = S.add({ x: BOX.x, y: BOX.y, z: 0, hw: 200, hh: 110 }); // segura em cima da caixa pra passar o pano
+    await S.hold({ at: caixa, duration: 1.4, label: 'Segura pra limpar', sfx: 'clique', sfxEvery: 0.3, onProgress: (f) => { if (Math.random() < 0.3) S.emit('puff', BOX.x - 200 + Math.random() * 400, BOX.y + Math.random() * 80 - 40, 1, { speed: 60, life: 0.8 }); } });
     S.good('Caixa limpinha!');
     // 5. novo + tampa + presilhas
     S.step(4, 'Põe o filtro novo, tampa e prende as presilhas.');

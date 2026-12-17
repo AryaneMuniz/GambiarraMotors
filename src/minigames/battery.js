@@ -109,7 +109,7 @@ export default {
     await unscrew(cPos);
     // 3. tirar
     S.step(2, 'Tira a bateria velha. Pesada! Segura pra levantar.');
-    await S.hold({ duration: 1.3, label: 'Segura pra levantar', onProgress: (f) => { old.y = BAT.y - f * 60; old.rot = Math.sin(S.anim * 30) * 0.01 * f; } });
+    await S.hold({ at: old, duration: 1.3, label: 'Segura pra levantar', onProgress: (f) => { old.y = BAT.y - f * 60; old.rot = Math.sin(S.anim * 30) * 0.01 * f; } });
     S.boom('UUUF!', BAT.x + 200, BAT.y - 200, { size: 28 });
     await S.tween(old, { x: 1500, y: BAT.y - 90, rot: 0.2 }, 500, eIn);
     old.visible = false;

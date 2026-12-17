@@ -87,9 +87,11 @@ export default {
     await S.turn({ obj: cover, dir: 1, turns: 0.6, onProgress: (f, d) => { cover.rot += d * TAU; } });
     // 5. testar
     S.step(4, 'Liga o farol pra testar.');
-    const b = S.button('Ligar o farol');
-    await new Promise((res) => { b.onclick = () => { S.sfx('clique'); res(); }; });
-    b.remove();
+    const chave = S.add({ x: 1110, y: 600, z: 7, hr: 60, img: S.pixSprite(26, 26, (P) => { // botão giratório do farol, com o desenhinho do farol
+      P.ellipse(13, 13, 12, 12, '#1d1410'); P.ellipse(13, 13, 10, 10, '#3a3a40'); P.rect(12, 3, 14, 9, '#f1c43c');
+      P.ellipse(10, 17, 4, 3, '#e8e2d4'); for (const y of [15, 17, 19]) P.rect(15, y, 19, y, '#e8e2d4'); }) });
+    S.say('Gira o botão do farol no painel.');
+    await S.pick([chave], { hint: 'now', slip: false }); await S.tween(chave, { rot: 0.9 }, 200);
     S.add({ z: 9, draw(g) { const gr = g.createRadialGradient(C.x, C.y, 20, C.x, C.y, 520); gr.addColorStop(0, 'rgba(255,248,210,.75)'); gr.addColorStop(1, 'rgba(255,248,210,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, H); } });
     S.flash(0.5, '255,250,220');
     S.boom('ACENDEU!', 640, 150, { size: 44, color: '#f1c43c', life: 1.2 });

@@ -68,7 +68,7 @@ export default {
     // 4
     S.step(3, 'Tira o velho (pesado!) e põe o novo.');
     await S.pick([alt], { hintAfter: 2 });
-    await S.hold({ duration: 1.1, label: 'Segura pra tirar', onProgress: (f) => { alt.y = ALT.y - f * 40; } });
+    await S.hold({ at: alt, duration: 1.1, label: 'Segura pra tirar', onProgress: (f) => { alt.y = ALT.y - f * 40; } });
     await S.tween(alt, { x: 1500, y: 200, rot: 0.6 }, 500, eIn); alt.visible = false;
     await S.pick([neu], { hintAfter: 2 });
     await S.tween(neu, { x: ALT.x, y: ALT.y, sx: 1, sy: 1 }, 600, eOut); S.sfx('clique'); S.squash(neu);

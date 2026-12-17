@@ -164,18 +164,17 @@ export default {
     });
     const pour = { on: false };
     S.overlay((g, t) => { if (!pour.on) return; const sp = spout(); hoseStream(g, sp, { x: CAP.x, y: CAP.y }, Math.sin(t * 15) * 3, 6, NEW_OIL); });
-    S.say('Segura pra despejar e solta perto da marca MÁX. O óleo demora pra descer!');
+    S.say('Segura o galão pra despejar e solta perto da marca MÁX. Depois toca na tampa amarela pra fechar.');
     await S.task((done) => {
-      S.showHold('Segura pra despejar');
-      const btn = S.button('Fechar a tampa');
-      let wantDone = false, lastS = 0, glug = 0;
-      btn.onclick = () => { S.sfx('clique'); wantDone = true; S.squash(cap); };
-      const offIn = S.setInput({});
+      S.showHold('Segura pra despejar', jug);
+      let wantDone = false, lastS = 0, glug = 0, poured = false, offHint = null;
+      const offIn = S.setInput({ down(p) { if (poured && S.hitObj(cap, p)) { S.sfx('clique'); wantDone = true; S.squash(cap); } } });
       const off = S.tick((dt) => {
         const h = S.down();
         jug.rot = lerp(jug.rot, h ? -1.05 : -0.3, Math.min(1, dt * 8));
         pour.on = h && jug.rot < -0.8;
         if (pour.on) {
+          if (!poured) { poured = true; offHint = S.hints([cap]); } // depois de despejar, a tampa pisca pra fechar
           transit += 0.13 * dt;
           if (S.anim - lastS > 0.6) { lastS = S.anim; S.sfx('agua'); }
           if ((glug += dt) > 1.1) { glug = 0; S.boom('GLUB!', CAP.x - 120, CAP.y - 80, { size: 20, color: '#f4efe6', fg: '#8a5a14', life: 0.7 }); }
@@ -184,7 +183,7 @@ export default {
         transit -= flow; level += flow;
         if (wantDone && !h && transit < 0.005) done();
       });
-      return () => { off(); offIn(); btn.remove(); S.hideHold(); pour.on = false; };
+      return () => { off(); offIn(); offHint?.(); S.hideHold(); pour.on = false; };
     });
     level += transit;
     if (level > MAX) { S.oops('Passou do máximo! Vai sair fumaça…', Math.min(0.35, 0.1 + (level - MAX) * 1.2), 'Óleo acima do MÁX', cap); S.emit('smoke', CAP.x, CAP.y - 20, 12, { speed: 60, life: 1.4, size: 12 }); }

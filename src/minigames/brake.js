@@ -70,12 +70,11 @@ export default {
       const right = i ? Math.PI : 0, start = Math.random() < 0.5 ? right : right + Math.PI;
       await S.tween(p, { x: CAL.x - 40 + i * 60, y: CAL.y, rot: start, sx: 1, sy: 1 }, 500, eOut);
       Object.assign(p, { hw: 22, hh: 110 });
-      S.say('Toca na pastilha pra virar. Lona (marrom) pro DISCO. Depois aperta Encaixar.');
+      S.say('Toca na pastilha pra virar. Lona (marrom) pro DISCO. Depois toca na pinça pra encaixar.');
       await S.task((done) => {
-        const btn = S.button('Encaixar');
-        btn.onclick = () => { S.sfx('clique'); done(); };
-        const off = S.setInput({ down(pt) { if (S.hitObj(p, pt)) { p.rot += Math.PI; S.squash(p); S.sfx('clique'); } } });
-        return () => { btn.remove(); off(); };
+        const offH = S.hints([caliper]);
+        const off = S.setInput({ down(pt) { if (S.hitObj(p, pt)) { p.rot += Math.PI; S.squash(p); S.sfx('clique'); } else if (S.hitObj(caliper, pt)) { S.sfx('clique'); S.squash(caliper); done(); } } });
+        return () => { offH(); off(); };
       });
       const ok = Math.abs((((p.rot - right) % TAU) + TAU) % TAU) < 0.1 || Math.abs((((p.rot - right) % TAU) + TAU) % TAU - TAU) < 0.1;
       p.z = 3; // pastilha fica dentro da pinça (a pinça fecha por cima)
@@ -94,7 +93,10 @@ export default {
     }
     // 5. bombear o pedal
     S.step(4, 'Bombeia o pedal até ficar firme.');
-    await S.hold({ duration: 1.6, label: 'Segura pra bombear o pedal', sfx: 'catraca', sfxEvery: 0.4, onProgress: (f) => { caliper.y = CAL.y + Math.sin(f * 30) * 3; } });
+    const pedal = S.add({ x: 1110, y: 560, z: 6, hw: 60, hh: 80, img: S.pixSprite(22, 30, (P) => { // pedal de freio: braço de metal e sapata de borracha
+      P.rect(9, 0, 12, 14, '#8a8f96'); P.rect(12, 0, 12, 14, '#5a5f66'); P.box(2, 14, 19, 27, '#2a2a2e'); for (let y = 16; y <= 25; y += 3) P.rect(4, y, 17, y, '#4a4a50'); }) });
+    S.onPedal = (f) => { pedal.y = 560 + Math.abs(Math.sin(f * 15)) * 18; };
+    await S.hold({ at: pedal, duration: 1.6, label: 'Segura pra bombear o pedal', sfx: 'catraca', sfxEvery: 0.4, onProgress: (f) => { caliper.y = CAL.y + Math.sin(f * 30) * 3; S.onPedal(f); } });
     caliper.y = CAL.y;
     S.boom('FIRME!', 640, 150, { size: 44, color: '#8fd3c1', fg: '#1d1410', life: 1.2 });
     S.good('Freio novinho. Para na moeda!');

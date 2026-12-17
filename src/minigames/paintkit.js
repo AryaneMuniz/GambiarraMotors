@@ -441,7 +441,7 @@ export function createStage(opts) {
   const hb = (v) => { S.btnPressed = v; S.latch = false; holdBtn.classList.toggle('on', v); };
   holdBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); hb(true); });
   for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) holdBtn.addEventListener(ev, () => hb(false));
-  const onKey = (e) => { if ((e.code === 'Space' || e.code === 'Enter') && !holdBtn.hidden) { e.preventDefault(); hb(e.type === 'keydown'); } };
+  const onKey = (e) => { if ((e.code === 'Space' || e.code === 'Enter') && (!holdBtn.hidden || holdTarget)) { e.preventDefault(); hb(e.type === 'keydown'); } };
   window.addEventListener('keydown', onKey); window.addEventListener('keyup', onKey);
 
   // ---- tarefas canceláveis ----
@@ -512,11 +512,27 @@ export function createStage(opts) {
     S.penal(pen, remark || text); S.pop(text, 'bad', 1800); S.sfx('erro'); S.shake(0.4); S.flash(0.16);
     if (ob) { S.wobble(ob); const c = S.center(ob); S.boom('OPS!', c.x, c.y - S.rOf(ob) - 20, { color: '#f4efe6', fg: '#c8282a', size: 28 }); }
   };
-  S.showHold = (lbl) => { holdBtn.hidden = false; holdBtn.textContent = lbl; holdBtn.style.setProperty('--p', 0); };
-  S.holdProgress = (f) => holdBtn.style.setProperty('--p', f);
-  S.hideHold = () => { holdBtn.hidden = true; S.btnPressed = false; holdBtn.classList.remove('on'); };
-  S.down = () => !S.latch && (S.btnPressed || S.pressed); // apertando de verdade (não vale o aperto que sobrou da etapa anterior)
-  S.holding = () => !S.latch && (S.btnPressed || (S.pressed && S.anim - S.lastMove > 0.28));
+  // segurar NA CENA: anel piscando em volta da peça + "segura"; só vale apertando em cima dela (ou espaço no teclado).
+  // Sem peça (at), cai no botão amarelo da barra de baixo.
+  let holdTarget = null, holdP = 0;
+  S.showHold = (lbl, at) => { holdP = 0; holdBtn.style.setProperty('--p', 0); if (at) { holdTarget = { obj: at, lbl }; holdBtn.hidden = true; } else { holdTarget = null; holdBtn.hidden = false; holdBtn.textContent = lbl; } };
+  S.holdProgress = (f) => { holdP = f; holdBtn.style.setProperty('--p', f); };
+  S.hideHold = () => { holdTarget = null; holdBtn.hidden = true; S.btnPressed = false; holdBtn.classList.remove('on'); };
+  const onHoldTarget = () => !!(holdTarget && S.pressed && S.ptr && S.hitObj(holdTarget.obj, S.ptr));
+  overlays.add((g, t) => { // o anel do "segura aqui", em pixel
+    if (!holdTarget) return;
+    const o = holdTarget.obj; if (o.visible === false) return;
+    const c = S.center(o), r = S.rOf(o) + 16, N = 28, on = S.down();
+    for (let k = 0; k < N; k++) { const a = -Math.PI / 2 + k / N * TAU, filled = k / N < holdP;
+      if (!filled && !on && (k + Math.floor(t * 8)) % 2) continue;
+      g.fillStyle = filled ? '#ffdf00' : on ? '#f4efe6' : 'rgba(244,239,230,.85)';
+      g.fillRect(Math.round(c.x + Math.cos(a) * r) - 4, Math.round(c.y + Math.sin(a) * r) - 4, 8, 8); }
+    if (!on) { const txt = 'segura', w = 86, x = Math.round(c.x - w / 2), y = Math.round(c.y - r - 46) + (Math.floor(t * 3) % 2) * 2;
+      g.fillStyle = '#1d1410'; g.fillRect(x - 3, y - 3, w + 6, 34); g.fillStyle = '#ffdf00'; g.fillRect(x, y, w, 28); g.fillRect(Math.round(c.x) - 5, y + 28, 10, 8);
+      g.fillStyle = '#1d1410'; g.font = 'bold 18px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, Math.round(c.x), y + 15); }
+  });
+  S.down = () => !S.latch && (S.btnPressed || (holdTarget ? onHoldTarget() : S.pressed)); // apertando de verdade (não vale o aperto que sobrou da etapa anterior)
+  S.holding = () => !S.latch && (S.btnPressed || (holdTarget ? onHoldTarget() && S.anim - S.lastMove > 0.28 : S.pressed && S.anim - S.lastMove > 0.28));
 
   // ---- interações ----
   S.pick = (cands, o = {}) => S.task((done) => {
@@ -541,14 +557,18 @@ export function createStage(opts) {
     let rusty = dir < 0 && o.rusty !== false && Math.random() < Math.min(0.6, (S.difficulty - 1) * 0.15), force = 0, sprayBtn = null, offRust = null, stripped = false;
     if (rusty) {
       S.pop('Ih, tá enferrujado! Passa desengripante antes', 'info', 2000);
-      sprayBtn = S.button('Passar desengripante');
-      sprayBtn.onclick = () => { if (!rusty) return; const c = S.center(obj); S.emit('drop', c.x, c.y - 10, 14, { speed: 140, life: 0.6, color: '#c9b46a' }); S.sfx('ar'); sprayBtn.disabled = true;
-        setTimeout(() => { rusty = false; sprayBtn?.remove(); sprayBtn = null; S.good('Soltou a ferrugem!', 'clique'); }, 600); };
+      { const c0 = S.center(obj);
+        const lata = S.add({ x: Math.min(W - 90, c0.x + 150), y: Math.min(H - 90, c0.y + 110), z: 9, hw: 34, hh: 52, img: S.pixSprite(14, 24, (P) => { // latinha de desengripante
+          P.rect(5, 0, 8, 3, '#1d1410'); P.rect(6, 1, 7, 2, '#c7453b'); P.box(1, 4, 12, 23, '#2f5fae'); P.rect(2, 9, 11, 15, '#f1c43c'); P.rect(2, 5, 3, 22, '#4f7fce'); }) });
+        const offH = S.hints([lata]);
+        const offIn = setInput({ down(p) { if (!rusty || !S.hitObj(lata, p)) return; offH(); offIn(); S.squash(lata); const c = S.center(obj); S.emit('drop', c.x, c.y - 10, 14, { speed: 140, life: 0.6, color: '#c9b46a' }); S.sfx('ar');
+          setTimeout(() => { rusty = false; S.remove(lata); sprayBtn = null; S.good('Soltou a ferrugem!', 'clique'); }, 600); } });
+        sprayBtn = { remove: () => { offH(); offIn(); S.remove(lata); } }; }
       offRust = S.overlay((g) => { if (!rusty) return; const c = S.center(obj), r = S.rOf(obj); g.fillStyle = 'rgba(150,70,30,.85)';
         for (let k = 0; k < 14; k++) { const a = k * 2.4, rr = r * (0.5 + (k % 3) * 0.2); g.fillRect(Math.round(c.x + Math.cos(a) * rr) - 3, Math.round(c.y + Math.sin(a) * rr) - 3, 6, 6); } });
     }
     const R = Math.max(58, S.rOf(obj) * 1.7);
-    S.showHold(o.label || (comp ? 'Segura (parafusadeira)' : dir < 0 ? 'Segura pra soltar' : 'Segura pra apertar'));
+    S.showHold(o.label || (comp ? 'Segura (parafusadeira)' : dir < 0 ? 'Segura pra soltar' : 'Segura pra apertar'), obj);
     if (SET.turnMode === 'rodar') S.hideHold(); // só no gesto de rodar
     const add = (x) => {
       if (prog >= turns) return;
@@ -629,7 +649,7 @@ export function createStage(opts) {
       for (let k = 0; k <= 10; k++) { const a = ang(k / 10 * 1.06); for (let r = 12; r <= 14; r++) { g.fillStyle = '#3a2418'; g.fillRect(Math.round(cx + Math.cos(a) * r), Math.round(cx + Math.sin(a) * r), 1, 1); } }
       g.fillStyle = '#3a2418'; g.fillRect(cx - 4, cx + 9, 9, 3); // plaquinha de baixo
       return c; })();
-    S.showHold(o.label || 'Segura pra apertar');
+    S.showHold(o.label || 'Segura pra apertar', o.at || o.obj);
     const off = setInput({});
     const offT = S.tick((dt) => {
       const h = S.down();
@@ -672,7 +692,7 @@ export function createStage(opts) {
   S.hold = (o = {}) => S.task((done) => {
     const { duration = 1.2, onProgress } = o;
     let t = 0, lastS = 0;
-    S.showHold(o.label || 'Segura!');
+    S.showHold(o.label || 'Segura!', o.at);
     const off = setInput({});
     const offT = S.tick((dt) => {
       if (S.down()) {
@@ -698,10 +718,11 @@ export function createStage(opts) {
 // ---- teste final: painel do carro, o jogador dá a partida (ou calibra) e vê a prova de que o conserto funcionou ----
   // kind: oleo (luz do óleo apaga) | bateria (pega de primeira) | vela (giro firme) | forca (acelera bonito) | silencio (sem chiado) | temp (temperatura no meio) | pneu (calibra 32 libras)
   S.finalTest = (o = {}) => S.task((done) => {
-    const kind = o.kind || 'forca', pneu = kind === 'pneu';
-    const btn = S.button(o.label || (pneu ? 'Calibrar' : 'Dar a partida'));
+    const kind = o.kind || 'forca', pneu = kind === 'pneu', X0 = 430, PWD = 420;
+    const hit = S.add({ x: pneu ? X0 + PWD / 2 : X0 + PWD / 2, y: pneu ? 26 + 96 : 26 + 210 - 86, z: 0, hr: pneu ? 80 : 40 }); // a chave (ou o calibrador) é tocável
+    const offHint = S.hints([hit]);
     let t = -1, rpm = 0, gauge = kind === 'temp' ? 0.05 : 0, fin = false;
-    const X0 = 430, Y0 = 26, PWD = 420, PHT = 210, px = (x, y, w, h, c) => { g0.fillStyle = c; g0.fillRect(Math.round(x), Math.round(y), w, h); };
+    const Y0 = 26, PHT = 210, px = (x, y, w, h, c) => { g0.fillStyle = c; g0.fillRect(Math.round(x), Math.round(y), w, h); };
     let g0 = null;
     const dial = (cx, cy, r, v, label, marks) => { // mostrador redondo em pixel: aro, marcas, faixa vermelha e ponteiro
       for (let a = 0; a < 64; a++) { const ang = Math.PI * (0.75 + 1.5 * a / 63); px(cx + Math.cos(ang) * r - 3, cy + Math.sin(ang) * r - 3, 6, 6, a > 52 ? '#c8282a' : '#8a8f96'); }
@@ -723,6 +744,9 @@ export function createStage(opts) {
         light(X0 + 74, kind === 'oleo' ? lit : t < 0.8 && t >= 0, '#ffb030', 'ÓLEO');
         light(X0 + 183, kind === 'bateria' ? lit : t < 0.8 && t >= 0, '#e0403a', 'BAT');
         light(X0 + 292, t >= 0 && t < 0.8, '#e0403a', 'TEMP');
+        { const kx = X0 + PWD / 2, ky = Y0 + PHT - 86, a = t < 0 ? 0 : Math.min(1, t * 4) * 1.2; // miolo da ignição com a chave (gira quando dá a partida)
+          px(kx - 22, ky - 22, 44, 44, '#1d1410'); px(kx - 18, ky - 18, 36, 36, '#5a5f66'); px(kx - 12, ky - 12, 24, 24, '#8a8f96');
+          for (let d = -26; d <= 26; d += 4) px(kx + Math.cos(a - 1.57) * d - 3, ky + Math.sin(a - 1.57) * d - 3, 6, 6, d < -10 ? '#e3c15a' : '#c9cdd4'); }
         if (kind === 'silencio' && t > 1.1) { g.fillStyle = '#8fd3c1'; g.font = 'bold 16px monospace'; g.textAlign = 'center'; g.fillText('SEM CHIADO', X0 + PWD / 2, Y0 + 34); }
       }
       g.restore();
@@ -737,8 +761,8 @@ export function createStage(opts) {
       }
       if (t > 2.4 && !fin) { fin = true; done(); }
     });
-    btn.onclick = () => { if (t >= 0) return; btn.disabled = true; t = 0; S.sfx(pneu ? 'ar' : 'motor_bom'); if (!pneu) S.shake(0.25); };
-    return () => { btn.remove(); offO(); offT(); };
+    const offIn = setInput({ down(p) { if (t >= 0 || !S.hitObj(hit, p)) return; offHint(); t = 0; S.sfx(pneu ? 'ar' : 'motor_bom'); if (!pneu) S.shake(0.25); } });
+    return () => { offIn(); offHint(); S.remove(hit); offO(); offT(); };
   });
 
   S.button = (text, cls = 'go') => { const b = document.createElement('button'); b.type = 'button'; b.className = 'cz-btn ' + cls; b.textContent = text; extraEl.append(b); return b; };

@@ -64,7 +64,7 @@ export default {
     // 3
     S.step(2, 'Puxa com a pinça. Segura!');
     const b = fuses[bad];
-    await S.hold({ duration: 0.9, label: 'Segura pra puxar', onProgress: (f) => { b.y = BOX.y - 70 + Math.floor(bad / 5) * 140 - f * 50; } });
+    await S.hold({ at: b, duration: 0.9, label: 'Segura pra puxar', onProgress: (f) => { b.y = BOX.y - 70 + Math.floor(bad / 5) * 140 - f * 50; } });
     await S.tween(b, { x: 1450, y: 120, rot: 1 }, 400, eIn); b.visible = false;
     // 4
     S.step(3, `Pega um novo na cartela: o queimado era de ${b.amp}A.`);
@@ -85,9 +85,11 @@ export default {
     S.sfx('clique'); S.squash(neu);
     // 5
     S.step(4, 'Testa a buzina.');
-    const btn = S.button('Buzinar');
-    await new Promise((res) => { btn.onclick = () => { S.sfx('clique'); res(); }; });
-    btn.remove();
+    const volante = S.add({ x: 1100, y: 590, z: 7, hr: 70, img: S.pixSprite(34, 34, (P) => { // volante com o miolo da buzina
+      for (let y = 0; y < 34; y++) for (let x = 0; x < 34; x++) { const d = Math.hypot(x + 0.5 - 17, y + 0.5 - 17); if (d <= 16 && d >= 12) P.set(x, y, d >= 15 || d < 12.8 ? '#1d1410' : '#3a3a40'); }
+      P.rect(3, 16, 31, 18, '#2b2b30'); P.rect(16, 18, 18, 31, '#2b2b30'); P.ellipse(17, 17, 7, 7, '#1d1410'); P.ellipse(17, 17, 5.5, 5.5, '#3a3a40'); P.ellipse(17, 17, 3.5, 3.5, '#f1c43c'); P.set(16, 16, '#fff0a0'); }) });
+    S.say('Aperta o miolo do volante pra buzinar.');
+    await S.pick([volante], { hint: 'now', slip: false }); S.squash(volante);
     S.sfx('buzina'); S.boom('BÍÍÍ-BÍÍÍ!', 640, 150, { size: 46, color: '#f1c43c', life: 1.2 }); S.shake(0.2);
     S.good('Buzina de volta!');
     await S.wait(800);

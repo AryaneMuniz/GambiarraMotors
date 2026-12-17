@@ -104,7 +104,7 @@ export default {
     S.good('Todos soltos!');
     // 2. levantar
     S.step(1, 'Levanta o cabeçote. Pesadão! Segura.');
-    await S.hold({ duration: 1.8, label: 'Segura pra levantar', onProgress: (f) => { head.y = CY - f * 40; head.sx = head.sy = 1 + f * 0.04; } });
+    await S.hold({ at: head, duration: 1.8, label: 'Segura pra levantar', onProgress: (f) => { head.y = CY - f * 40; head.sx = head.sy = 1 + f * 0.04; } });
     S.boom('UUUF!', 1000, 160, { size: 30 });
     await S.tween(head, { y: -260 }, 600, eIn);
     offSmoke();
@@ -143,7 +143,7 @@ export default {
     S.boom('PLÁ!', CX + 300, CY - 120, { size: 24 });
     S.say('Desce o cabeçote com cuidado.');
     await S.tween(head, { y: CY - 40 }, 600, eOut);
-    await S.hold({ duration: 1.2, label: 'Segura pra descer', onProgress: (f) => { head.y = CY - 40 + f * 40; head.sx = head.sy = 1.04 - f * 0.04; } });
+    await S.hold({ at: head, duration: 1.2, label: 'Segura pra descer', onProgress: (f) => { head.y = CY - 40 + f * 40; head.sx = head.sy = 1.04 - f * 0.04; } });
     S.boom('TUM!', CX + 380, CY - 150, { size: 28 }); S.shake(0.25);
     // 6. reapertar
     S.step(5, 'Reaperta do MEIO pra FORA, cruzando, cada um no torque verde.');

@@ -46,7 +46,8 @@ export default {
     S.add({ z: 0.5, draw(g) { g.fillStyle = '#c7453b'; g.fillRect(180, 640 - lift * 80, 120, 20); g.fillStyle = '#3a3533'; g.fillRect(230, 660 - lift * 80, 20, lift * 80 + 40); label(g, 'MACACO', 240, 690, { size: 14, color: '#f4efe6' }); } });
     // 1
     S.step(0, 'Levanta o carro no macaco. Bombeia!');
-    await S.hold({ duration: 1.4, label: 'Segura pra bombear o macaco', sfx: 'catraca', sfxEvery: 0.3, onProgress: (f) => { lift = f; } });
+    const macaco = S.add({ x: 240, y: 630, z: 0, hw: 75, hh: 55 }); // a alavanca do macaco, no canto
+    await S.hold({ at: macaco, duration: 1.4, label: 'Segura pra bombear o macaco', sfx: 'catraca', sfxEvery: 0.3, onProgress: (f) => { lift = f; } });
     // 2
     S.step(1, 'Solta a porca de cima e o parafuso de baixo.');
     for (let i = 0; i < 2; i++) {
@@ -72,10 +73,11 @@ export default {
     }
     // 5
     S.step(4, 'Baixa o carro e testa o balanço.');
-    await S.hold({ duration: 1, label: 'Segura pra baixar o macaco', onProgress: (f) => { lift = 1 - f; } });
-    const btn = S.button('Empurrar o para-lama');
-    await new Promise((res) => { btn.onclick = () => { S.sfx('clique'); res(); }; });
-    btn.remove();
+    macaco.y = 630 - 70; // o macaco subiu junto com o carro
+    await S.hold({ at: macaco, duration: 1, label: 'Segura pra baixar o macaco', onProgress: (f) => { lift = 1 - f; } });
+    S.say('Empurra o para-lama pra ver se ainda balança.');
+    const paralama = S.add({ x: 640, y: 95, z: 0, hw: 300, hh: 55 });
+    await S.pick([paralama], { hint: 'now', slip: false }); S.remove(paralama);
     await S.tween(neu, { y: 360 }, 150, eOut); await S.tween(neu, { y: 340 }, 250, eIn);
     S.boom('TUM. FIRME!', 640, 150, { size: 42, color: '#8fd3c1', fg: '#1d1410', life: 1.2 });
     S.good('Nada de cama elástica!');
