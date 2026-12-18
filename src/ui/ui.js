@@ -55,6 +55,10 @@ const ICON = {
 
 const MODEL_NAMES = { sedan: 'Sedã', 'hatchback-sports': 'Hatch esportivo', suv: 'SUV', 'suv-luxury': 'SUV de luxo', taxi: 'Táxi', van: 'Van', delivery: 'Furgão de entrega', truck: 'Caminhonete', police: 'Viatura', ambulance: 'Ambulância' };
 const ARCH_NAMES = { tiozao: 'Tiozão do churrasco', app: 'Motorista de app', motorista_app: 'Motorista de app', uber: 'Motorista de app', dona_cida: 'Vó que dirige devagar', vo: 'Vó que dirige devagar', cida: 'Vó que dirige devagar', patricinha: 'Patricinha do condomínio', taxista: 'Taxista contador de causo', entregador: 'Entregador apressado', fazendeiro: 'Fazendeiro', influencer: 'Influencer', pastor: 'Pastor da esquina', torcedor: 'Torcedor fanático', drag: 'Drag queen', vovo_hidro: 'Vovó da hidroginástica', funkeiro: 'Funkeiro de lupa', estatua: 'Estátua viva do centro', marombeiro: 'Marombeiro', roqueiro: 'Roqueiro das antigas', palhaco: 'Palhaço do semáforo', noiva: 'Noiva fugida', surfista: 'Surfista parafinado' };
+// o tipo do cliente segue o gênero dele (antes: "Larissa · Entregador apressado", "Seu Afonso · Vovó da hidroginástica")
+const ARCH_MINA = { tiozao: 'Tia do churrasco', taxista: 'Taxista contadora de causo', entregador: 'Entregadora apressada', fazendeiro: 'Fazendeira', pastor: 'Pastora da esquina', torcedor: 'Torcedora fanática', funkeiro: 'Funkeira de lupa', marombeiro: 'Marombeira', roqueiro: 'Roqueira das antigas', palhaco: 'Palhaça do semáforo', surfista: 'Surfista parafinada' };
+const ARCH_CARA = { dona_cida: 'Vô que dirige devagar', vo: 'Vô que dirige devagar', cida: 'Vô que dirige devagar', vovo_hidro: 'Vovô da hidroginástica', patricinha: 'Mauricinho do condomínio', noiva: 'Noivo fugido' };
+export const tipoCliente = (archetype, body) => (body === 'mina' ? ARCH_MINA[archetype] : body === 'cara' ? ARCH_CARA[archetype] : null) || ARCH_NAMES[archetype] || '';
 const pretty = (s) => String(s || '').replace(/[_-]+/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
 
 const STEPS = ['Chegada', 'Diagnóstico', 'Orçamento', 'Conserto', 'Entrega'];
@@ -495,7 +499,7 @@ export function createUI(root, { game, bus }) {
     const stepNow = STAGE_STEP[j.stage] ?? 0;
     const car = j.car || {};
     const cust = j.customer || {};
-    const arch = ARCH_NAMES[cust.archetype] || (cust.archetype ? pretty(cust.archetype) : '');
+    const arch = tipoCliente(cust.archetype, cust.look?.body) || (cust.archetype ? pretty(cust.archetype) : '');
     const num = String(Math.abs(Number(String(j.id).slice(-4)) || 1)).padStart(4, '0');
     const body = h('div', { class: 'gm-job-body' },
       h('div', { class: 'gm-job-cust' }, h('span', { class: 'gm-job-face' }, renderPortrait(cust.look, { size: 52 })),

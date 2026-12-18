@@ -116,7 +116,7 @@ export const ARCHETYPES = [
   { id: 'roqueiro', name: 'Roqueiro das antigas', desc: 'Camiseta preta de banda que ninguém conhece, cabelão e um carro que só toca rock dos anos 80.',
     minRep: 0.5, weight: 5, accept: { barato: .96, justo: .88, caro: .45 }, haggle: .35, tipChance: .35, tipMult: 1.1, strict: 1,
     cars: ['besouro', 'perua', 'brasa', 'quadradinho'],
-    names: { cara: ['Seu Lemos', 'Tio Rocha', 'Dinho Distorção', 'Marcão Metaleiro', 'Zé Guitarra'], mina: ['Rita Roqueira', 'Tati Distorção', 'Dona Cássia do Baixo'] },
+    names: { cara: ['Seu Lemos', 'Tio Rocha', 'Dinho Distorção', 'Marcão Metaleiro', 'Beto Guitarra'], mina: ['Rita Roqueira', 'Tati Distorção', 'Dona Cássia do Baixo'] },
     look: { body: { cara: .7, mina: .3 }, hair: ['longo'], hairColor: [H.preto, H.grisalho, H.castanho, H.branco], outfit: ['#1d1410'], hat: [null] } },
 
   { id: 'palhaco', name: 'Palhaço do semáforo', desc: 'Faz malabares no sinal, nunca tira o nariz vermelho e paga com notas amassadas.',
@@ -129,7 +129,7 @@ export const ARCHETYPES = [
     minRep: 1.5, weight: 2, accept: { barato: .99, justo: .96, caro: .75 }, haggle: .1, tipChance: .6, tipMult: 1.6, strict: .7,
     cars: ['sedan', 'perua', 'bolinha'],
     names: { mina: ['Noiva Jaqueline', 'Noiva Suellen', 'Noiva Rosimeire', 'Noiva Kátia', 'Noiva Daiane'], cara: ['Noivo Edvaldo', 'Noivo Cléber'] },
-    look: { body: { cara: .2, mina: .8 }, hair: ['coque'], hairColor: [H.preto, H.castanho, H.loiro, H.ruivo], outfit: ['#f8f4ec'], hat: [null] } },
+    look: { body: { mina: 1 }, hair: ['coque'], hairColor: [H.preto, H.castanho, H.loiro, H.ruivo], outfit: ['#f8f4ec'], hat: [null] } }, // só noiva: as falas são todas de noiva (véu, vestido, o noivo)
 
   { id: 'surfista', name: 'Surfista parafinado', desc: 'Cabelo queimado de sol, chinelo e zero pressa. Fala "irado" a cada três palavras.',
     minRep: 0, weight: 5, accept: { barato: .96, justo: .85, caro: .4 }, haggle: .35, tipChance: .35, tipMult: 1, strict: .8,

@@ -48,3 +48,9 @@ test('falas combinam com a idade do cliente', async () => {
   assert.equal(combinaIdade('influencer', '…e foi assim que eu perdi a dentadura no rio.'), false);
   assert.equal(combinaIdade('tiozao', 'Bora!'), true);
 });
+
+test('cliente fala de si no gênero dele', async () => {
+  const { DIALOGUES } = await import('../src/data/dialogues.js');
+  const linhas = JSON.stringify(DIALOGUES.dona_cida);
+  assert.ok(linhas.includes('{obrigada}'), 'vovó/vovô usa {obrigada}');
+});

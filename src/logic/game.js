@@ -165,12 +165,16 @@ export function createGame(saved, opts = {}) {
   const fem = () => state.player?.body === 'mina';
   function fill(text, job, extra = {}) {
     const f = fem();
+    const cm = job?.customer?.look?.body === 'mina'; // gênero do cliente
     const map = {
       apelido: job?.car?.nickname || 'o carro', nome: state.player?.name || 'você',
       filho: f ? 'minha filha' : 'meu filho', chefe: f ? 'chefa' : 'chefe', querido: f ? 'querida' : 'querido',
-      magro: f ? 'magrinha' : 'magrinho', moco: f ? 'moça' : 'moço', rapido: f ? 'rápida' : 'rápido', ...extra,
+      magro: f ? 'magrinha' : 'magrinho', moco: f ? 'moça' : 'moço', rapido: f ? 'rápida' : 'rápido',
+      // o CLIENTE falando de si mesmo, no gênero dele (vovô não diz "obrigada", entregadora não diz "atrasado")
+      obrigada: cm ? 'obrigada' : 'obrigado', atrasada: cm ? 'atrasada' : 'atrasado', nervosa: cm ? 'nervosa' : 'nervoso', sozinha: cm ? 'sozinha' : 'sozinho', velho: cm ? 'velha' : 'velho', amigo: cm ? 'amiga' : 'amigo', este: cm ? 'esta' : 'este', ...extra,
     };
     let out = String(text).replace(/\{(\w+)\}/g, (m, k) => (k in map ? map[k] : m));
+    out = out.replace(/([.!?]\s+)(\p{Ll})/gu, (m, p, c) => p + c.toUpperCase()); // maiúscula no começo de cada frase
     return out.charAt(0).toUpperCase() + out.slice(1);
   }
   function lines(arch, path) {
