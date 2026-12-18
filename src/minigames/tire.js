@@ -72,16 +72,24 @@ export default {
     const nutImg = S.pixSprite(12, 12, (P) => { P.poly([[3, 1], [9, 1], [11, 6], [9, 11], [3, 11], [1, 6]], (x) => (x < 4 ? '#dde2e3' : x > 8 ? '#8a9294' : '#b8bec0')); P.rect(5, 5, 6, 6, '#6c7477'); });
     for (let i = 0; i < 5; i++) nuts.push(S.add({ i, z: 4, img: nutImg, hr: 26, att: true, ang: -Math.PI / 2 + (i * TAU) / 5 }));
     S.tick(() => { for (const n of nuts) if (n.att) { const a = n.ang + wheel.rot; n.x = wheel.x + Math.cos(a) * NUT_R; n.y = wheel.y + Math.sin(a) * NUT_R; } });
-    // macaco jacaré
-    const jack = { on: !lift };
+    // macaco jacaré em pixel art (base vermelha com rodinhas, braço laranja até o carro, apoio e alavanca com pegador).
+    // Tem posição e área de toque: é nele que você segura pra bombear (antes não tinha, e a dica nem aparecia).
+    const jBase = S.pixSprite(52, 13, (P) => {
+      P.box(2, 2, 49, 9, '#c7453b', { dark: 2, bottom: 2 }); P.rect(3, 3, 48, 3, '#e0604f'); P.rect(6, 6, 30, 7, '#8f2f27'); P.rect(40, 1, 46, 3, '#8f2f27');
+      for (const wx of [6, 21, 44]) { P.ellipse(wx, 10.5, 2.6, 2.6, '#1d1410'); P.ellipse(wx, 10.5, 1.2, 1.2, '#8a9294'); } });
+    const jArm = S.pixSprite(40, 7, (P) => { P.box(0, 1, 39, 5, '#d9622b', { dark: 1 }); P.rect(1, 2, 38, 2, '#f08a4b'); P.ellipse(3, 3, 1.4, 1.4, '#3a2a22'); P.ellipse(36, 3, 1.4, 1.4, '#3a2a22'); });
+    const jSela = S.pixSprite(18, 6, (P) => { P.box(1, 1, 16, 5, '#3b3d40', { dark: 1 }); P.rect(2, 1, 15, 2, '#5d6064'); P.rect(1, 0, 3, 2, '#3b3d40'); P.rect(14, 0, 16, 2, '#3b3d40'); });
+    const jCabo = S.pixSprite(42, 4, (P) => { P.rect(0, 1, 30, 2, '#9aa1a3'); P.rect(0, 1, 30, 1, '#c9cfd1'); P.box(30, 0, 41, 3, '#1d1410'); P.rect(31, 1, 40, 1, '#3a3a40'); });
+    const jack = { on: !lift, visible: true, x: 980, y: 560, hx: 0, hy: 0, hr: 120 }; // área de toque em volta do macaco
+    const barra = (g, img, x0, y0, x1, y1) => { const len = Math.hypot(x1 - x0, y1 - y0), a = Math.atan2(y1 - y0, x1 - x0); g.save(); g.translate(x0, y0); g.rotate(a); g.drawImage(img, 0, -img.lh / 2, len, img.lh); g.restore(); };
     S.add({ z: 5, draw(g) {
       if (!jack.on) return;
-      const bx = 900, by = 618, top = { x: 830, y: cy() + 42 };
-      g.save(); g.beginPath(); g.roundRect(bx - 60, by - 20, 200, 30, 8); g.fillStyle = hgrad(g, bx - 60, bx + 140, '#c7453b'); g.fill(); ink(g, 2);
-      for (const wx of [bx - 40, bx + 120]) { g.beginPath(); g.arc(wx, by + 12, 11, 0, TAU); g.fillStyle = '#2b2422'; g.fill(); ink(g, 1.4); }
-      g.lineCap = 'round'; g.strokeStyle = C_INK; g.lineWidth = 22; g.beginPath(); g.moveTo(bx + 60, by - 10); g.lineTo(top.x, top.y); g.stroke(); g.strokeStyle = '#d9622b'; g.lineWidth = 16; g.stroke();
-      g.strokeStyle = C_INK; g.lineWidth = 9; g.beginPath(); g.moveTo(bx + 120, by - 10); g.lineTo(bx + 260, by - 120 + Math.sin(S.anim * 10) * (jack.pump || 0) * 20); g.stroke(); g.strokeStyle = '#8d9496'; g.lineWidth = 5; g.stroke();
-      g.beginPath(); g.roundRect(top.x - 30, top.y - 10, 60, 16, 4); g.fillStyle = '#3b3d40'; g.fill(); ink(g, 1.6);
+      g.save(); g.imageSmoothingEnabled = false;
+      const bx = 860, by = 600, top = { x: 830, y: cy() + 46 }, piv = { x: bx + 150, y: by + 4 };
+      barra(g, jCabo, bx + 196, by + 10, bx + 330, by - 104 + Math.sin(S.anim * 10) * (jack.pump || 0) * 18); // alavanca com pegador
+      g.drawImage(jBase, bx - 10, by - 10, jBase.lw, jBase.lh);                                            // base com rodinhas
+      barra(g, jArm, piv.x, piv.y, top.x, top.y);                                                           // braço até o carro
+      g.drawImage(jSela, top.x - jSela.lw / 2, top.y - jSela.lh + 6, jSela.lw, jSela.lh);                   // apoio encostado no carro
       g.restore();
     } });
 
