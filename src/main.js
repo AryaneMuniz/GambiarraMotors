@@ -55,6 +55,7 @@ ui.showLoading(0.95, 'Ligando o rádio…'); await lento();
 // a oficina fica SEMPRE no enquadramento padrão: diálogo, ordem de serviço, loja e menu aparecem por cima,
 // sem a câmera afastar/aproximar a cena pra caber entre eles (pedido da Ary)
 garage.setSafeArea?.(() => ({ bottom: 0, left: 0, top: innerHeight < 520 ? 44 : 70 }));
+bus.on('jogo:sair', () => { try { game.save(); } catch {} location.reload(); }); // menu do jogo: salvar e voltar ao menu inicial
 addEventListener('pointerdown', () => audio.unlock(), { once: true });
 addEventListener('keydown', () => audio.unlock(), { once: true });
 

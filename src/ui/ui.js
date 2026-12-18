@@ -16,6 +16,7 @@ import { animate } from './loading.js';
 import { drawBeachPixel } from './loading-pixel.js';
 import { drawRuaPixel, drawRuaCarregando, setProgressoOnibus, ONIBUS_PARADO } from './menu-rua.js';
 import { videoLoop } from './fundo-video.js';
+import { PERSONAGENS, EVENTOS_ATO1 } from '../data/ato1.js';
 import { createSavingDrawer } from './saving.js';
 
 // ---------- utilidades ----------
@@ -44,6 +45,8 @@ const ICON = {
   next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5 L13 12 L4 19Z M12 5 L21 12 L12 19Z" fill="currentColor"/></svg>',
   pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="1.5" fill="currentColor"/><rect x="14" y="4" width="5" height="16" rx="1.5" fill="currentColor"/></svg>',
   play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4 L20 12 L6 20Z" fill="currentColor"/></svg>',
+  nota: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 L20 2 V15.5 A3 3 0 1 1 18 12.7 V6.3 L11 7.6 V17.5 A3 3 0 1 1 9 14.7Z" fill="currentColor"/></svg>',
+  notaOff: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 L20 2 V15.5 A3 3 0 1 1 18 12.7 V6.3 L11 7.6 V17.5 A3 3 0 1 1 9 14.7Z" fill="currentColor" opacity=".45"/><path d="M3 3 L21 21" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>',
   gear: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10.3 2h3.4l.5 2.6a8 8 0 0 1 2 .9l2.2-1.5 2.4 2.4-1.5 2.2c.4.6.7 1.3.9 2l2.6.5v3.4l-2.6.5a8 8 0 0 1-.9 2l1.5 2.2-2.4 2.4-2.2-1.5a8 8 0 0 1-2 .9l-.5 2.6h-3.4l-.5-2.6a8 8 0 0 1-2-.9l-2.2 1.5-2.4-2.4 1.5-2.2a8 8 0 0 1-.9-2L2 13.7v-3.4l2.6-.5c.2-.7.5-1.4.9-2L4 5.6 6.4 3.2l2.2 1.5c.6-.4 1.3-.7 2-.9zM12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/></svg>',
   dice: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4" fill="currentColor"/><g fill="#f4efe6"><circle cx="8" cy="8" r="1.8"/><circle cx="16" cy="8" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="8" cy="16" r="1.8"/><circle cx="16" cy="16" r="1.8"/></g></svg>',
   check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5 L9.5 18 L20 6" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -169,8 +172,8 @@ export function createUI(root, { game, bus }) {
             h('small', { text: quem }), h('b', { text: `${money(d.valor)} · dia ${d.prazo}` })); })()),
       h('div', { class: 'gm-hud-right' },
         h('button', { class: 'gm-icon-btn gm-radio', title: 'Rádio: próxima faixa', 'aria-label': 'Rádio: próxima faixa', html: ICON.radio, onclick: () => { bus.emit('music', { action: 'next' }); if (!music) { setMusic(true); } toast('Rádio: próxima faixa', 'info'); } }),
-        h('button', { class: 'gm-icon-btn', title: music ? 'Pausar música' : 'Tocar música', 'aria-label': music ? 'Pausar música' : 'Tocar música', html: music ? ICON.pause : ICON.play, onclick: () => setMusic(!music) }),
-        h('button', { class: 'gm-icon-btn', title: 'Configurações', 'aria-label': 'Configurações', html: ICON.gear, onclick: () => ui.showSettings() })),
+        h('button', { class: 'gm-icon-btn', title: music ? 'Desligar a música' : 'Ligar a música', 'aria-label': music ? 'Desligar a música' : 'Ligar a música', html: music ? ICON.nota : ICON.notaOff, onclick: () => setMusic(!music) }), // nota musical: não confunde com pausar o jogo
+        h('button', { class: 'gm-icon-btn', title: 'Menu do jogo', 'aria-label': 'Menu do jogo', html: ICON.gear, onclick: () => ui.showGameMenu() })),
     );
     if (shownMoney != null && s.money !== shownMoney) {
       const diff = s.money - shownMoney;
@@ -762,6 +765,62 @@ export function createUI(root, { game, bus }) {
     });
   }
 
+  // ================= MENU DO JOGO (engrenagem): pausa e mostra o que o jogador precisa =================
+  const REL_TXT = (r) => (r >= 2 ? 'Gente boa demais' : r >= 1 ? 'Simpatiza com você' : r <= -2 ? 'De bronca com você' : r <= -1 ? 'Meio desconfiado' : 'Ainda te conhecendo');
+  function caderninho() {
+    const st = game.state, sto = st.story || {}, dv = sto.divida || {}, dia = st.day || 1;
+    const falta = Math.max(0, (dv.prazo || 0) - dia);
+    const divida = dv.status === 'aberta' ? `${dv.credor === 'ronaldo' ? 'Dívida com o Seu Ronaldo' : 'Aluguel atrasado'}: ${money(dv.valor)}. Vence no dia ${dv.prazo} (${falta === 0 ? 'é hoje!' : falta === 1 ? 'falta 1 dia' : `faltam ${falta} dias`}).`
+      : dv.status === 'parcelada' ? `Parcelado com o Seu Ronaldo: ${money(dv.valor)} até o dia ${dv.prazo}.`
+      : dv.status === 'paga' ? 'Aluguel quitado! Ufa.' : dv.status === 'perdoada' ? 'O Seu Ronaldo "perdoou" a dívida… em troca de um favorzinho.' : null;
+    const vistos = new Set(Object.keys(sto.eventos || {}).filter((k) => sto.eventos[k]).map((id) => EVENTOS_ATO1.find((e) => e.id === id)?.quem).filter(Boolean));
+    const gente = [];
+    if (sto.flags?.introVista) gente.push({ nome: 'Tio Juca', retrato: 'tio-juca', rel: sto.rel?.juca || 0, sobre: 'Te deixou a oficina e foi pra Bahia. Manda cartão-postal.' });
+    for (const id of vistos) { const p = PERSONAGENS[id]; if (p) gente.push({ nome: p.name, retrato: p.look.retrato, rel: sto.rel?.[id] || 0 }); }
+    const barra = (r) => h('span', { class: 'gm-rel-barra', 'aria-label': REL_TXT(r) }, [-2, -1, 0, 1, 2].map((k) => h('i', { class: k <= r && k > 0 ? 'bom' : k >= r && k < 0 ? 'ruim' : k === 0 ? 'zero' : '' })));
+    return [
+      h('h3', { class: 'gm-cad-tit', text: `Dia ${dia}` }),
+      divida ? h('p', { class: 'gm-cad-divida', text: divida }) : null,
+      h('h3', { class: 'gm-cad-tit', text: 'Gente que você conheceu' }),
+      gente.length ? h('ul', { class: 'gm-cad-gente' }, gente.map((g) => h('li', {},
+        h('img', { src: new URL(`../../assets/retratos/${g.retrato}_neutro.webp`, import.meta.url).href, alt: '' }),
+        h('div', {}, h('b', { text: g.nome }), h('small', { text: REL_TXT(g.rel) }), barra(g.rel), g.sobre ? h('small', { class: 'gm-cad-sobre', text: g.sobre }) : null))))
+        : h('p', { text: 'Ainda ninguém. O bairro já já aparece.' }),
+    ];
+  }
+  const AJUDA = [
+    ['O dia na oficina', 'Os clientes chegam contando o que o carro tá fazendo (nunca dizem a peça). Você olha o carro, descobre o defeito, passa o orçamento, conserta e entrega.'],
+    ['Orçamento', 'Caro demais, o cliente vai embora; barato demais, você perde dinheiro. O "Bolso" na Ordem de Serviço mostra quanto ele pode pagar, e fica mais certeiro com a fama.'],
+    ['Capricho', 'Conserto certinho, sem errar o lado do parafuso nem forçar peça, rende mais estrelas e gorjeta.'],
+    ['Fama', 'Serviço bom sobe as estrelas e traz mais cliente. Serviço ruim, caro ou largado no meio derruba.'],
+    ['Fim do expediente', 'O aluguel do dia é cobrado. Dá pra comprar peças, melhorar a oficina e arrumar a decoração antes de ir pra casa.'],
+    ['Atalhos', '1 a 9 escolhe a opção da conversa, Enter ou Espaço pula o texto, Esc fecha as janelas.'],
+  ];
+  function showGameMenu() {
+    return new Promise((resolve) => {
+      const body = h('div', { class: 'gm-set-body gm-menu-jogo' });
+      const tit = h('h2', { class: 'gm-title', text: 'Menu do jogo' });
+      const close = () => { off(); closeLayer(el); renderHUD(); resolve(); };
+      const voltar = h('button', { class: 'gm-btn big verde', onclick: () => (vista === 'menu' ? close() : mostra('menu')) }, h('span', { text: 'Continuar' }));
+      const el = layer('gm-settings gm-backdrop', { role: 'dialog', 'aria-label': 'Menu do jogo' },
+        h('div', { class: 'gm-card gm-set-card' }, h('i', { class: 'gm-tape tl' }), tit, body, h('div', { class: 'gm-set-foot' }, voltar)));
+      let vista = 'menu';
+      const item = (txt, sub, fn) => h('button', { class: 'gm-btn gm-menu-item', onclick: fn }, h('span', { text: txt }), sub ? h('small', { text: sub }) : null);
+      function mostra(v) {
+        vista = v; voltar.firstChild.textContent = v === 'menu' ? 'Continuar' : 'Voltar';
+        if (v === 'menu') { tit.textContent = 'Menu do jogo'; body.replaceChildren(
+          item('Caderninho', 'dívida, prazo e a galera do bairro', () => mostra('caderno')),
+          item('Como jogar', 'as regras da oficina', () => mostra('ajuda')),
+          item('Configurações', 'som, texto, dificuldade', async () => { el.hidden = true; await ui.showSettings(); el.hidden = false; }),
+          item('Salvar e voltar ao menu inicial', null, () => { off(); bus.emit('jogo:sair'); })); }
+        else if (v === 'caderno') { tit.textContent = 'Caderninho'; body.replaceChildren(...caderninho().filter(Boolean)); }
+        else { tit.textContent = 'Como jogar'; body.replaceChildren(...AJUDA.map(([t, d]) => h('div', { class: 'gm-ajuda' }, h('b', { text: t }), h('p', { text: d })))); }
+      }
+      const off = pushKeys((e) => { if (e.key === 'Escape') { e.preventDefault(); vista === 'menu' ? close() : mostra('menu'); } });
+      mostra('menu');
+    });
+  }
+
   // ================= CARREGANDO / SALVANDO =================
   let loading = null;
   function showLoading(progress = 0, label) {
@@ -809,6 +868,7 @@ export function createUI(root, { game, bus }) {
     showMainMenu,
     showEscolha,
     showIntro,
+    showGameMenu,
     showDialogue,
     showHUD(state) { if (!hud) buildHUD(); shownMoney = null; renderHUD(state || game.state); hud.classList.remove('gm-hidden'); },
     hideHUD() { if (hud) { hud.remove(); hud = null; shownMoney = null; } },
