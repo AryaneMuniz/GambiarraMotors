@@ -381,15 +381,15 @@
   --f-title: 'Pixelify Sans', 'Courier New', monospace;
   --f-text: 'Pixelify Sans', 'Courier New', monospace;
   --f-hand: 'Pixelify Sans', 'Courier New', monospace;
-  --rpg-a: #24378f; --rpg-b: #0e174e; --rpg-line: #f4efe6; --rpg-dark: #060a24; --rpg-sel: #ffdf00; --rpg-sub: #8fd3ff;
+  --rpg-a: #1f6266; --rpg-b: #0e3236; --rpg-line: #f4efe6; --rpg-dark: #061a1c; --rpg-sel: #ffdf00; --rpg-sub: #8fe3d8;
 }
 /* janela padrão */
 .gm-root :is(.gm-card, .gm-dlg, .gm-shop-panel, .gm-job, .gm-hud-money, .gm-hud-day, .gm-hud-rep, .gm-toast, .gm-dlg-choices:not(:empty)) {
   background: linear-gradient(180deg, var(--rpg-a), var(--rpg-b)) !important;
   border: 3px solid var(--rpg-line) !important; border-radius: 4px !important;
-  box-shadow: 0 0 0 3px var(--rpg-dark), inset 0 0 0 2px #0a1240, 6px 6px 0 3px rgba(6,10,36,.45) !important;
+  box-shadow: 0 0 0 3px var(--rpg-dark), inset 0 0 0 2px #0b2a2d, 6px 6px 0 3px rgba(6,26,28,.45) !important;
   color: var(--rpg-line);
-  --ink: #f4efe6; --papel: rgba(6,10,36,.35); --cal: #13205e;
+  --ink: #f4efe6; --papel: rgba(6,26,28,.35); --cal: #134447;
 }
 .gm-root .gm-tape { display: none; }
 .gm-root .gm-title { color: var(--rpg-sel); text-shadow: 2px 2px 0 var(--rpg-dark); transform: none; letter-spacing: 1px; font-weight: 700; }
@@ -422,7 +422,7 @@
 
 /* caixa de conversa */
 .gm-root .gm-dlg { padding: 12px !important; gap: 14px; align-items: stretch; }
-.gm-root .gm-dlg-por { border: 3px solid var(--rpg-line); border-radius: 2px; background: #0a1240 !important; box-shadow: 0 0 0 2px var(--rpg-dark); transform: none !important; width: clamp(84px, 15vw, 150px); align-self: center; }
+.gm-root .gm-dlg-por { border: 3px solid var(--rpg-line); border-radius: 2px; background: #0b2a2d !important; box-shadow: 0 0 0 2px var(--rpg-dark); transform: none !important; width: clamp(84px, 15vw, 150px); align-self: center; }
 .gm-root .gm-dlg-por svg { image-rendering: pixelated; }
 .gm-root .gm-dlg-name { background: none !important; border: 0 !important; padding: 0; color: var(--rpg-sel); font: 700 clamp(15px, 2.2vw, 19px) var(--f-title); text-transform: uppercase; letter-spacing: 1px; transform: none !important; box-shadow: none !important; }
 .gm-root .gm-dlg-name::after { content: ':'; }
@@ -451,26 +451,26 @@
 .gm-root .gm-shop-head { background: none !important; border-bottom: 3px solid var(--rpg-line); }
 .gm-root .gm-shop-head span { color: var(--rpg-sel); text-shadow: 2px 2px 0 var(--rpg-dark); transform: none; }
 .gm-root .gm-shop-head small { color: var(--rpg-sub); }
-.gm-root .gm-shop-sub { background: rgba(6,10,36,.55); }
+.gm-root .gm-shop-sub { background: rgba(6,26,28,.55); }
 .gm-root .gm-tab { background: transparent; color: var(--rpg-line); border-color: var(--rpg-line); }
 .gm-root .gm-tab.on { background: rgba(255,223,0,.15); color: var(--rpg-sel); border-bottom-color: transparent; }
 .gm-root .gm-shop-item { color: var(--rpg-line); border-bottom: 1px dashed rgba(244,239,230,.25); position: relative; padding-left: 24px; }
 .gm-root .gm-shop-item.on { background: rgba(255,223,0,.12) !important; box-shadow: none; color: var(--rpg-sel); }
 .gm-root .gm-shop-item.on::before { content: '▶'; position: absolute; left: 8px; font-size: 11px; animation: gm-rpg-blink .8s steps(1) infinite; }
-.gm-root .gm-shop-detail { background: rgba(6,10,36,.35); border-top: 3px solid var(--rpg-line); }
+.gm-root .gm-shop-detail { background: rgba(6,26,28,.35); border-top: 3px solid var(--rpg-line); }
 .gm-root .gm-shop-x { border-radius: 4px; background: var(--rpg-b); color: var(--rpg-line); border-color: var(--rpg-line); box-shadow: none; }
-.gm-root .gm-job-head { background: rgba(6,10,36,.4); }
+.gm-root .gm-job-head { background: rgba(6,26,28,.4); }
 
 /* criador */
 .gm-root .gm-cr-tabs { background: transparent; }
 .gm-root .gm-cr-tab { background: transparent; color: var(--rpg-line); border: 3px solid var(--rpg-line); border-radius: 4px; box-shadow: none; transform: none; }
 .gm-root .gm-cr-tab.on { color: var(--rpg-sel); background: rgba(255,223,0,.14); border-color: var(--rpg-sel); }
 .gm-root .gm-cr-sec h3 { color: var(--rpg-sub); font-weight: 700; }
-.gm-root .gm-thumb { background: #0a1240; border-color: rgba(244,239,230,.6); border-radius: 4px; box-shadow: none; color: var(--rpg-line); }
+.gm-root .gm-thumb { background: #0b2a2d; border-color: rgba(244,239,230,.6); border-radius: 4px; box-shadow: none; color: var(--rpg-line); }
 .gm-root .gm-thumb.on { border-color: var(--rpg-sel); color: var(--rpg-sel); background: #1b2a78; }
 .gm-root .gm-thumb .gm-px { background: #16236a; }
-.gm-root .gm-cr-portrait { background: #0a1240 !important; border: 3px solid var(--rpg-line); border-radius: 4px; box-shadow: 0 0 0 2px var(--rpg-dark); }
-.gm-root .gm-cr-name { background: #0a1240; color: var(--rpg-line); border: 3px solid var(--rpg-line); border-radius: 4px; font-family: var(--f-text); }
+.gm-root .gm-cr-portrait { background: #0b2a2d !important; border: 3px solid var(--rpg-line); border-radius: 4px; box-shadow: 0 0 0 2px var(--rpg-dark); }
+.gm-root .gm-cr-name { background: #0b2a2d; color: var(--rpg-line); border: 3px solid var(--rpg-line); border-radius: 4px; font-family: var(--f-text); }
 .gm-root .gm-seg { border-radius: 4px; box-shadow: none; border-color: var(--rpg-line); }
 .gm-root .gm-seg-btn { background: transparent; color: var(--rpg-line); }
 .gm-root .gm-seg-btn.on { background: rgba(255,223,0,.16); color: var(--rpg-sel); }
@@ -494,8 +494,8 @@
 /* criador: letra sem "negrito falso" (o C virava O), dado visível, etiqueta do nome no estilo, nomes sem cortar */
 .gm-root, .gm-root * { font-synthesis: none !important; }
 .gm-root .gm-btn .gm-ico { color: var(--rpg-sel); }
-.gm-root .gm-btn .gm-ico svg g { fill: #0e174e; }
-.gm-root .gm-cr-patch { background: #0a1240; border: 2px solid var(--rpg-line); border-radius: 4px; color: var(--rpg-sel); font: 600 16px var(--f-text); padding: 3px 14px; box-shadow: 0 0 0 2px var(--rpg-dark); }
+.gm-root .gm-btn .gm-ico svg g { fill: #0e3236; }
+.gm-root .gm-cr-patch { background: #0b2a2d; border: 2px solid var(--rpg-line); border-radius: 4px; color: var(--rpg-sel); font: 600 16px var(--f-text); padding: 3px 14px; box-shadow: 0 0 0 2px var(--rpg-dark); }
 .gm-root .gm-thumb span { font-size: 11px; line-height: 1.05; min-height: 25px; padding: 0 2px; overflow-wrap: anywhere; }
 
 /* fonte dos textos: DotGothic16 (pixel de RPG, C bem aberto, acento e ç). Títulos grandes seguem na Pixelify. */
@@ -619,7 +619,7 @@ body.gm-bigtext .gm-toast, body.gm-bigtext .cz-hint, body.gm-bigtext .gm-shop-de
 .gm-cr2-cat.on { color: var(--rpg-sel, #ffd84a); border-color: var(--rpg-sel, #ffd84a); background: rgba(255,223,0,.14); }
 .gm-cr2-center { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; }
 .gm-cr2-stage { width: 100%; display: grid; grid-template-columns: 40px 1fr 40px; align-items: center; gap: 6px; }
-.gm-cr2-stage .gm-cr-portrait.gm-cr-full { width: 100%; height: min(48dvh, 400px); background: radial-gradient(ellipse 45% 7% at 50% 92%, rgba(0,0,0,.45), transparent 70%), linear-gradient(#1a2470, #0a1240 70%) !important; }
+.gm-cr2-stage .gm-cr-portrait.gm-cr-full { width: 100%; height: min(48dvh, 400px); background: radial-gradient(ellipse 45% 7% at 50% 92%, rgba(0,0,0,.45), transparent 70%), linear-gradient(#17505a, #0b2a2d 70%) !important; }
 .gm-cr2-arrow { height: 64px; border: 3px solid var(--rpg-line, #f4efe6); border-radius: 4px; background: transparent; color: var(--rpg-line, #f4efe6); font-size: 18px; cursor: pointer; }
 .gm-cr2-arrow:hover { color: var(--rpg-sel, #ffd84a); border-color: var(--rpg-sel, #ffd84a); }
 .gm-cr2-under { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
@@ -930,9 +930,10 @@ body.gm-bigtext .gm-toast, body.gm-bigtext .cz-hint, body.gm-bigtext .gm-shop-de
 .gm-root { --vn-por: min(44vh, 380px); --vn-baixo: max(12px, env(safe-area-inset-bottom)); }
 @media (max-width: 800px), (max-height: 520px) { .gm-root { --vn-por: min(56vh, 240px); } }
 .gm-vn { z-index: 11; } /* retrato e nome por cima da caixa; não pega clique */
-.gm-vn::before { backdrop-filter: none; -webkit-backdrop-filter: none; background: linear-gradient(transparent 50%, rgba(6,10,36,.4)); }
+.gm-vn::before { backdrop-filter: none; -webkit-backdrop-filter: none; background: linear-gradient(transparent 50%, rgba(6,26,28,.4)); }
 .gm-vn::after { display: none; }
-.gm-root { --vn-nome-h: clamp(32px, 5.4vh, 42px); }
+.gm-root { --vn-nome-h: clamp(32px, 5.4vh, 42px); --vn-caixa-h: clamp(120px, 17vh, 160px); --vn-caixa-op: clamp(190px, 30vh, 260px); }
+@media (max-height: 620px) { .gm-root { --vn-caixa-h: 27vh; --vn-caixa-op: 42vh; } }
 /* retrato apoiado em cima da plaquinha do nome (como no RPG de referência) */
 .gm-vn .gm-vn-actor { left: max(4px, 2vw); right: auto; bottom: calc(var(--vn-baixo) + var(--vn-nome-h) - 4px); height: var(--vn-por); transform: translateY(50px); transform-origin: bottom left; }
 .gm-vn.in .gm-vn-actor { transform: none; }
@@ -943,9 +944,9 @@ body.gm-bigtext .gm-toast, body.gm-bigtext .cz-hint, body.gm-bigtext .gm-shop-de
   opacity: 0; transform: translateY(12px); transition: opacity .25s, transform .3s; }
 .gm-vn.in .gm-vn-nome:not(:empty) { opacity: 1; transform: none; }
 .gm-root .gm-dlg.gm-vn-box { left: max(4px, 2vw); right: auto; transform: none; bottom: var(--vn-baixo); padding-left: calc(var(--vn-por) + 14px) !important;
-  width: min(calc(100vw - 2 * max(4px, 2vw)), calc(var(--vn-por) + 14px + 760px)); /* não estica: retrato + uma linha confortável de leitura */
-  min-height: calc(var(--vn-nome-h) + 70px); box-sizing: border-box;
-  background: linear-gradient(180deg, rgba(36,55,143,.62), rgba(14,23,78,.72)) !important; -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
+  /* tamanho FIXO pra cada tela (pedido da Ary): o texto vai preenchendo, a caixa não muda com a fala */
+  width: min(calc(100vw - 2 * max(4px, 2vw)), calc(var(--vn-por) + 14px + 760px)); height: var(--vn-caixa-h); box-sizing: border-box; overflow-y: auto; transition: height .25s ease;
+  background: linear-gradient(180deg, rgba(31,98,102,.62), rgba(14,50,54,.72)) !important; -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
 .gm-root .gm-dlg.gm-vn-box.sem-retrato { padding-left: 18px !important; padding-bottom: 56px !important; }
 .gm-vn-box .gm-dlg-name { display: none; }
 
@@ -958,11 +959,24 @@ body.gm-bigtext .gm-toast, body.gm-bigtext .cz-hint, body.gm-bigtext .gm-shop-de
 
 /* caixa de conversa responsiva: telas baixas (notebook pequeno, celular deitado) ficam mais compactas */
 @media (max-height: 620px) {
-  .gm-root .gm-dlg.gm-vn-box { padding-top: 8px !important; padding-bottom: 8px !important; min-height: calc(var(--vn-nome-h) + 44px); }
-  .gm-root .gm-vn-box .gm-dlg-text { font-size: clamp(14px, 2.6vh, 18px); line-height: 1.35; }
-  .gm-root .gm-vn-box .gm-choice { font-size: clamp(14px, 2.6vh, 17px); min-height: 30px; }
+  .gm-root .gm-dlg.gm-vn-box { padding-top: 8px !important; padding-bottom: 8px !important; }
+  .gm-root .gm-vn-box .gm-dlg-text { font-size: clamp(17px, 4.2vh, 22px); line-height: 1.3; }
+  .gm-root .gm-vn-box .gm-choice { font-size: clamp(16px, 3.9vh, 21px); min-height: 30px; }
   .gm-root .gm-vn-box .gm-dlg-bubble { min-height: 0; padding-bottom: 12px; }
 }
 @media (max-width: 700px) {
   .gm-root .gm-dlg.gm-vn-box { padding-left: calc(var(--vn-por) * .9 + 8px) !important; }
 }
+
+.gm-root .gm-vn-box .gm-dlg-bubble { min-height: 0; padding-bottom: 14px; } /* altura só do texto */
+
+/* texto da conversa maior e fácil de ler (pedido da Ary); vence a regra antiga de "conversa compacta" (13px) */
+.gm-root .gm-vn-box .gm-dlg-text { font-size: clamp(19px, 1.9vw, 26px) !important; line-height: 1.35 !important; }
+.gm-root .gm-vn-box .gm-choice { font-size: clamp(18px, 1.75vw, 24px) !important; }
+.gm-root .gm-vn-box .gm-choice-k { font-size: .8em; }
+@media (max-height: 620px) {
+  .gm-root .gm-vn-box .gm-dlg-text { font-size: clamp(17px, 4.2vh, 22px) !important; line-height: 1.3 !important; }
+  .gm-root .gm-vn-box .gm-choice { font-size: clamp(16px, 3.9vh, 21px) !important; }
+}
+.gm-root .gm-vn-box .gm-dlg-bubble { padding-right: 34px; } /* espaço pra setinha de continuar não encostar no texto */
+.gm-root .gm-dlg.gm-vn-box.com-opcoes { height: var(--vn-caixa-op); } /* falando: baixinha; quando aparecem as opções, cresce pra cima */

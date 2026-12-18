@@ -252,6 +252,7 @@ export function createUI(root, { game, bus }) {
         if (done) return; done = true; clearTimeout(timer);
         textEl.textContent = full; el.classList.add('typed');
         if (choices?.length) {
+          el.classList.add('com-opcoes'); // a caixa cresce pra cima só quando as opções aparecem
           chWrap.classList.toggle('many', choices.length > 3); chWrap.classList.toggle('lots', choices.length > 8); // lista grande: botões compactos
           choices.forEach((c, k) => {
             const b = h('button', { class: 'gm-btn gm-choice', style: { animationDelay: k * 40 + 'ms' }, onclick: (e) => { e.stopPropagation(); closeDialogue(c.id); } },
