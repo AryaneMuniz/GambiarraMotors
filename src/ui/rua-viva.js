@@ -39,6 +39,53 @@ const NUVENS_ART = [[
   '...SSSSSSSSSSSSSSSSSSSSSSSSSSSSSS...',
 ]].map((linhas) => ({ w: linhas[0].length, h: linhas.length, pts: linhas.flatMap((l, y) => [...l].map((c, x) => c === '.' ? null : [x, y, c]).filter(Boolean)) }));
 
+
+// sprite em texto: cada letra é uma cor da paleta ('.' = vazio). shear: entorta as linhas de baixo (vento)
+function desenhaArt(px, art, x, y, pal, flip = false, shear = 0) {
+  const h = art.length, w = art[0].length;
+  for (let r = 0; r < h; r++) {
+    const dx = Math.round(shear * (r / (h - 1 || 1)));
+    for (let c = 0; c < w; c++) { const ch = art[r][c]; if (ch === '.' || !pal[ch]) continue; px(x + (flip ? w - 1 - c : c) + dx, y + r, pal[ch]); }
+  }
+}
+// bandeirinha retangular com rabo em V (referência da Ary): coluna da direita mais escura
+const BANDEIRA_ART = ['CCCCs', 'CCCCs', 'CCCCs', 'CCCCs', 'CCCCs', 'CC.Cs', 'C...s'];
+// varal (referência da Ary): camisa de botão, calça jeans e camiseta raglan
+const ROUPAS = [
+  { art: ['..dd.dd..', '.dlBdBld.', 'dlBBwBBld', 'dlBBwBBbd', 'dBBBwBBbd', '.dBBwBbd.', '.dBBwBbd.', '.dlBwBbd.', '.dBBwBbd.', '.dBBwBbd.', '.dBBwBbd.', '.ddddddd.'],
+    pal: { d: '#163a66', B: '#2f6fb5', b: '#1f4f8a', l: '#4a8fd6', w: '#dfe8f2' } },
+  { art: ['DDDDDDDDD', 'DLJJJJJjD', 'DJJJLJJjD', 'DJJJjJJjD', 'DLJjDLJjD', 'DLJjDLJjD', 'DLJjDLJjD', 'DLJjDLJjD', 'DLJjDLJjD', 'DLJjDLJjD', 'DLJjDLJjD', 'DLLjDLLjD', 'DDDD.DDDD'],
+    pal: { D: '#2b4f7a', J: '#5d8fc9', j: '#3d6fa8', L: '#8db6e0' } },
+  { art: ['.rRWWWRr.', 'rRRWWWRRr', 'rRWWWWWRr', '.rWWWWWr.', '..WWWWw..', '..WWWWw..', '..WWWWw..', '..WWWWw..', '..wwwww..'],
+    pal: { R: '#d22a3a', r: '#a51d2c', W: '#dcebf5', w: '#b5cde0' } },
+];
+// gente sentada de perfil, olhando pra direita, SEM rosto (pedido da Ary). Linha 13-14 = coxa no assento, 20 = pé
+const SENTADO = [
+  '..HHHH....',
+  '.HHHHHH...',
+  '.HHKKKK...',
+  '.HKKKKK...',
+  '.HKKKKk...',
+  '..kKKk....',
+  '...kk.....',
+  '.cCCCCC...',
+  'ccCCCCCC..',
+  'ccCCCCCC..',
+  'ccCCCCCC..',
+  'ccCCCCCC..',
+  'ccCCCCCc..',
+  'pPPPPPPPPP',
+  'pPPPPPPPPP',
+  '.pppppppPP',
+  '.......PPp',
+  '.......LLl',
+  '.......LLl',
+  '.......LLl',
+  '.......SSS',
+];
+// cabelo comprido (mulher): cai pelas costas
+const CABELO_LONGO = ['..HHHH....', '.HHHHHH...', 'HHHKKKK...', 'HHKKKKK...', 'HHKKKKk...', 'HHkKKk....', 'HH.kk.....', 'HH........', 'H.........'];
+
 export function createRuaViva(fundoImg) {
   const cv = document.createElement('canvas'); cv.width = GW; cv.height = GH;
   const g = cv.getContext('2d');
@@ -70,16 +117,12 @@ export function createRuaViva(fundoImg) {
   function bandeirinhas(t) {
     const x0 = 100, y0 = 40, x1 = 402, y1 = 36, sag = 14; // presas nos postes, abaixo da cruzeta (o alto da tela pode ser cortado)
     const corda = (u) => [x0 + (x1 - x0) * u, y0 + (y1 - y0) * u + sag * 4 * u * (1 - u)];
-    for (let u = 0; u <= 1; u += 1 / 320) { const [x, y] = corda(u); px(x, y, '#2a1c18'); }
-    const n = 34;
+    for (let u = 0; u <= 1; u += 1 / 330) { const [x, y] = corda(u); px(x, y, '#2a1410'); px(x, y + 1, '#2a1410'); } // corda grossa
+    const n = 33;
     for (let i = 0; i < n; i++) {
-      const u = (i + 0.5) / n, [cx, cy] = corda(u), cor = BANDEIRAS[i % BANDEIRAS.length], sombra = escurece(cor, 0.72);
-      const vento = Math.sin(t * 2.3 + i * 0.75) * 1.6 + Math.sin(t * 5.1 + i * 1.9) * 0.4;
-      const w = 5, h = 6;
-      for (let r = 0; r < h; r++) {
-        const meia = (w / 2) * (1 - r / h), dx = vento * (r / h);
-        for (let x = Math.round(cx - meia + dx); x <= Math.round(cx + meia + dx - 0.01); x++) px(x, cy + 1 + r, x < cx + dx ? cor : sombra);
-      }
+      const u = (i + 0.5) / n, [cx, cy] = corda(u), cor = BANDEIRAS[i % BANDEIRAS.length];
+      const vento = Math.sin(t * 2.3 + i * 0.75) * 1.4 + Math.sin(t * 5.1 + i * 1.9) * 0.5;
+      desenhaArt(px, BANDEIRA_ART, cx - 2, cy + 2, { C: cor, s: escurece(cor, 0.78) }, false, vento);
     }
   }
 
@@ -119,26 +162,14 @@ export function createRuaViva(fundoImg) {
   }
 
   function varal(t) {
-    const x0 = 405, y0 = 68, x1 = 448, y1 = 70, sag = 4;
+    const x0 = 404, y0 = 60, x1 = 448, y1 = 63, sag = 3;
     const corda = (u) => [x0 + (x1 - x0) * u, y0 + (y1 - y0) * u + sag * 4 * u * (1 - u)];
-    for (let u = 0; u <= 1; u += 1 / 60) { const [x, y] = corda(u); px(x, y, '#3a2a24'); }
-    const roupas = [
-      { u: 0.16, w: 6, h: 6, c: '#f4efe6', tipo: 'camisa' },
-      { u: 0.38, w: 5, h: 10, c: '#3d5a9e', tipo: 'calca' },
-      { u: 0.6, w: 6, h: 6, c: '#d63c3c', tipo: 'camisa' },
-      { u: 0.82, w: 5, h: 8, c: '#ffdf00', tipo: 'toalha' },
-    ];
-    roupas.forEach((r, i) => {
-      const [cx, cy] = corda(r.u), vento = Math.sin(t * 2.6 + i * 1.3) * 1.3;
-      for (let y = 0; y < r.h; y++) {
-        const dx = Math.round(vento * (y / r.h));
-        for (let x = 0; x < r.w; x++) {
-          if (r.tipo === 'calca' && y > 3 && x === 2) continue; // as duas pernas
-          if (r.tipo === 'camisa' && y > 2 && (x === 0 || x === r.w - 1)) continue; // mangas só em cima
-          px(cx - r.w / 2 + x + dx, cy + 1 + y, x === r.w - 1 || y === r.h - 1 ? escurece(r.c, 0.75) : r.c);
-        }
-      }
-      px(cx - 1, cy, '#7a5a3a'); px(cx + 1, cy, '#7a5a3a'); // pregadores
+    for (let u = 0; u <= 1; u += 1 / 60) { const [x, y] = corda(u); px(x, y, '#7fb3d6'); }
+    [0.2, 0.5, 0.79].forEach((u, i) => {
+      const r = ROUPAS[i], w = r.art[0].length, [cx, cy] = corda(u);
+      const vento = Math.sin(t * 2.4 + i * 1.4) * 1.2 + Math.sin(t * 6 + i) * 0.3;
+      desenhaArt(px, r.art, cx - (w >> 1), cy + 1, r.pal, false, vento);
+      for (const dx of [-(w >> 1) + 1, (w >> 1) - 1]) { px(cx + dx, cy - 1, '#e08a2a'); px(cx + dx, cy, '#e08a2a'); px(cx + dx, cy + 1, '#b0641a'); } // pregadores
     });
   }
 
@@ -163,38 +194,33 @@ export function createRuaViva(fundoImg) {
   const ret = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
   function copo(x, y) { ret(x, y, 2, 3, '#e8a62a'); ret(x, y, 2, 1, '#fff6e0'); px(x + 1, y + 1, '#ffd36a'); }
   function amigo(t, o) {
-    const d = o.dir, X = (dx) => o.x + dx * d, chao = 168, banco = 160;
-    // perna: coxa pra frente no assento, canela descendo, chinelo
-    for (let i = 0; i <= 6; i++) ret(X(i), banco - 2, 1, 3, o.short);
-    ret(X(6), banco + 1, 1, chao - banco - 1, o.pele); ret(X(7), banco + 1, 1, chao - banco - 1, o.pele2);
-    ret(Math.min(X(6), X(8)), chao, 3, 1, o.chinelo);
-    // tronco
-    const ombro = banco - 11, balanço = Math.round(Math.sin(t * 1.3 + o.fase) * 0.4);
-    for (let i = -1; i <= 3; i++) ret(X(i), ombro + balanço, 1, 9, i === -1 ? escurece(o.camisa, 0.75) : o.camisa);
-    if (o.regata) { ret(X(-1), ombro + balanço, 1, 3, o.pele2); ret(X(3), ombro + balanço, 1, 3, o.pele); }
-    // cabeça (olha pra mesa)
-    const cy = ombro - 6 + balanço;
-    for (let i = -1; i <= 3; i++) ret(X(i), cy, 1, 6, o.pele);
-    ret(X(-1), cy, 1, 6, o.pele2);
-    for (let i = -1; i <= 3; i++) ret(X(i), cy - 1, 1, 2, o.cabelo);
-    ret(X(-1), cy, 1, 3, o.cabelo);
-    px(X(2), cy + 2, OUT); // olho
-    if (o.bigode) { px(X(2), cy + 4, o.cabelo); px(X(3), cy + 4, o.cabelo); }
-    else px(X(3), cy + 4, '#9a4a3a');
-    // braço das cartas (o da frente): mão na beira da mesa com o leque de cartas
-    const mx = X(6), my = 153;
-    const bater = o.bate ? Math.max(0, Math.sin((t + o.fase) * Math.PI / 2.2)) : 0; // de vez em quando bate a carta na mesa
-    const sobe = bater > 0.92 ? -3 : 0;
-    linha(X(2), ombro + 2 + balanço, mx, my + sobe, o.pele);
-    ret(Math.min(mx, X(7)), my - 2 + sobe, 2, 3, '#f4efe6'); px(X(7), my - 1 + sobe, '#d63c3c');
+    const d = o.dir, top = 147, flip = d < 0, W = 10;
+    const ox = flip ? o.x - (W - 1) : o.x; // o.x = costas da pessoa
+    const balanco = Math.round(Math.sin(t * 1.3 + o.fase) * 0.45);
+    const pal = { H: o.cabelo, K: o.pele, k: o.pele2, C: o.camisa, c: escurece(o.camisa, 0.75), P: o.calca, p: escurece(o.calca, 0.75), L: o.canela || o.calca, l: escurece(o.canela || o.calca, 0.75), S: o.chinelo };
+    // tronco e cabeça balançam juntos de leve; pernas ficam paradas
+    const corpo = SENTADO.slice(0, 13), pernas = SENTADO.slice(13);
+    if (o.longo) desenhaArt(px, CABELO_LONGO, ox, top + balanco, pal, flip);
+    desenhaArt(px, corpo, ox, top + balanco, pal, flip);
+    if (o.longo) desenhaArt(px, CABELO_LONGO.slice(0, 2), ox, top + balanco, pal, flip);
+    desenhaArt(px, pernas, ox, top + 13, pal, flip);
+    const X = (dx) => flip ? ox + (W - 1 - dx) : ox + dx; // coordenada "pra frente" da pessoa
+    const braco = (x0, y0, x1, y1, x2, y2) => { // ombro -> cotovelo (manga) -> mão (pele), 2 px de grossura
+      for (const k of [0, 1]) { linha(X(x0), y0 + k, X(x1), y1 + k, o.camisa); linha(X(x1), y1 + k, X(x2), y2 + k, k ? o.pele2 : o.pele); }
+    };
+    const ombroY = top + 8 + balanco;
+    // braço das cartas: cotovelo pra baixo, mão na beira da mesa segurando o leque
+    const bater = o.bate ? Math.max(0, Math.sin((t + o.fase) * Math.PI / 2.2)) : 0, sobe = bater > 0.92 ? -3 : 0;
+    braco(5, ombroY, 6, ombroY + 3, 10, top + 8 + sobe);
+    g.fillStyle = '#f4efe6'; g.fillRect(Math.min(X(10), X(11)), top + 6 + sobe, 2, 3); px(X(11), top + 7 + sobe, '#d63c3c');
     // braço da cerveja: copo na mesa; a cada tanto leva até a boca
     const ciclo = ((t + o.fase * 3) % 7) / 7, bebe = ciclo > 0.78 && ciclo < 0.95;
-    if (bebe) { linha(X(0), ombro + 3 + balanço, X(3), cy + 4, o.pele2); copo(X(3) - (d < 0 ? 1 : 0), cy + 2); }
-    else { linha(X(0), ombro + 3 + balanço, X(8), 153, o.pele2); copo(X(9) - (d < 0 ? 1 : 0), 152); }
+    if (bebe) { braco(3, ombroY + 1, 5, ombroY + 4, 7, top + 4); copo(X(7) - (flip ? 1 : 0), top + 2); }
+    else { braco(3, ombroY + 1, 4, ombroY + 4, 9, top + 9); copo(X(11) - (flip ? 1 : 0), top + 6); }
   }
   const AMIGOS = [
-    { x: 359, dir: 1, fase: 0, pele: '#c98a5a', pele2: '#a86e45', camisa: '#f4efe6', regata: true, short: '#3d5a9e', chinelo: '#2ec4d6', cabelo: '#2a1810', bigode: true },
-    { x: 394, dir: -1, fase: 1.7, pele: '#7a4a2e', pele2: '#5e3822', camisa: '#d63c3c', regata: false, short: '#4a4a4a', chinelo: '#ffdf00', cabelo: '#141010', bigode: false, bate: true },
+    { x: 356, dir: 1, fase: 0, pele: '#c98a5a', pele2: '#a86e45', camisa: '#f4efe6', calca: '#3d5a9e', canela: '#c98a5a', chinelo: '#2ec4d6', cabelo: '#6b6b6b' },
+    { x: 397, dir: -1, fase: 1.7, pele: '#7a4a2e', pele2: '#5e3822', camisa: '#2e9e6a', calca: '#3a3a44', chinelo: '#ffdf00', cabelo: '#141010', longo: true, bate: true },
   ];
   function bar(t) {
     for (const o of AMIGOS) amigo(t, o);
