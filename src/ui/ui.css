@@ -942,7 +942,9 @@ body.gm-bigtext .gm-toast, body.gm-bigtext .cz-hint, body.gm-bigtext .gm-shop-de
   color: var(--rpg-line); font: 700 clamp(16px, 2.3vw, 22px) var(--f-text); letter-spacing: .5px; text-transform: none; padding: 0 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   opacity: 0; transform: translateY(12px); transition: opacity .25s, transform .3s; }
 .gm-vn.in .gm-vn-nome:not(:empty) { opacity: 1; transform: none; }
-.gm-root .gm-dlg.gm-vn-box { left: max(4px, 2vw); right: max(4px, 2vw); width: auto; max-width: 1400px; transform: none; bottom: var(--vn-baixo); padding-left: calc(var(--vn-por) + 14px) !important; min-height: calc(var(--vn-por) * .44);
+.gm-root .gm-dlg.gm-vn-box { left: max(4px, 2vw); right: auto; transform: none; bottom: var(--vn-baixo); padding-left: calc(var(--vn-por) + 14px) !important;
+  width: min(calc(100vw - 2 * max(4px, 2vw)), calc(var(--vn-por) + 14px + 760px)); /* não estica: retrato + uma linha confortável de leitura */
+  min-height: calc(var(--vn-nome-h) + 70px); box-sizing: border-box;
   background: linear-gradient(180deg, rgba(36,55,143,.62), rgba(14,23,78,.72)) !important; -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
 .gm-root .gm-dlg.gm-vn-box.sem-retrato { padding-left: 18px !important; padding-bottom: 56px !important; }
 .gm-vn-box .gm-dlg-name { display: none; }
@@ -953,3 +955,14 @@ body.gm-bigtext .gm-toast, body.gm-bigtext .cz-hint, body.gm-bigtext .gm-shop-de
 
 /* a camada do retrato fica por cima da caixa, mas NUNCA pega clique/rolagem (opções e ordem de serviço continuam clicáveis) */
 .gm-root .gm-vn.gm-layer, .gm-root .gm-vn.gm-layer * { pointer-events: none !important; }
+
+/* caixa de conversa responsiva: telas baixas (notebook pequeno, celular deitado) ficam mais compactas */
+@media (max-height: 620px) {
+  .gm-root .gm-dlg.gm-vn-box { padding-top: 8px !important; padding-bottom: 8px !important; min-height: calc(var(--vn-nome-h) + 44px); }
+  .gm-root .gm-vn-box .gm-dlg-text { font-size: clamp(14px, 2.6vh, 18px); line-height: 1.35; }
+  .gm-root .gm-vn-box .gm-choice { font-size: clamp(14px, 2.6vh, 17px); min-height: 30px; }
+  .gm-root .gm-vn-box .gm-dlg-bubble { min-height: 0; padding-bottom: 12px; }
+}
+@media (max-width: 700px) {
+  .gm-root .gm-dlg.gm-vn-box { padding-left: calc(var(--vn-por) * .9 + 8px) !important; }
+}
