@@ -26,6 +26,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1d1410}
 function upd(){t.textContent=Math.round(Math.min(0.3,n/EXP*0.3)*100)+'%';}
 try{new PerformanceObserver(function(l){l.getEntries().forEach(function(e){if(/\.js(\?|$)/.test(e.name))n++;});upd();}).observe({type:'resource',buffered:true});}catch(e){}})();</script>
 <script type="module" src="src/main.js"></script>
-<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});</script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((r) => r.update()).catch(() => {});</script>
 </body>
 </html>
