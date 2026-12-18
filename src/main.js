@@ -338,8 +338,7 @@ function precarregar() {
   for (const l of looks) { new Image().src = l.sprite; for (const e of EXPRESSOES) new Image().src = `assets/retratos/${l.retrato}_${e}.webp`; }
 }
 setTimeout(precarregar, 1200);
-async function abertura() {
-  await ui.showChegada(game.state.player);
+async function abertura() { // o ônibus já te deixou (tela da escolha); corta direto pro Tio Juca na oficina
   await garage.goTo('porta');
   garage.setCustomer(JUCA, { x: 760 });
   await espera(500);

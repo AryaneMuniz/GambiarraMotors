@@ -946,3 +946,7 @@ body.gm-bigtext .gm-toast, body.gm-bigtext .cz-hint, body.gm-bigtext .gm-shop-de
   background: linear-gradient(180deg, rgba(36,55,143,.62), rgba(14,23,78,.72)) !important; -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
 .gm-root .gm-dlg.gm-vn-box.sem-retrato { padding-left: 18px !important; padding-bottom: 56px !important; }
 .gm-vn-box .gm-dlg-name { display: none; }
+
+/* abertura: a escolha só aparece quando o ônibus para e abre a porta */
+.gm-esc-palco { transition: opacity .35s ease; }
+.gm-esc-palco.gm-esc-espera { opacity: 0; pointer-events: none; }

@@ -333,8 +333,19 @@ export function createUI(root, { game, bus }) {
   function showEscolha() {
     ui.hideHUD(); closeDialogue(null);
     return new Promise((resolve) => {
-      const rua = h('canvas', { class: 'gm-scene-cv gm-menu-rua', 'aria-hidden': 'true' }), ruaAnim = animate(rua, drawRuaPixel);
-      const palco = h('div', { class: 'gm-esc-palco' });
+      // abertura: o ônibus chega, para na frente da oficina e abre a porta; você escolhe com ele parado;
+      // no fim a porta fecha, a tela escurece devagar e corta pra oficina (sem ninguém descendo, pedido da Ary)
+      const rs = { t: 0, fechar: null, feito: false, cb: null };
+      const cenaRua = (ctx, w, h2, t) => {
+        rs.t = t;
+        const chega = Math.min(1, t / 1.8), e = 1 - (1 - chega) ** 3;
+        let porta = t < 1.9 ? 0 : Math.min(1, (t - 1.9) / 0.4), escuro = 0;
+        if (rs.fechar != null) { const f = t - rs.fechar; porta = Math.max(0, 1 - f / 0.4); escuro = Math.min(1, Math.max(0, (f - 0.5) / 1.6)); if (f > 2.3 && !rs.feito) { rs.feito = true; rs.cb && rs.cb(); } }
+        drawRuaPixel(ctx, w, h2, t, { onibus: { x: -70 + e * (ONIBUS_PARADO + 70), porta }, depois: escuro > 0 ? (c) => { c.fillStyle = `rgba(29,20,16,${escuro})`; c.fillRect(0, 0, w, h2); } : null });
+      };
+      const rua = h('canvas', { class: 'gm-scene-cv gm-menu-rua', 'aria-hidden': 'true' }), ruaAnim = animate(rua, cenaRua);
+      const palco = h('div', { class: 'gm-esc-palco gm-esc-espera' });
+      setTimeout(() => palco.classList.remove('gm-esc-espera'), 2350); // a escolha aparece com a porta já aberta
       const el = layer('gm-escolha', { role: 'dialog', 'aria-label': 'Escolher personagem' }, rua, palco);
       let teclas = () => {}, grupo = 'neta', idx = 0, escolhido = null;
       const ficha = { oficio: null, time: null, radio: null };
@@ -412,7 +423,9 @@ export function createUI(root, { game, bus }) {
         function fim() {
           const falta = !ficha.oficio ? 'o que você fazia antes' : !ficha.time ? 'seu time' : !ficha.radio ? 'o rádio da oficina' : null;
           if (falta) { aviso.textContent = `Falta escolher ${falta}.`; return; }
-          off(); ruaAnim.stop(); closeLayer(el); resolve(jogadorDe(escolhido, nome.value, ficha));
+          off(); palco.classList.add('gm-esc-espera'); // some a escolha; a porta fecha e escurece
+          rs.cb = () => { ruaAnim.stop(); el.remove(); resolve(jogadorDe(escolhido, nome.value, ficha)); };
+          rs.fechar = rs.t;
         }
         nome.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); fim(); } });
         teclas = (e) => { if (e.key === 'Escape') passoCarrossel(); };
@@ -420,37 +433,6 @@ export function createUI(root, { game, bus }) {
       }
 
       passoGrupo();
-    });
-  }
-
-  // ================= CHEGADA: o ônibus parado na frente da oficina, você desce e vai até a porta =================
-  function showChegada(player) {
-    ui.hideHUD(); closeDialogue(null);
-    return new Promise((resolve) => {
-      const img = new Image(); let fig = player.sprite ? null : pixelSprite(player); // com imagem pronta, espera ela carregar (nada de boneco antigo antes)
-      img.onload = () => { fig = img; }; img.onerror = () => { fig = pixelSprite(player); }; if (player.sprite) img.src = player.sprite;
-      const PORTA = ONIBUS_PARADO + 57, OFICINA = 136, ALT = 24; // em pixels da rua (320x180)
-      const ease = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
-      let acabou = false, pular = false;
-      const cena = (ctx, w, h, t) => {
-        if (pular) t = Math.max(t, 5.2);
-        const porta = t < 0.5 ? t / 0.5 : t < 1.6 ? 1 : t < 1.9 ? 1 - (t - 1.6) / 0.3 : 0;
-        const busX = ONIBUS_PARADO + ease((t - 1.9) / 1.8) ** 1.6 * 300;
-        // você: aparece na calçada do lado do ônibus; quando ele vai embora, corta pra você na frente da oficina (sem andar, pedido da Ary)
-        const naOficina = t > 3.6, px0 = naOficina ? OFICINA : PORTA, py0 = 149;
-        drawRuaPixel(ctx, w, h, t, { onibus: { x: busX, porta }, depois: (c, sc, ox, oy) => {
-          if (t < 0.6 || !fig) return;
-          const fh = ALT * sc, fw = fh * (fig.width / fig.height), bob = 0;
-          c.imageSmoothingEnabled = fig === img && img.naturalHeight > 300; c.imageSmoothingQuality = 'high'; c.save();
-          const x = ox + px0 * sc, y = oy + py0 * sc - fh - bob;
-          if (naOficina) { c.translate(x, 0); c.scale(-1, 1); c.drawImage(fig, -fw / 2, y, fw, fh); } else c.drawImage(fig, x - fw / 2, y, fw, fh);
-          c.restore();
-          if (t > 5.2) { c.fillStyle = 'rgba(29,20,16,' + Math.min(1, (t - 5.2) / 0.6) + ')'; c.fillRect(0, 0, w, h); }
-        } });
-        if (t > 5.9 && !acabou) { acabou = true; anim.stop(); closeLayer(el); resolve(); }
-      };
-      const cv = h('canvas', { class: 'gm-scene-cv gm-menu-rua', 'aria-hidden': 'true' }), anim = animate(cv, cena);
-      const el = layer('gm-chegada', { role: 'dialog', 'aria-label': 'Chegando na oficina', onclick: () => { pular = true; } }, cv, h('small', { class: 'gm-chegada-dica', text: 'Toque pra pular' }));
     });
   }
 
@@ -764,7 +746,6 @@ export function createUI(root, { game, bus }) {
     setGame(g) { game = g; if (hud) renderHUD(g.state); },
     showMainMenu,
     showEscolha,
-    showChegada,
     showDialogue,
     showHUD(state) { if (!hud) buildHUD(); shownMoney = null; renderHUD(state || game.state); hud.classList.remove('gm-hidden'); },
     hideHUD() { if (hud) { hud.remove(); hud = null; shownMoney = null; } },
