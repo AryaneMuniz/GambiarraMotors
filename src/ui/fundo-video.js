@@ -1,6 +1,6 @@
 // Fundo em vídeo que repete sem tranco: no último pedaço, o começo do vídeo entra por cima do final
 // num esmaecido suave (o vídeo do Gemini não termina exatamente igual ao começo).
-// Uso: const fundo = videoLoop(url); no desenho: if (!fundo.draw(ctx, w, h)) desenhaOutraCoisa(); ao sair: fundo.stop().
+// Uso: const fundo = videoLoop(url); no desenho: fundo.draw(ctx, w, h); ao sair: fundo.stop().
 export function videoLoop(src, fade = 1.0) {
   const mk = () => {
     const v = document.createElement('video');
@@ -8,15 +8,24 @@ export function videoLoop(src, fade = 1.0) {
     return v;
   };
   let ativo = mk(), outro = mk(), parado = false;
+  // foto do primeiro quadro (mesmo nome + -poster.jpg): aparece na hora, enquanto o vídeo ainda está chegando
+  const foto = new Image(); foto.src = src.replace(/\.(mp4|webm)(\?.*)?$/, '-poster.jpg');
+  const fotoPronta = () => foto.complete && foto.naturalWidth > 0;
   ativo.play().catch(() => {});
   const pronto = (v) => v.readyState >= 2 && v.videoWidth > 0;
   const cobre = (ctx, v, w, h, alpha) => { // preenche a tela inteira (corta as sobras), sem distorcer
-    const s = Math.max(w / v.videoWidth, h / v.videoHeight), dw = v.videoWidth * s, dh = v.videoHeight * s;
+    const vw = v.videoWidth || v.naturalWidth, vh = v.videoHeight || v.naturalHeight;
+    const s = Math.max(w / vw, h / vh), dw = vw * s, dh = vh * s;
     ctx.globalAlpha = alpha; ctx.drawImage(v, (w - dw) / 2, (h - dh) / 2, dw, dh); ctx.globalAlpha = 1;
   };
   return {
     draw(ctx, w, h) {
-      if (parado || !pronto(ativo)) return false;
+      if (parado) return false;
+      if (!pronto(ativo)) { // vídeo ainda chegando: a foto do primeiro quadro (ou a cor do céu)
+        if (fotoPronta()) { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; cobre(ctx, foto, w, h, 1); }
+        else { ctx.fillStyle = '#e9824a'; ctx.fillRect(0, 0, w, h); }
+        return true;
+      }
       const d = ativo.duration || 0, t = ativo.currentTime;
       ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
       cobre(ctx, ativo, w, h, 1);
