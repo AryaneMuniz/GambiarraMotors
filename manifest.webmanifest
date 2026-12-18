@@ -1,0 +1,17 @@
+{
+  "name": "Gambiarra Motors",
+  "short_name": "Gambiarra",
+  "description": "Oficina de bairro: conserta-se de tudo, aceita-se Pix.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#1d1410",
+  "theme_color": "#2b1a4f",
+  "lang": "pt-BR",
+  "icons": [
+    { "src": "assets/icones/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icones/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icones/icone-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
