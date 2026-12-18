@@ -390,45 +390,61 @@ export function createUI(root, { game, bus }) {
         const box = h('div', { class: 'gm-esc-fig' });
         const img = new Image(); img.alt = ''; img.className = cls;
         img.onload = () => box.replaceChildren(img); img.onerror = () => box.replaceChildren(renderFullBody(n.look, { height: 220, mood: 'neutro', animated: false }));
-        img.src = n.sprite; return box; };
+        img.src = /^(https?:|data:|\/)/.test(n.sprite) ? n.sprite : new URL('../../' + n.sprite, import.meta.url).href; return box; }; // caminho a partir da raiz do jogo (funciona em qualquer página)
       const passo = (...kids) => { const p = h('div', { class: 'gm-esc-card-wrap' }, ...kids); palco.replaceChildren(p); return p; };
       const voltar = (fn) => h('button', { class: 'gm-btn small', onclick: fn }, h('span', { text: '‹ Voltar' }));
 
-      // 1) neto ou neta
-      function passoGrupo() {
-        const b = ['neta', 'neto'].map((g) => h('button', { class: 'gm-btn big ' + (g === 'neta' ? 'amarelo' : 'azul'), onclick: () => { grupo = g; idx = 0; passoCarrossel(); } },
-          h('span', { text: g === 'neta' ? 'Neta' : 'Neto' })));
-        passo(h('h2', { class: 'gm-title', text: 'Quem vai cuidar da oficina do Tio Juca?' }), h('div', { class: 'gm-esc-dois' }, b));
-        teclas = (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); b[e.key === 'ArrowLeft' ? 0 : 1].focus(); } };
-        if (matchMedia('(pointer:fine)').matches) b[0].focus({ preventScroll: true });
-      }
-
-      // 2) carrossel: um de cada vez, setinhas em looping
-      function passoCarrossel() {
-        const lista = NETOS.filter((n) => n.grupo === grupo);
-        const fig = h('div', { class: 'gm-esc-carro-fig' });
-        const pontos = h('div', { class: 'gm-esc-pontos', 'aria-hidden': 'true' }, lista.map(() => h('i')));
+      // 1) cartas (pedido da Ary): os 6 juntos num carrossel de cartas, a do meio grande, as vizinhas apagadinhas dos lados
+      const CARTA = { // cor da carta e uma frase pra escolher pela personalidade, não só pela roupa
+        'neta-1': { cor: '#ff7aa8', frase: 'Vende até gelo pra pinguim.' },
+        'neta-2': { cor: '#2ec4d6', frase: 'Faz planilha até do churrasco.' },
+        'neta-3': { cor: '#2fae5a', frase: 'Resolve tudo na conversa. Ou no chinelo.' },
+        'neto-1': { cor: '#e8562a', frase: 'Levanta o carro sozinho. Quase.' },
+        'neto-2': { cor: '#8a5ad6', frase: 'Chega cantando, sai consertando.' },
+        'neto-3': { cor: '#e0b21a', frase: 'Mais rápido que fofoca no grupo da família.' },
+      };
+      if (escolhido) idx = Math.max(0, NETOS.findIndex((n) => n.id === escolhido));
+      function passoCartas() {
+        const N = NETOS.length;
+        const carta = (n, papel) => { const c = CARTA[n.id] || { cor: '#2ec4d6', frase: '' };
+          return h('div', { class: 'gm-carta ' + papel, style: `--carta:${c.cor}`, 'aria-hidden': papel === 'meio' ? 'false' : 'true' },
+            h('div', { class: 'gm-carta-rot', text: n.grupo === 'neta' ? 'NETA' : 'NETO' }),
+            h('div', { class: 'gm-carta-fig' }, figura(n)),
+            papel === 'meio' ? h('p', { class: 'gm-carta-frase', text: c.frase }) : null); };
+        const mesa = h('div', { class: 'gm-cartas-mesa' });
+        const pontos = h('div', { class: 'gm-esc-pontos', 'aria-hidden': 'true' }, NETOS.map(() => h('i')));
         const vivo = h('p', { class: 'gm-sr', 'aria-live': 'polite' });
-        const mostra = (dir) => {
-          const n = lista[idx], f = figura(n, 'gm-esc-img');
-          f.classList.add(dir > 0 ? 'vem-dir' : dir < 0 ? 'vem-esq' : 'parado');
-          fig.replaceChildren(f);
+        const pergunta = h('span', { class: 'gm-cartas-q' });
+        const mostra = (d = 0) => {
+          const n = NETOS[idx], ant = NETOS[(idx - 1 + N) % N], prox = NETOS[(idx + 1) % N];
+          const meio = carta(n, 'meio'); if (d) meio.classList.add(d > 0 ? 'vem-dir' : 'vem-esq');
+          mesa.replaceChildren(carta(ant, 'lado esq'), meio, carta(prox, 'lado dir'));
+          mesa.children[0].onclick = () => anda(-1); mesa.children[2].onclick = () => anda(1);
           [...pontos.children].forEach((p, i) => p.classList.toggle('on', i === idx));
-          vivo.textContent = `${grupo === 'neta' ? 'Neta' : 'Neto'} ${idx + 1} de ${lista.length}`;
+          pergunta.textContent = n.grupo === 'neta' ? 'É essa?' : 'É esse?';
+          vivo.textContent = `${n.grupo === 'neta' ? 'Neta' : 'Neto'} ${idx + 1} de ${N}: ${(CARTA[n.id] || {}).frase || ''}`;
         };
-        const anda = (d) => { idx = (idx + d + lista.length) % lista.length; mostra(d); };
-        const esq = h('button', { class: 'gm-esc-seta', 'aria-label': 'Anterior', onclick: () => anda(-1) }, h('span', { text: '‹' }));
-        const dir = h('button', { class: 'gm-esc-seta', 'aria-label': 'Próximo', onclick: () => anda(1) }, h('span', { text: '›' }));
-        const ok = h('button', { class: 'gm-btn big verde', onclick: () => { escolhido = lista[idx].id; passoCracha(); } }, h('span', { text: 'Selecionar' }));
+        const anda = (d) => { idx = (idx + d + N) % N; mostra(d); bus.emit('sfx', { name: 'tecla' }); };
+        const esq = h('button', { class: 'gm-cartas-seta', 'aria-label': 'Anterior', onclick: () => anda(-1) });
+        const dir = h('button', { class: 'gm-cartas-seta dir', 'aria-label': 'Próximo', onclick: () => anda(1) });
+        const sim = h('button', { class: 'gm-cartas-op on', onclick: () => escolhe() }, 'SIM');
+        const nao = h('button', { class: 'gm-cartas-op', onclick: () => anda(1) }, 'NÃO'); // "não" passa pra próxima carta
+        [sim, nao].forEach((b) => b.addEventListener('pointerenter', () => { sim.classList.toggle('on', b === sim); nao.classList.toggle('on', b === nao); }));
+        function escolhe() { // a carta vira e mostra o verso (o crachá)
+          escolhido = NETOS[idx].id; bus.emit('sfx', { name: 'clique' });
+          const m = mesa.querySelector('.gm-carta.meio'); if (m) m.classList.add('vira');
+          setTimeout(passoCracha, 260);
+        }
         let x0 = null; // arrastar com o dedo
-        fig.addEventListener('pointerdown', (e) => { x0 = e.clientX; });
-        fig.addEventListener('pointerup', (e) => { if (x0 != null && Math.abs(e.clientX - x0) > 40) anda(e.clientX < x0 ? 1 : -1); x0 = null; });
-        passo(h('h2', { class: 'gm-title', text: grupo === 'neta' ? 'Escolha a neta' : 'Escolha o neto' }),
-          h('div', { class: 'gm-esc-carro' }, esq, fig, dir), pontos, vivo,
-          h('div', { class: 'gm-esc-pe' }, voltar(passoGrupo), ok));
+        mesa.addEventListener('pointerdown', (e) => { x0 = e.clientX; });
+        mesa.addEventListener('pointerup', (e) => { if (x0 != null && Math.abs(e.clientX - x0) > 40) anda(e.clientX < x0 ? 1 : -1); x0 = null; });
+        const p = h('div', { class: 'gm-cartas' },
+          h('h2', { class: 'gm-cartas-tit', text: 'Quem vai cuidar da oficina do Tio Juca?' }),
+          h('div', { class: 'gm-cartas-linha' }, esq, mesa, dir), pontos, vivo,
+          h('div', { class: 'gm-cartas-pe' }, pergunta, sim, nao));
+        palco.replaceChildren(p);
         mostra(0);
-        teclas = (e) => { if (e.key === 'ArrowLeft') { e.preventDefault(); anda(-1); } else if (e.key === 'ArrowRight') { e.preventDefault(); anda(1); } else if (e.key === 'Enter') { e.preventDefault(); ok.click(); } else if (e.key === 'Escape') passoGrupo(); };
-        if (matchMedia('(pointer:fine)').matches) ok.focus({ preventScroll: true });
+        teclas = (e) => { if (e.key === 'ArrowLeft') { e.preventDefault(); anda(-1); } else if (e.key === 'ArrowRight') { e.preventDefault(); anda(1); } else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); escolhe(); } };
       }
 
       // 3) crachá: nome + o que fazia antes + time + rádio
@@ -455,7 +471,7 @@ export function createUI(root, { game, bus }) {
               campo('time', 'TIME DO CORAÇÃO', TIMES, (t) => t.nome, escudo),
               campo('radio', 'RÁDIO DA OFICINA', RADIOS, (r) => r.nome))),
           aviso,
-          h('div', { class: 'gm-esc-pe' }, voltar(passoCarrossel), ir)));
+          h('div', { class: 'gm-esc-pe' }, voltar(passoCartas), ir)));
         function fim() {
           const falta = !ficha.oficio ? 'o que você fazia antes' : !ficha.time ? 'seu time' : !ficha.radio ? 'o rádio da oficina' : null;
           if (falta) { aviso.textContent = `Falta escolher ${falta}.`; return; }
@@ -464,11 +480,11 @@ export function createUI(root, { game, bus }) {
           rs.fechar = rs.t;
         }
         nome.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); fim(); } });
-        teclas = (e) => { if (e.key === 'Escape') passoCarrossel(); };
+        teclas = (e) => { if (e.key === 'Escape') passoCartas(); };
         if (matchMedia('(pointer:fine)').matches) nome.focus({ preventScroll: true });
       }
 
-      passoGrupo();
+      passoCartas();
     });
   }
 

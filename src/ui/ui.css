@@ -1105,3 +1105,41 @@ body.gm-menu-aberto #ui { z-index: 30; } /* menu do jogo por cima até do minijo
 
 /* introdução: entra já preta (sem esmaecer), pra oficina não piscar entre o menu e a história */
 .gm-root .gm-intro.gm-layer { animation: none; }
+
+/* ===== escolha em cartas (referência "Character Select" da Ary): carta grande no meio, vizinhas apagadinhas, SIM / NÃO ===== */
+.gm-root .gm-esc-palco:has(.gm-cartas) { place-items: center; padding: 10px; background: radial-gradient(ellipse at 50% 55%, rgba(6,26,28,.7), rgba(6,26,28,.92)); }
+.gm-cartas { display: flex; flex-direction: column; align-items: center; gap: clamp(6px, 1.6vh, 14px); width: min(980px, 100%); animation: gm-esc-in .25s ease-out; }
+.gm-root .gm-cartas-tit { margin: 0; text-align: center; font: 400 clamp(18px, 3.2vw, 34px) var(--f-title); color: var(--amarelo); letter-spacing: .04em;
+  text-shadow: 3px 3px 0 #b8640e, 5px 5px 0 var(--rpg-dark); }
+.gm-cartas-linha { display: flex; align-items: center; justify-content: center; gap: clamp(4px, 1.5vw, 18px); width: 100%; }
+.gm-cartas-mesa { --cw: clamp(150px, min(24vw, 34vh), 280px); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; justify-items: center; flex: 1; max-width: 760px; touch-action: pan-y; }
+.gm-carta { position: relative; width: var(--cw); aspect-ratio: 5 / 7; box-sizing: border-box; display: flex; flex-direction: column; align-items: center;
+  padding: 12px 10px 10px; border-radius: 6px; background: var(--carta); cursor: pointer; user-select: none;
+  border: 5px solid #f6c25a; box-shadow: 0 0 0 4px #8a4a12, inset 0 0 0 3px rgba(255,255,255,.35), 8px 10px 0 rgba(6,26,28,.5); }
+.gm-carta::before { content: ''; position: absolute; inset: 8px; border: 2px dashed rgba(255,255,255,.35); border-radius: 3px; pointer-events: none; }
+.gm-carta-rot { font: 400 clamp(16px, 2.2vw, 26px) var(--f-title); color: #fff; letter-spacing: .12em; text-shadow: 2px 2px 0 rgba(0,0,0,.35); }
+.gm-carta-fig { flex: 1; min-height: 0; width: 100%; display: flex; align-items: flex-end; justify-content: center; }
+.gm-carta-fig .gm-esc-fig { height: 100%; }
+.gm-carta-fig .gm-esc-img, .gm-carta-fig svg { height: 100%; width: auto; image-rendering: pixelated; filter: drop-shadow(3px 0 0 rgba(0,0,0,.25)); }
+.gm-carta-frase { margin: 6px 0 0; min-height: 2.4em; text-align: center; font: 400 clamp(12px, 1.25vw, 15px)/1.2 var(--f-text); color: #fff; text-shadow: 1px 1px 0 rgba(0,0,0,.45); }
+.gm-carta.meio { z-index: 2; }
+.gm-carta.lado { transform: scale(.72); opacity: .5; filter: saturate(.6) brightness(.8); transition: opacity .2s, transform .2s; }
+.gm-carta.lado.esq { justify-self: end; margin-right: calc(var(--cw) * -.3); }
+.gm-carta.lado.dir { justify-self: start; margin-left: calc(var(--cw) * -.3); }
+.gm-carta.lado:hover { opacity: .75; }
+.gm-carta.meio.vem-dir { animation: gm-vem-dir .22s ease-out; } .gm-carta.meio.vem-esq { animation: gm-vem-esq .22s ease-out; }
+.gm-carta.meio.vira { animation: gm-carta-vira .26s ease-in forwards; }
+@keyframes gm-carta-vira { to { transform: rotateY(90deg) scale(1.05); } }
+/* setas: triângulos de pixel */
+.gm-cartas-seta { flex: none; width: 34px; height: 44px; border: 0; padding: 0; background: var(--amarelo); cursor: pointer;
+  clip-path: polygon(100% 0, 100% 100%, 0 50%); filter: drop-shadow(3px 3px 0 #8a4a12); transition: transform .1s; }
+.gm-cartas-seta.dir { clip-path: polygon(0 0, 0 100%, 100% 50%); }
+.gm-cartas-seta:hover { transform: scale(1.12); } .gm-cartas-seta:active { transform: scale(.92); }
+.gm-cartas .gm-esc-pontos { margin-top: 2px; }
+.gm-cartas-pe { display: flex; align-items: baseline; gap: clamp(14px, 3vw, 34px); font: 400 clamp(20px, 3vw, 34px) var(--f-title); }
+.gm-cartas-q { color: var(--amarelo); text-shadow: 3px 3px 0 #8a4a12; }
+.gm-root .gm-cartas-op { border: 0; background: none; padding: 0 0 0 .9em; position: relative; cursor: pointer; font: inherit; color: #b88a3a; text-shadow: 3px 3px 0 rgba(0,0,0,.4); }
+.gm-root .gm-cartas-op.on, .gm-root .gm-cartas-op:focus-visible { color: var(--amarelo); outline: none; }
+.gm-root .gm-cartas-op.on::before { content: ''; position: absolute; left: 0; top: 50%; width: .5em; height: .7em; transform: translateY(-50%); background: var(--amarelo); clip-path: polygon(0 0, 0 100%, 100% 50%); }
+@media (max-width: 560px) { .gm-cartas-mesa { --cw: clamp(140px, 52vw, 220px); } .gm-carta.lado { opacity: .35; } .gm-cartas-seta { width: 24px; height: 32px; } }
+@media (max-height: 520px) { .gm-cartas-mesa { --cw: clamp(120px, 30vh, 170px); } .gm-carta-frase { display: none; } }
