@@ -1,5 +1,5 @@
 // Fusível queimado (2D): abrir a caixa, achar o queimado no meio dos bons, puxar com a pinça,
-// escolher um novo da MESMA amperagem (mais forte queima a fiação!), encaixar e testar a buzina.
+// escolher um novo da MESMA amperagem (mais forte queima a fiação!), encaixar, testar a buzina e fechar a tampa.
 import { text } from '../scene/oficina-pixel.js';
 import { shade } from './paintkit.js';
 import { W, H, TAU, hgrad, vgrad, ink, slab, backdrop, grime, warmLight, hose, label, eIn, eOut } from './paintkit.js';
@@ -36,7 +36,7 @@ function fuseSprite(S, col, amp, burnt) { // fusível em pixel: corpo colorido c
 export default {
   title: 'Fusível queimado',
   par: 40,
-  steps: () => ['Abrir a caixa', 'Achar o queimado', 'Puxar', 'Escolher o novo', 'Testar'],
+  steps: () => ['Abrir a caixa', 'Achar o queimado', 'Puxar', 'Escolher o novo', 'Testar', 'Fechar a caixa'],
   async play(S, { car }) {
     S.setBg(bg(S, car.color || '#2ec4d6'));
     const N = 10, bad = Math.floor(Math.random() * N);
@@ -53,7 +53,7 @@ export default {
     // 1
     S.step(0, 'Abre a tampa da caixa de fusíveis.');
     await S.pick([lid], { hintAfter: 2 });
-    await S.tween(lid, { x: 1120, y: 620, sx: 0.3, sy: 0.3, rot: 0.3 }, 500, eOut);
+    await S.tween(lid, { x: 170, y: 625, sx: 0.3, sy: 0.3, rot: -0.2 }, 500, eOut); // tampa fica num cantinho livre (esquerda), sem nada por cima
     // 2
     S.step(1, 'Qual tá queimado? Olha o fiozinho de dentro.');
     for (;;) {
@@ -92,6 +92,14 @@ export default {
     await S.pick([volante], { hint: 'now', slip: false }); S.squash(volante);
     S.sfx('buzina'); S.boom('BÍÍÍ-BÍÍÍ!', 640, 150, { size: 46, color: '#f1c43c', life: 1.2 }); S.shake(0.2);
     S.good('Buzina de volta!');
-    await S.wait(800);
+    await S.wait(700);
+    volante.visible = false;
+    // 6 fechar: tampa de volta no lugar (pedido da Ary)
+    S.step(5, 'Agora fecha a caixa: coloca a tampa de volta.');
+    await S.pick([lid], { hintAfter: 2 });
+    lid.z = 9; // fechada, a tampa fica por cima de tudo (inclusive do fusível novo)
+    await S.tween(lid, { x: BOX.x, y: BOX.y, sx: 1, sy: 1, rot: 0 }, 450, eOut);
+    S.sfx('clique'); S.squash(lid); S.good('Caixa fechada!');
+    await S.wait(700);
   },
 };
