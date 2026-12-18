@@ -52,15 +52,9 @@ ui.showLoading(0.75, 'Varrendo a oficina…'); await lento();
 }
 ui.showLoading(0.95, 'Ligando o rádio…'); await lento();
 // a câmera enquadra o carro no espaço que sobra entre o painel da OS (esquerda) e o diálogo (embaixo)
-garage.setSafeArea?.(() => {
-  const dlg = document.querySelector('.gm-dlg'), job = document.querySelector('.gm-job');
-  const bottom = dlg ? Math.max(0, innerHeight - dlg.getBoundingClientRect().top + 8) : 0;
-  const jr = job?.getBoundingClientRect();
-  const menu = innerWidth >= 800 ? document.querySelector('.gm-menu-inner')?.getBoundingClientRect() : null;
-  const shop = document.querySelector('.gm-shop-panel')?.getBoundingClientRect();
-  const left = shop?.width ? shop.right + 12 : menu?.width ? menu.right + 24 : jr && jr.width && innerWidth > 900 ? jr.right + 8 : 0;
-  return { bottom, left, top: innerHeight < 520 ? 44 : 70 }; // tela baixa: topo enxuto
-});
+// a oficina fica SEMPRE no enquadramento padrão: diálogo, ordem de serviço, loja e menu aparecem por cima,
+// sem a câmera afastar/aproximar a cena pra caber entre eles (pedido da Ary)
+garage.setSafeArea?.(() => ({ bottom: 0, left: 0, top: innerHeight < 520 ? 44 : 70 }));
 addEventListener('pointerdown', () => audio.unlock(), { once: true });
 addEventListener('keydown', () => audio.unlock(), { once: true });
 

@@ -228,7 +228,7 @@ export function createUI(root, { game, bus }) {
   }
   function vnSet(speaker, look, mood, nome) {
     const s = vnStage(), me = speaker === 'player';
-    s.N.textContent = nome || ''; // nome numa caixinha embaixo do retrato
+    s.N.textContent = nome || ''; s.N.style.setProperty('--nome-len', Math.max(8, (nome || '').length)); // nome numa caixinha embaixo do retrato (nome comprido encolhe pra caber)
     if (!me && look) { s.other = look; s.mood = mood || 'neutro'; }
     s.A.classList.toggle('vazio', !s.other); s.A.classList.toggle('ouvindo', me);
     if (s.other) showRetrato(s.A, s.other, me ? s.mood : (mood || 'neutro'));
@@ -482,7 +482,7 @@ export function createUI(root, { game, bus }) {
   }
 
   // ================= ORDEM DE SERVIÇO =================
-  let jobPanel = null, jobRef = null, jobSig = '', jobTimer = null;
+  let jobPanel = null, jobRef = null, jobSig = '', jobTimer = null, jobAberta = false;
   function jobSignature(j) { return [j.stage, j.price, j.car?.plate, j.complaint].join('|'); }
   function refreshJob() {
     if (!jobPanel || !jobRef) return;
@@ -511,9 +511,9 @@ export function createUI(root, { game, bus }) {
       j.price ? h('div', { class: 'gm-job-price' }, 'Orçamento: ', h('b', { text: money(j.price) })) : null,
     );
     jobPanel.replaceChildren(
-      h('button', { class: 'gm-job-head', 'aria-expanded': String(!jobPanel.classList.contains('collapsed')), onclick: () => { jobPanel.classList.toggle('collapsed'); refreshJob(); } },
+      h('button', { class: 'gm-job-head', 'aria-expanded': String(!jobPanel.classList.contains('collapsed')), onclick: () => { jobAberta = jobPanel.classList.toggle('collapsed') === false; refreshJob(); } },
         h('span', { class: 'gm-job-title', text: 'Ordem de serviço' }), h('span', { class: 'gm-job-num', text: 'Nº ' + num }),
-        h('span', { class: 'gm-job-mini', text: STEPS[Math.min(4, stepNow)] })),
+        h('span', { class: 'gm-job-mini', text: STEPS[Math.min(4, stepNow)] }), h('span', { class: 'gm-job-seta', 'aria-hidden': 'true', text: '▾' })),
       body,
       j.stage === 'done' ? h('div', { class: 'gm-stamp ok', text: 'PAGO' }) : h('div', { class: 'gm-stamp', text: 'RECEBIDO' }),
     );
@@ -521,7 +521,7 @@ export function createUI(root, { game, bus }) {
   function showJobPanel(job) {
     jobRef = job;
     if (!jobPanel) {
-      jobPanel = h('div', { class: 'gm-job' + (innerWidth < 700 || innerHeight < 520 ? ' collapsed' : '') }); // tela pequena: começa recolhida
+      jobPanel = h('div', { class: 'gm-job' + (jobAberta ? '' : ' collapsed') }); // menu recolhido: abre/fecha tocando no título (pedido da Ary); lembra a escolha
       root.append(jobPanel);
     }
     refreshJob();
@@ -537,21 +537,34 @@ export function createUI(root, { game, bus }) {
   function keepClean() {
     const dlg = root.querySelector('.gm-dlg:not(.gm-out)');
     const job = jobPanel && jobPanel.isConnected && !jobPanel.classList.contains('gm-out') ? jobPanel : null;
-    if (job) { job.style.maxHeight = ''; job.style.overflow = ''; }
-    if (!dlg) return;
-    if (dlg.classList.contains('gm-vn-box')) { // diálogo estilo RPG: caixa fixa embaixo do retrato; a ordem de serviço encolhe pra caber acima dele
+    let mh = '', ov = ''; // só mexe no painel quando muda (senão a rolagem volta pro topo a cada instante)
+    const aplica = () => { if (!job) return; if (job.style.maxHeight !== mh) job.style.maxHeight = mh; if (job.style.overflow !== ov) job.style.overflow = ov; };
+    if (!dlg) { for (const v of ['--vn-esq', '--vn-caixa-esq', '--vn-larg']) root.style.removeProperty(v); return aplica(); }
+    if (dlg.classList.contains('gm-vn-box')) {
+      // diálogo estilo RPG: a ordem de serviço fica ABERTA e inteira; retrato + caixa vão pro centro da tela,
+      // e se não couber, começam logo depois do painel (pedido da Ary)
       dlg.style.left = dlg.style.width = dlg.style.transform = '';
-      const topo = vn?.other && vn.A.isConnected ? vn.A.getBoundingClientRect().top : dlg.getBoundingClientRect().top;
-      if (job) { const jr = job.getBoundingClientRect(); if (jr.bottom > topo - 8) { job.style.maxHeight = Math.max(60, topo - jr.top - 10) + 'px'; job.style.overflow = 'auto'; } }
-      return;
+      const W = innerWidth, m = Math.max(4, W * 0.02);
+      const por = vn?.other && vn.A?.isConnected ? vn.A.offsetHeight : 0;
+      const lado = por * 0.82; // a caixa começa aqui, logo depois do personagem (a imagem fica inteira)
+      let caixa = Math.min(620, W - 2 * m - lado), grupo = lado + caixa, esq = (W - grupo) / 2;
+      if (job) {
+        const jr = job.getBoundingClientRect();
+        if (esq < jr.right + 12) { esq = jr.right + 12; caixa = Math.max(260, Math.min(caixa, W * 0.8 - esq - lado)); } /* não fica por cima do painel e acaba antes da janela */
+        mh = Math.max(80, innerHeight - jr.top - 10) + 'px'; ov = 'auto'; // painel inteiro até o fim da tela; se não couber, rola
+      }
+      root.style.setProperty('--vn-esq', Math.round(esq) + 'px'); root.style.setProperty('--vn-caixa-esq', Math.round(esq + lado) + 'px'); root.style.setProperty('--vn-larg', Math.round(caixa) + 'px');
+      return aplica();
     }
+    for (const v of ['--vn-esq', '--vn-caixa-esq', '--vn-larg']) root.style.removeProperty(v);
     const W = innerWidth, pad = 10;
     let left = pad;
     if (job) {
       const jr = job.getBoundingClientRect();
       if (W - (jr.right + 12) - pad >= 420) left = jr.right + 12;
-      else { const top = dlg.getBoundingClientRect().top; job.style.maxHeight = Math.max(60, top - jr.top - 10) + 'px'; job.style.overflow = 'auto'; }
+      else { const top = dlg.getBoundingClientRect().top; mh = Math.max(60, top - jr.top - 10) + 'px'; ov = 'auto'; }
     }
+    aplica();
     const avail = W - left - pad, w = Math.min(920, avail);
     dlg.style.left = (left + (avail - w) / 2) + 'px'; dlg.style.width = w + 'px'; dlg.style.transform = 'none';
   }
