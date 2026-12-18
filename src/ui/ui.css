@@ -1102,3 +1102,6 @@ body.gm-menu-aberto #ui { z-index: 30; } /* menu do jogo por cima até do minijo
 
 /* carregamento e menu usam a rua viva desenhada com suavização (o cenário é uma imagem grande; o que mexe já vem em pixel duro) */
 .gm-loading .gm-scene-cv, .gm-menu-rua { image-rendering: auto !important; }
+
+/* introdução: entra já preta (sem esmaecer), pra oficina não piscar entre o menu e a história */
+.gm-root .gm-intro.gm-layer { animation: none; }

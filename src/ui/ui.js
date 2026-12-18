@@ -489,7 +489,7 @@ export function createUI(root, { game, bus }) {
       const txt = h('p', { class: 'gm-intro-txt', 'aria-live': 'polite' });
       const dica = h('small', { class: 'gm-intro-dica', text: 'toque pra continuar' });
       let acabou = false;
-      const fim = () => { if (acabou) return; acabou = true; clearTimeout(timer); offK(); el.classList.add('saindo'); setTimeout(() => { el.remove(); resolve(); }, 900); };
+      const fim = () => { if (acabou) return; acabou = true; clearTimeout(timer); offK(); el.classList.add('saindo'); resolve(); setTimeout(() => el.remove(), 900); }; // a próxima tela (o ônibus) já entra POR BAIXO enquanto o preto some: a oficina não aparece no meio
       const pular = h('button', { class: 'gm-btn gm-intro-pular', onclick: (e) => { e.stopPropagation(); fim(); } }, 'Pular ›');
       const el = layer('gm-intro', { role: 'dialog', 'aria-label': 'Como tudo começou', onclick: () => avanca() }, txt, dica, pular);
       let k = 0, i = 0, timer = null, escrevendo = false;
