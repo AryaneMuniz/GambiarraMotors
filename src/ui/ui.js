@@ -354,15 +354,16 @@ export function createUI(root, { game, bus }) {
       // abertura: o ônibus chega, para na frente da oficina e abre a porta; você escolhe com ele parado;
       // no fim a porta fecha, a tela escurece devagar e corta pra oficina (sem ninguém descendo, pedido da Ary)
       const rs = { t: 0, fechar: null, feito: false, cb: null };
-      // fundo: o mesmo pôr do sol do menu; o ônibus (pixel art) vem da direita e para com a porta na frente da oficina
-      const fundo = pegaSol();
+      // fundo próprio desta cena (rua larga com ponto de ônibus); o ônibus (pixel art) vem da direita e para com a porta na frente da oficina
+      const fundo = new Image(); fundo.src = new URL('../../assets/cenario/escolha-fundo.webp', import.meta.url).href;
       const busImg = (n) => { const i = new Image(); i.src = new URL(`../../assets/cenario/onibus-${n}.webp`, import.meta.url).href; return i; };
       const busF = busImg('fechado'), busA = busImg('aberto');
-      const FW = 1280, FH = 720, BUS_W = 430, BUS_CHAO = 645, BUS_PARA = 452; // em pixels da foto do cenário
+      const FW = 1672, FH = 941, BUS_W = 679, BUS_CHAO = 764, BUS_PARA = 569; // em pixels da foto do cenário
       const cenaRua = (ctx, w, h2, t) => {
         rs.t = t;
-        fundo.draw(ctx, w, h2);
-        const s = Math.max(w / FW, h2 / FH), ox = (w - FW * s) / 2, oy = (h2 - FH * s) / 2; // mesmo "cobrir a tela" do fundo
+        const s = Math.max(w / FW, h2 / FH), ox = (w - FW * s) / 2, oy = (h2 - FH * s) / 2; // "cobrir a tela" sem distorcer
+        ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+        if (fundo.complete && fundo.naturalWidth) ctx.drawImage(fundo, ox, oy, FW * s, FH * s); else { ctx.fillStyle = '#e9824a'; ctx.fillRect(0, 0, w, h2); }
         const chega = Math.min(1, t / 2.2), e = 1 - (1 - chega) ** 3;
         let porta = t < 2.4 ? 0 : Math.min(1, (t - 2.4) / 0.25), escuro = 0;
         if (rs.fechar != null) { const f = t - rs.fechar; porta = f < 0.35 ? 1 : 0; escuro = Math.min(1, Math.max(0, (f - 0.6) / 1.6)); if (f > 2.4 && !rs.feito) { rs.feito = true; rs.cb && rs.cb(); } }
@@ -376,6 +377,7 @@ export function createUI(root, { game, bus }) {
           ctx.fillStyle = 'rgba(20,10,24,.35)'; ctx.beginPath(); ctx.ellipse(x + bw / 2, oy + BUS_CHAO * s - 3 * s, bw * 0.5, 9 * s, 0, 0, Math.PI * 2); ctx.fill(); // sombra
           ctx.translate(x, y + freio * s); ctx.rotate(-freio * 0.004);
           ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+          ctx.filter = 'saturate(.88) brightness(.93) sepia(.1)'; // mesma luz de fim de tarde do cenário
           ctx.drawImage(img, 0, 0, bw, bh);
           ctx.restore();
         }
@@ -462,7 +464,7 @@ export function createUI(root, { game, bus }) {
           const falta = !ficha.oficio ? 'o que você fazia antes' : !ficha.time ? 'seu time' : !ficha.radio ? 'o rádio da oficina' : null;
           if (falta) { aviso.textContent = `Falta escolher ${falta}.`; return; }
           off(); palco.classList.add('gm-esc-espera'); // some a escolha; a porta fecha e escurece
-          rs.cb = () => { ruaAnim.stop(); soltaSol(); el.remove(); resolve(jogadorDe(escolhido, nome.value, ficha)); };
+          rs.cb = () => { ruaAnim.stop(); el.remove(); resolve(jogadorDe(escolhido, nome.value, ficha)); };
           rs.fechar = rs.t;
         }
         nome.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); fim(); } });
