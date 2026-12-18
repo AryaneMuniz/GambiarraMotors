@@ -629,7 +629,9 @@ export function createUI(root, { game, bus }) {
       let larg = Math.min(W - 2 * m, 980), esq = (W - larg) / 2; // caixa com o retrato DENTRO: centralizada
       if (job) {
         const jr = job.getBoundingClientRect();
-        if (esq < jr.right + 12) { esq = jr.right + 12; larg = Math.max(320, Math.min(larg, W - esq - m)); } /* não fica por cima do painel */
+        // só desvia se o painel desce até a altura do retrato/caixa (no celular deitado ele fica lá em cima, fechadinho)
+        const ator = vn?.A?.getBoundingClientRect(), topo = Math.min(dlg.getBoundingClientRect().top, ator && ator.height ? ator.top : innerHeight);
+        if (jr.bottom > topo - 6 && esq < jr.right + 12) { esq = jr.right + 12; larg = Math.max(320, Math.min(larg, W - esq - m)); } /* não fica por cima do painel */
         mh = Math.max(80, innerHeight - jr.top - 10) + 'px'; ov = 'auto'; // painel inteiro até o fim da tela; se não couber, rola
       }
       root.style.setProperty('--vn-esq', Math.round(esq) + 'px'); root.style.setProperty('--vn-caixa-esq', Math.round(esq) + 'px'); root.style.setProperty('--vn-larg', Math.round(larg) + 'px');

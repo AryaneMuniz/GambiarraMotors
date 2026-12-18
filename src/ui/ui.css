@@ -1226,3 +1226,56 @@ body.gm-menu-aberto #ui { z-index: 30; } /* menu do jogo por cima até do minijo
 .gm-ficha-nome { display: flex; flex-direction: column; gap: 3px; }
 .gm-root .gm-ficha-nome .gm-verso-nome { width: 100%; box-sizing: border-box; text-align: center; border: 2px solid #1d1410; border-radius: 4px; background: #fff; padding: 4px 6px; }
 @media (max-width: 640px) { .gm-carta.verso.cresce { height: min(calc(var(--cw) * 2.6), 86vh); } .gm-ficha-corpo { grid-template-columns: 1fr; } .gm-ficha-dir { order: -1; flex-direction: row; } .gm-ficha-fig { min-height: 110px; } }
+
+/* ===== celular deitado / telas baixas: menu inicial compacto (cabia pela metade) ===== */
+@media (max-height: 520px) {
+  .gm-root .gm-menu { padding: 8px 0 8px clamp(14px, 3vw, 40px); justify-content: center; }
+  .gm-root .gm-menu-inner { gap: 8px; width: auto; }
+  .gm-root .gm-menu .gm-logo-top { font-size: clamp(26px, 9vh, 42px); }
+  .gm-root .gm-menu .gm-logo-bot span { font-size: clamp(13px, 4.2vh, 20px); }
+  .gm-root .gm-menu .gm-logo-tag, .gm-root .gm-menu-foot { display: none; }
+  .gm-root .gm-menu-btns { padding: 6px 14px 6px 6px !important; gap: 0 !important; width: auto !important; }
+  .gm-root .gm-menu-btns .gm-btn { font-size: 18px !important; padding-top: 3px !important; padding-bottom: 3px !important; min-height: 0 !important; white-space: nowrap; }
+  .gm-root .gm-menu-btns .gm-btn span, .gm-root .gm-menu-btns .gm-btn small { white-space: nowrap; }
+}
+@media (max-height: 520px) { .gm-carrega-pneu { width: 40px; height: 40px; margin: -4px 0; } .gm-carrega { font-size: 14px; padding: 4px 10px 4px 6px; } }
+/* celular deitado: a ficha ocupa quase a tela toda e vira 3 colunas (barras | seletores | personagem) */
+@media (max-height: 520px) {
+  .gm-cartas { gap: 4px; }
+  .gm-root .gm-cartas-tit { font-size: clamp(15px, 5vh, 22px); }
+  .gm-cartas-pe { font-size: clamp(16px, 5vh, 22px); }
+  .gm-carta.verso.cresce { width: min(96vw, 860px); height: calc(100dvh - 76px); }
+  .gm-carta.verso { padding: 6px; }
+  .gm-ficha-corpo { grid-template-columns: 2.3fr 1fr; gap: 8px; padding: 6px 8px; }
+  .gm-ficha-esq { display: grid; grid-template-columns: 1fr 1.25fr; grid-template-rows: repeat(3, auto); column-gap: 10px; row-gap: 4px; align-content: start; }
+  .gm-ficha-stats { grid-row: 1 / span 3; border-bottom: 0; border-right: 2px dashed rgba(29,20,16,.25); padding: 0 8px 0 0; justify-content: space-around; }
+  .gm-ficha-stat { grid-template-columns: 5.6em 1fr; }
+  .gm-ficha-val { min-height: 24px; font-size: 13px; }
+  .gm-ficha-dica { min-height: 0; font-size: 10.5px; }
+  .gm-ficha-fig { min-height: 0; }
+  .gm-ficha-barra-tit { padding: 2px 8px; }
+}
+/* celular deitado: opções da conversa em 2 colunas (3 espremia o texto) */
+@media (max-height: 520px) { .gm-root .gm-vn-box .gm-dlg-choices.many, .gm-root .gm-vn-box .gm-dlg-choices.lots { grid-template-columns: 1fr 1fr !important; } }
+/* celular deitado: loja com lista e detalhe lado a lado; menu do jogo em 2 colunas */
+@media (max-height: 520px) {
+  .gm-root .gm-shop { padding-top: 52px !important; }
+  .gm-root .gm-shop-panel { width: min(800px, 96vw) !important; max-height: calc(100dvh - 60px) !important; display: grid !important;
+    grid-template-columns: 1fr 1fr; grid-template-rows: auto auto auto minmax(0, 1fr) auto; }
+  .gm-root .gm-shop-head { grid-column: 1 / -1; grid-row: 1; } .gm-root .gm-shop-tabs { grid-column: 1 / -1; grid-row: 2; }
+  .gm-root .gm-shop-sub { grid-column: 1 / -1; grid-row: 3; } .gm-root .gm-shop-foot { grid-column: 1 / -1; grid-row: 5; }
+  .gm-root .gm-shop-list { grid-column: 1; grid-row: 4; min-height: 0 !important; overflow: auto !important; }
+  .gm-root .gm-shop-detail { grid-column: 2; grid-row: 4; min-height: 0; overflow: auto !important; border-top: 0 !important; border-left: 3px solid var(--rpg-line); }
+  .gm-root .gm-set-card:has(.gm-menu-jogo) { width: min(640px, 96vw); max-height: calc(100dvh - 16px); overflow: auto; }
+  .gm-root .gm-menu-jogo { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .gm-root .gm-menu-item { padding: 6px 12px; font-size: 16px; }
+  .gm-root .gm-menu-item small { font-size: 12px; }
+}
+/* celular deitado: qualquer janela por cima do jogo cabe na altura da tela (rola por dentro se precisar) */
+@media (max-height: 520px) {
+  .gm-root .gm-backdrop > * { max-height: calc(100dvh - 12px); overflow: auto; }
+  .gm-root .gm-receipt { padding-top: 10px !important; padding-bottom: 10px !important; background-size: auto, auto; }
+  .gm-root .gm-receipt-tab { line-height: 24px; font-size: 14px; }
+  .gm-root .gm-receipt-net { padding: 4px 0; } .gm-root .gm-receipt-net b { font-size: 22px; }
+  .gm-root .gm-set-card .gm-title { margin-bottom: 4px; font-size: 22px; }
+}
