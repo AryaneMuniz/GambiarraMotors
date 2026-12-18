@@ -210,6 +210,32 @@ const CSS = `
 .cz-stars b.off{color:#d8d0c2}
 .cz-meta{font:700 16px 'Baloo 2',system-ui;margin-bottom:4px}
 .cz-card ul{text-align:left;margin:4px 0 12px;padding-left:22px;font:600 15px/1.3 'Baloo 2',system-ui}
+/* ===== padrão do jogo (pedido da Ary): painéis turquesa, borda creme, letras de pixel, destaque amarelo ===== */
+.cz-root{--a:#1f6266;--b:#0e3236;--ln:#f4efe6;--dk:#061a1c;--sel:#ffdf00;--sub:#8fe3d8;font-family:'Pixelify Sans','Courier New',monospace;color:var(--ln)}
+.cz-top,.cz-bot{background:linear-gradient(180deg,var(--a),var(--b));border-color:var(--ln);box-shadow:0 0 0 2px var(--dk)}
+.cz-top{border-bottom:3px solid var(--ln)}.cz-bot{border-top:3px solid var(--ln)}
+.cz-title{font:700 clamp(15px,1.7vw,20px) 'Pixelify Sans',monospace;color:var(--sel);-webkit-text-stroke:0;text-shadow:none;background:rgba(6,26,28,.55);border:3px solid var(--ln);border-radius:4px;box-shadow:0 0 0 2px var(--dk);transform:none;padding:2px 12px;text-transform:uppercase;letter-spacing:1px}
+.cz-step{background:rgba(6,26,28,.5);border:2px solid var(--ln);border-radius:4px;color:var(--ln);font:600 14px/22px 'Pixelify Sans',monospace;opacity:.85}
+.cz-step.now{background:var(--sel);color:#1d1410;box-shadow:0 0 0 2px var(--dk)}
+.cz-step.done{background:#3fd06a;color:#0b2a12;opacity:1}
+.cz-capr{background:rgba(6,26,28,.55);border:3px solid var(--ln);border-radius:4px;color:var(--ln);font:600 12px/16px 'Pixelify Sans',monospace;box-shadow:0 0 0 2px var(--dk)}
+.cz-bar{border-color:var(--ln);border-radius:2px;background:rgba(6,26,28,.8)}.cz-bar i{background:#3fd06a}
+.cz-quit{background:linear-gradient(180deg,var(--a),var(--b));border:3px solid var(--ln);border-radius:4px;box-shadow:0 0 0 2px var(--dk);color:var(--ln);font:600 16px 'Pixelify Sans',monospace}
+.cz-quit.sure{background:#c8282a;color:#fff}
+.cz-hint{color:var(--ln);font:500 clamp(14px,1.5vw,19px)/1.25 'Pixelify Sans',monospace}
+.cz-toast{font:600 clamp(14px,1.6vw,20px) 'Pixelify Sans',monospace;border:3px solid var(--ln);border-radius:4px;box-shadow:0 0 0 2px var(--dk)}
+.cz-toast.ok{background:#2f9e52}.cz-toast.bad{background:#c8282a}.cz-toast.info{background:var(--b);color:var(--ln)}
+.cz-hold{border:3px solid var(--ln);box-shadow:0 0 0 2px var(--dk);border-radius:4px;color:#1d1410;font:700 15px/1 'Pixelify Sans',monospace;background:linear-gradient(90deg,#3fd06a calc(var(--p)*100%),var(--sel) 0)}
+.cz-gauge{font:600 12px/14px 'Pixelify Sans',monospace;color:var(--sel)}.cz-gauge .bar{border-color:var(--ln);border-radius:2px}
+.cz-btn{background:linear-gradient(180deg,var(--a),var(--b));border:3px solid var(--ln);border-radius:4px;box-shadow:0 0 0 2px var(--dk);color:var(--ln);font:600 17px/1.1 'Pixelify Sans',monospace}
+.cz-btn:active{transform:translateY(2px);box-shadow:0 0 0 2px var(--dk)}
+.cz-btn.go{background:var(--sel);color:#1d1410;font-size:20px}
+.cz-modal{background:rgba(6,26,28,.55)}
+.cz-card{background:linear-gradient(180deg,rgba(31,98,102,.92),rgba(14,50,54,.95));border:3px solid var(--ln);border-radius:4px;box-shadow:0 0 0 3px var(--dk),6px 6px 0 3px rgba(0,0,0,.35);color:var(--ln);transform:none}
+.cz-card::before{display:none}
+.cz-card h2{font:700 clamp(18px,2.4vw,26px) 'Pixelify Sans',monospace;color:var(--sel);-webkit-text-stroke:0;text-transform:uppercase;letter-spacing:1px}
+.cz-card p,.cz-meta,.cz-card ul{font-family:'Pixelify Sans',monospace;color:var(--ln)}
+.cz-stars b{-webkit-text-stroke:2px var(--dk)}.cz-stars b.off{color:rgba(244,239,230,.25)}
 @keyframes cz-pop{from{transform:translate(-50%,-50%) scale(.4)}}
 @keyframes cz-wob{25%{rotate:-4deg}50%{rotate:4deg}75%{rotate:-2deg}}
 @keyframes cz-in{from{opacity:0}}
@@ -222,7 +248,7 @@ function injectCss() {
 function ensureFonts() {
   if (document.getElementById('gm-fonts')) return;
   const l = document.createElement('link'); l.id = 'gm-fonts'; l.rel = 'stylesheet';
-  l.href = 'https://fonts.googleapis.com/css2?family=Bungee&family=Baloo+2:wght@500;600;700;800&family=Permanent+Marker&display=swap';
+  l.href = 'https://fonts.googleapis.com/css2?family=Bungee&family=Baloo+2:wght@500;600;700;800&family=Permanent+Marker&family=Pixelify+Sans:wght@400;500;600;700&display=swap';
   document.head.append(l);
 }
 

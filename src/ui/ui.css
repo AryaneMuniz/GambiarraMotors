@@ -1056,3 +1056,6 @@ body.gm-bigtext .gm-toast, body.gm-bigtext .cz-hint, body.gm-bigtext .gm-shop-de
 .gm-root .gm-dlg.gm-vn-box.sem-retrato { padding-left: calc(var(--vn-por) + 2 * var(--vn-pad) + 14px) !important; padding-bottom: 14px !important; }
 .gm-root .gm-dlg.gm-vn-box.com-opcoes { height: auto; min-height: var(--vn-caixa-op); } /* com opções cresce pra cima até caber TODAS */
 .gm-root .gm-vn-box .gm-dlg-choices { margin-top: 6px; }
+/* menu inicial no padrão do jogo: quadro dos botões turquesa meio transparente, borda creme */
+.gm-root .gm-menu-btns { background: linear-gradient(180deg, rgba(31,98,102,.82), rgba(14,50,54,.88)) !important; border: 3px solid var(--rpg-line) !important; border-radius: 4px !important; box-shadow: 0 0 0 3px var(--rpg-dark), 6px 6px 0 3px rgba(6,26,28,.4) !important; }
+.gm-root .gm-menu { background-image: linear-gradient(90deg, rgba(6,26,28,.55) 0, rgba(6,26,28,.3) 30%, rgba(6,26,28,0) 48%) !important; }
