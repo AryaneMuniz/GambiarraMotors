@@ -1143,3 +1143,38 @@ body.gm-menu-aberto #ui { z-index: 30; } /* menu do jogo por cima até do minijo
 .gm-root .gm-cartas-op.on::before { content: ''; position: absolute; left: 0; top: 50%; width: .5em; height: .7em; transform: translateY(-50%); background: var(--amarelo); clip-path: polygon(0 0, 0 100%, 100% 50%); }
 @media (max-width: 560px) { .gm-cartas-mesa { --cw: clamp(140px, 52vw, 220px); } .gm-carta.lado { opacity: .35; } .gm-cartas-seta { width: 24px; height: 32px; } }
 @media (max-height: 520px) { .gm-cartas-mesa { --cw: clamp(120px, 30vh, 170px); } .gm-carta-frase { display: none; } }
+
+/* verso da carta: mesmo tamanho e cor da carta; dentro, um "crachá" com uma pergunta de cada vez */
+.gm-cartas-mesa.so-meio { grid-template-columns: auto; justify-content: center; }
+.gm-carta.verso { cursor: default; padding: 10px 10px 8px; gap: 6px; }
+.gm-carta.verso.desvira { animation: gm-carta-desvira .26s ease-out; }
+@keyframes gm-carta-desvira { from { transform: rotateY(-90deg) scale(1.05); } }
+.gm-verso-topo { display: flex; align-items: center; gap: 8px; width: 100%; }
+.gm-verso-foto { width: 26%; aspect-ratio: 3 / 4; flex: none; overflow: hidden; background: rgba(255,255,255,.35); border: 2px solid rgba(0,0,0,.35); border-radius: 3px; display: flex; justify-content: center; }
+.gm-verso-foto .gm-esc-fig { height: 200%; align-items: flex-start; } /* só cabeça e peito */
+.gm-verso-foto .gm-esc-img, .gm-verso-foto svg { height: 100%; width: auto; image-rendering: pixelated; }
+.gm-verso-marca { font: 400 clamp(14px, 1.8vw, 22px) var(--f-title); color: #fff; letter-spacing: .14em; text-shadow: 2px 2px 0 rgba(0,0,0,.35); }
+.gm-verso-miolo { flex: 1; min-height: 0; width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 6px; padding: 8px; overflow: auto;
+  background: #f4efe6; border: 3px solid rgba(0,0,0,.4); border-radius: 4px; color: var(--ink); }
+.gm-verso-tit { font: 400 clamp(12px, 1.3vw, 15px) var(--f-text); letter-spacing: .08em; color: #7a5a3a; }
+.gm-verso-ops { display: flex; flex-direction: column; gap: 4px; }
+.gm-root .gm-verso-op { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 28px; padding: 2px 8px; text-align: left; cursor: pointer;
+  border: 2px solid var(--ink); border-radius: 4px; background: #fff; font: 400 clamp(12px, 1.25vw, 15px) var(--f-text); color: var(--ink); }
+.gm-root .gm-verso-op:hover { background: #fff6c8; } .gm-root .gm-verso-op.on { background: var(--amarelo); }
+.gm-root .gm-verso-nome { max-width: none; font-size: clamp(16px, 1.8vw, 20px); }
+.gm-verso-aviso { margin: 0; min-height: 1em; font: 400 13px var(--f-text); color: #fff; text-shadow: 1px 1px 0 rgba(0,0,0,.5); }
+.gm-carta.verso .gm-esc-pontos i { background: rgba(255,255,255,.45); } .gm-carta.verso .gm-esc-pontos i.on { background: #fff; }
+.gm-carta.verso::before { display: none; }
+
+/* transição da escolha: a carta vira no mesmo tamanho, as vizinhas somem; o verso (mesma cor) cresce depois */
+.gm-cartas-mesa.escolhendo .gm-carta.lado, .gm-cartas.escolhendo .gm-cartas-seta, .gm-cartas.escolhendo .gm-cartas-pe, .gm-cartas.escolhendo > .gm-esc-pontos { opacity: 0; transition: opacity .2s; pointer-events: none; }
+.gm-carta.verso { aspect-ratio: auto; width: var(--cw); height: calc(var(--cw) * 1.4); transition: width .38s cubic-bezier(.2,.9,.3,1.1), height .38s cubic-bezier(.2,.9,.3,1.1); }
+.gm-carta.verso.cresce { width: min(calc(var(--cw) * 1.75), 92vw); height: min(calc(var(--cw) * 1.55), 78vh); }
+.gm-carta.verso > * { opacity: 0; transition: opacity .2s; }
+.gm-carta.verso.cresce > * { opacity: 1; transition: opacity .25s .3s; }
+.gm-cartas:has(.verso) .gm-cartas-pe { opacity: 0; transition: opacity .25s .3s; }
+.gm-cartas.cresceu .gm-cartas-pe { opacity: 1; }
+.gm-carta.verso .gm-verso-foto { width: 22%; }
+
+/* foto do crachá = o mesmo recorte da miniatura dos diálogos (cabeça e peito) */
+.gm-verso-foto.gm-vn-eu { height: auto !important; aspect-ratio: 1; background-color: rgba(255,255,255,.35); background-repeat: no-repeat; background-size: 190% auto; background-position: 50% 4%; image-rendering: pixelated; }
