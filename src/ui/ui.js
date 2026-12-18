@@ -468,60 +468,54 @@ export function createUI(root, { game, bus }) {
         // verso da carta (pedido da Ary): MESMO tamanho, lugar e cor da carta escolhida; uma pergunta de cada vez lá dentro
         const n = NETO_BY_ID[escolhido], corpo = n.look.body, cor = (CARTA[n.id] || {}).cor || '#2ec4d6';
         const nome = h('input', { class: 'gm-esc-nome gm-verso-nome', type: 'text', maxlength: '16', placeholder: 'Seu nome', 'aria-label': 'Seu nome', autocomplete: 'off', spellcheck: 'false' });
-        const escudo = (t) => h('i', { class: 'gm-cracha-escudo', style: `background:linear-gradient(90deg,${t.cores[0]} 50%,${t.cores[1]} 50%)` });
-        const PERG = [
-          { tit: 'COMO TE CHAMAM?', nome: true },
-          { tit: 'O QUE FAZIA ANTES?', chave: 'oficio', ops: OFICIOS, rot: (o) => o.nome[corpo] || o.nome.cara },
-          { tit: 'TIME DO CORAÇÃO', chave: 'time', ops: TIMES, rot: (t) => t.nome, extra: escudo },
-          { tit: 'RÁDIO DA OFICINA', chave: 'radio', ops: RADIOS, rot: (r) => r.nome },
+        // ficha no estilo da referência da Ary: barras do que muda no jogo, seletores ◀ ▶, personagem e nome do lado
+        const STATS = [ // cada ofício enche uma barra (é o efeito de verdade dele no jogo)
+          { id: 'labia', nome: 'LÁBIA', oficio: 'vendas' }, { id: 'faro', nome: 'FARO', oficio: 'engenharia' },
+          { id: 'economia', nome: 'ECONOMIA', oficio: 'bico' }, { id: 'fama', nome: 'FAMA', oficio: 'influencer' },
+          { id: 'movimento', nome: 'MOVIMENTO', oficio: 'app' },
         ];
-        let q = 0;
-        const miolo = h('div', { class: 'gm-verso-miolo' });
-        const aviso = h('p', { class: 'gm-verso-aviso', 'aria-live': 'polite' });
-        const pontos = h('div', { class: 'gm-esc-pontos', 'aria-hidden': 'true' }, PERG.map(() => h('i')));
+        const BASE = 2, MAX = 5;
+        if (!ficha.oficio) ficha.oficio = OFICIOS[0].id; if (!ficha.time) ficha.time = TIMES[0].id; if (!ficha.radio) ficha.radio = RADIOS[0].id;
+        const barras = STATS.map((st) => { const segs = Array.from({ length: MAX }, () => h('i'));
+          return { st, segs, el: h('div', { class: 'gm-ficha-stat' }, h('span', { text: st.nome }), h('div', { class: 'gm-ficha-barra' }, segs)) }; });
+        const pintaBarras = () => barras.forEach(({ st, segs }) => { const v = BASE + (st.oficio === ficha.oficio ? 3 : 0); segs.forEach((sg, k) => { sg.className = k < v ? (st.oficio === ficha.oficio ? 'on forte' : 'on') : ''; }); });
+        const seletor = (titulo, opcoes, chave, rotulo, extra, dica) => {
+          const val = h('div', { class: 'gm-ficha-val' }), txt = h('p', { class: 'gm-ficha-dica' });
+          const pinta = () => { const i = opcoes.findIndex((o) => o.id === ficha[chave]), o = opcoes[i];
+            val.replaceChildren(extra ? extra(o) : '', h('span', { text: rotulo(o) })); txt.textContent = dica(o); pintaBarras(); };
+          const gira = (d) => { const i = opcoes.findIndex((o) => o.id === ficha[chave]); ficha[chave] = opcoes[(i + d + opcoes.length) % opcoes.length].id; bus.emit('sfx', { name: 'tecla' }); pinta(); };
+          pinta();
+          return h('div', { class: 'gm-ficha-sel' }, h('span', { class: 'gm-ficha-rot', text: titulo }),
+            h('div', { class: 'gm-ficha-linha' }, h('button', { class: 'gm-ficha-seta', 'aria-label': titulo + ': anterior', onclick: () => gira(-1) }), val, h('button', { class: 'gm-ficha-seta dir', 'aria-label': titulo + ': próximo', onclick: () => gira(1) })), txt);
+        };
+        const escudo = (t) => h('i', { class: 'gm-cracha-escudo', style: `background:linear-gradient(90deg,${t.cores[0]} 50%,${t.cores[1]} 50%)` });
         const cartao = h('div', { class: 'gm-carta meio verso desvira', style: `--carta:${cor}` },
-          h('div', { class: 'gm-verso-topo' }, h('div', { class: 'gm-verso-foto gm-vn-eu', style: { backgroundImage: `url("${new URL('../../' + n.sprite, import.meta.url).href}")` } }), h('div', { class: 'gm-verso-marca', text: 'CRACHÁ' })), // foto = a mesma miniatura dos diálogos
-          miolo, aviso, pontos);
-        const volta = h('button', { class: 'gm-cartas-op', onclick: () => (q > 0 ? mostra(q - 1) : passoCartas()) }, '‹ VOLTAR');
-        const vai = h('button', { class: 'gm-cartas-op on', onclick: () => avanca() });
+          h('div', { class: 'gm-ficha-janela' },
+            h('div', { class: 'gm-ficha-barra-tit' }, h('span', { text: 'FICHA DO FUNCIONÁRIO' }), h('b', { 'aria-hidden': 'true', text: '_ □ ×' })),
+            h('div', { class: 'gm-ficha-corpo' },
+              h('div', { class: 'gm-ficha-esq' },
+                h('div', { class: 'gm-ficha-stats' }, barras.map((b) => b.el)),
+                seletor('O QUE FAZIA ANTES', OFICIOS, 'oficio', (o) => o.nome[corpo] || o.nome.cara, null, (o) => o.dica),
+                seletor('TIME DO CORAÇÃO', TIMES, 'time', (t) => t.nome, escudo, (t) => `Torcedor do ${t.nome} dá mais gorjeta. O do ${TIME_BY_ID[t.rival]?.nome || 'rival'}… torce o nariz.`),
+                seletor('RÁDIO DA OFICINA', RADIOS, 'radio', (r) => r.nome, null, (r) => `Cliente que curte ${r.nome} fecha negócio mais fácil.`)),
+              h('div', { class: 'gm-ficha-dir' }, h('div', { class: 'gm-ficha-fig' }, figura(n)), h('label', { class: 'gm-ficha-nome' }, h('span', { class: 'gm-ficha-rot', text: 'NOME' }), nome)))));
+        const volta = h('button', { class: 'gm-cartas-op', onclick: () => passoCartas() }, '‹ VOLTAR');
+        const vai = h('button', { class: 'gm-cartas-op on', onclick: () => fim() }, 'PEGAR O ÔNIBUS');
         [volta, vai].forEach((b) => b.addEventListener('pointerenter', () => { volta.classList.toggle('on', b === volta); vai.classList.toggle('on', b === vai); }));
-        function mostra(i) {
-          q = i; aviso.textContent = '';
-          const P = PERG[q];
-          const tit = h('div', { class: 'gm-verso-tit', text: P.tit });
-          if (P.nome) { miolo.replaceChildren(tit, nome); if (matchMedia('(pointer:fine)').matches) setTimeout(() => nome.focus({ preventScroll: true }), 50); }
-          else {
-            const bs = P.ops.map((o) => h('button', { class: 'gm-verso-op' + (ficha[P.chave] === o.id ? ' on' : ''), role: 'radio', 'aria-checked': String(ficha[P.chave] === o.id),
-              onclick: () => { ficha[P.chave] = o.id; bus.emit('sfx', { name: 'clique' }); bs.forEach((b, k) => { const on = P.ops[k].id === o.id; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); }); setTimeout(avanca, 220); } },
-              P.extra ? P.extra(o) : null, h('span', { text: P.rot(o) })));
-            miolo.replaceChildren(tit, h('div', { class: 'gm-verso-ops', role: 'radiogroup', 'aria-label': P.tit }, bs));
-          }
-          [...pontos.children].forEach((p, k) => p.classList.toggle('on', k === q));
-          vai.textContent = q === PERG.length - 1 ? 'PEGAR O ÔNIBUS' : 'PRÓXIMO';
-        }
-        function avanca() {
-          const P = PERG[q];
-          if (P.chave && !ficha[P.chave]) { aviso.textContent = 'Escolhe um aí!'; return; }
-          if (q < PERG.length - 1) return mostra(q + 1);
-          fim();
-        }
         const p = h('div', { class: 'gm-cartas' },
           h('h2', { class: 'gm-cartas-tit', text: n.grupo === 'neta' ? 'Bora conhecer a neta' : 'Bora conhecer o neto' }),
           h('div', { class: 'gm-cartas-linha' }, h('div', { class: 'gm-cartas-mesa so-meio' }, cartao)),
           h('div', { class: 'gm-cartas-pe' }, volta, vai));
         palco.replaceChildren(p);
-        mostra(0);
         // vira no MESMO tamanho da carta e só depois cresce (pedido da Ary)
-        setTimeout(() => { cartao.classList.add('cresce'); p.classList.add('cresceu'); }, 300);
+        setTimeout(() => { cartao.classList.add('cresce'); p.classList.add('cresceu'); if (matchMedia('(pointer:fine)').matches) setTimeout(() => nome.focus({ preventScroll: true }), 350); }, 300);
         function fim() {
-          const falta = !ficha.oficio ? 1 : !ficha.time ? 2 : !ficha.radio ? 3 : 0;
-          if (falta) { mostra(falta); aviso.textContent = 'Falta essa aqui!'; return; }
           off(); palco.classList.add('gm-esc-espera'); // some a escolha; a porta fecha e escurece
           rs.cb = () => { ruaAnim.stop(); el.remove(); resolve(jogadorDe(escolhido, nome.value, ficha)); };
           rs.fechar = rs.t;
         }
-        nome.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); avanca(); } });
-        teclas = (e) => { if (e.target === nome) return; if (e.key === 'Escape') { e.preventDefault(); volta.click(); } else if (e.key === 'Enter') { e.preventDefault(); avanca(); } };
+        nome.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); fim(); } });
+        teclas = (e) => { if (e.target === nome) return; if (e.key === 'Escape') { e.preventDefault(); passoCartas(); } else if (e.key === 'Enter') { e.preventDefault(); fim(); } };
       }
 
       passoGrupo();
