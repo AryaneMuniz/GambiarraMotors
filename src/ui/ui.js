@@ -238,8 +238,10 @@ export function createUI(root, { game, bus }) {
     const s = vnStage(), me = speaker === 'player';
     s.N.textContent = nome || ''; s.N.style.setProperty('--nome-len', Math.max(8, (nome || '').length)); // nome numa caixinha embaixo do retrato (nome comprido encolhe pra caber)
     if (!me && look) { s.other = look; s.mood = mood || 'neutro'; }
-    s.A.classList.toggle('vazio', !s.other || me); s.A.classList.toggle('ouvindo', me); // você falando: o cliente sai da caixa, fica só seu nome
-    if (s.other) showRetrato(s.A, s.other, me ? s.mood : (mood || 'neutro'));
+    const eu = me ? game.state.player?.sprite : null; // você falando: aparece a SUA miniatura (cabeça e peito do seu neto/neta)
+    s.A.classList.toggle('vazio', me ? !eu : !s.other); s.A.classList.remove('ouvindo');
+    if (eu) { s.shown = 'eu'; s.A.replaceChildren(h('div', { class: 'gm-vn-eu', style: { backgroundImage: `url("${eu}")` } })); }
+    else if (!me && s.other) showRetrato(s.A, s.other, mood || 'neutro');
   }
   function vnLater() { clearTimeout(vnHide); vnHide = setTimeout(() => { if (vn) { const v = vn; vn = null; v.el.classList.remove('in'); v.box?.classList.add('gm-vn-sai'); setTimeout(() => { v.el.remove(); v.box?.remove(); }, 380); } }, 140); }
   function showDialogue({ speaker = 'customer', look, name, text = '', choices, mood = 'neutro' } = {}) {

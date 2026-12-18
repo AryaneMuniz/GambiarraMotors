@@ -1059,3 +1059,17 @@ body.gm-bigtext .gm-toast, body.gm-bigtext .cz-hint, body.gm-bigtext .gm-shop-de
 /* menu inicial no padrão do jogo: quadro dos botões turquesa meio transparente, borda creme */
 .gm-root .gm-menu-btns { background: linear-gradient(180deg, rgba(31,98,102,.82), rgba(14,50,54,.88)) !important; border: 3px solid var(--rpg-line) !important; border-radius: 4px !important; box-shadow: 0 0 0 3px var(--rpg-dark), 6px 6px 0 3px rgba(6,26,28,.4) !important; }
 .gm-root .gm-menu { background-image: linear-gradient(90deg, rgba(6,26,28,.55) 0, rgba(6,26,28,.3) 30%, rgba(6,26,28,0) 48%) !important; }
+
+/* ===== conversa v4 (referência da Ary): retrato GRANDE saindo pra cima da caixa; caixa baixinha que só cresce com texto grande ou opções ===== */
+.gm-root { --vn-pad: 10px; --vn-por: clamp(190px, 44vh, 400px); --vn-nome-h: clamp(26px, 4vh, 34px); --vn-txt-h: clamp(96px, 14vh, 136px); }
+@media (max-height: 520px) { .gm-root { --vn-por: clamp(150px, 46vh, 240px); --vn-txt-h: clamp(80px, 20vh, 110px); } }
+.gm-vn .gm-vn-actor { left: calc(var(--vn-esq, 2vw) + 2px); bottom: var(--vn-baixo); height: var(--vn-por); width: auto; }
+.gm-vn-nome { left: calc(var(--vn-esq, 2vw) + 6px); bottom: calc(var(--vn-baixo) + 6px); width: calc(var(--vn-por) * .78) !important; }
+.gm-root .gm-dlg.gm-vn-box, .gm-root .gm-dlg.gm-vn-box.com-opcoes { height: auto !important; min-height: var(--vn-txt-h); overflow: visible; padding-left: calc(var(--vn-por) * .8 + 20px) !important; padding-bottom: 14px !important; }
+.gm-root .gm-dlg.gm-vn-box.sem-retrato { padding-left: calc(var(--vn-por) * .8 + 20px) !important; }
+/* sua miniatura: recorte de cabeça e peito do seu personagem do jogo */
+.gm-vn-eu { height: 100%; aspect-ratio: 1; background-repeat: no-repeat; background-size: 190% auto; background-position: 50% 4%; }
+/* plaquinha do nome como na referência: do tamanho do nome, encaixada no canto de baixo da caixa */
+.gm-vn-nome { width: auto !important; min-width: calc(var(--vn-por) * .42); max-width: calc(var(--vn-por) * .95); padding: 0 18px !important;
+  left: calc(var(--vn-esq, 2vw) - 6px); bottom: calc(var(--vn-baixo) - 4px); font-size: clamp(15px, 1.7vw, 20px) !important; }
+.gm-vn-nome { height: clamp(32px, 4.8vh, 40px) !important; line-height: 1 !important; padding-bottom: 3px !important; }

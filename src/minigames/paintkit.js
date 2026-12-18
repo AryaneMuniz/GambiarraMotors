@@ -310,10 +310,11 @@ export function createStage(opts) {
   S.shake = (v = 0.35) => { if (SET.shake === false) return; shake = Math.max(shake, v); };
   S.flash = (v = 0.3, col) => { flash = v; flashCol = col || '200,40,42'; };
   S.rOf = (o) => o.hr || Math.max(o.hw || 0, o.hh || 0) || 30;
-  S.center = (o) => ({ x: o.x + o.hx, y: o.y + o.hy });
+  // alvos simples ({x, y} soltos, sem hx/hy/visible) também valem: antes o anel de "segura" não aparecia e o toque não pegava (vela, macaco)
+  S.center = (o) => ({ x: o.x + (o.hx || 0), y: o.y + (o.hy || 0) });
   S.hitObj = (o, p) => {
-    if (!o || !o.visible || !p) return false;
-    const cx = o.x + o.hx, cy = o.y + o.hy;
+    if (!o || o.visible === false || !p) return false;
+    const cx = o.x + (o.hx || 0), cy = o.y + (o.hy || 0);
     // folga de 20%: clique perto da peça também vale (dedo/mouse não é cirúrgico)
     return o.hw ? Math.abs(p.x - cx) < o.hw * 1.2 && Math.abs(p.y - cy) < o.hh * 1.2 : Math.hypot(p.x - cx, p.y - cy) < (o.hr || 30) * 1.2;
   };
@@ -399,11 +400,11 @@ export function createStage(opts) {
   function drawHl() {
     for (const h of hls) {
       if (h.pulse) for (const o of h.list) {
-        if (!o.visible) continue; const c = S.center(o), r = S.rOf(o) + 8 + Math.sin(S.anim * 6) * 5;
+        if (o.visible === false) continue; const c = S.center(o), r = S.rOf(o) + 8 + Math.sin(S.anim * 6) * 5;
         ctx.save(); ctx.setLineDash([10, 8]); ctx.lineDashOffset = -S.anim * 30; ctx.strokeStyle = 'rgba(255,223,0,.95)'; ctx.lineWidth = 4;
         ctx.beginPath(); ctx.arc(c.x, c.y, r, 0, TAU); ctx.stroke(); ctx.restore();
       }
-      if (h.hover && h.hover.visible) {
+      if (h.hover && h.hover.visible !== false) {
         const c = S.center(h.hover), r = S.rOf(h.hover) + 6;
         ctx.save(); ctx.strokeStyle = 'rgba(29,20,16,.7)'; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(c.x, c.y, r, 0, TAU); ctx.stroke();
         ctx.strokeStyle = '#ffdf00'; ctx.lineWidth = 4; ctx.stroke(); ctx.restore();
