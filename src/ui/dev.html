@@ -32,6 +32,7 @@ window.ui = ui; window.game = game; window.bus = bus;
 const job = { id: 1702, customer: { name: 'Dona Cida', archetype: 'dona_cida', look: randomLook(rng) }, car: { model: 'sedan', color: '#d9622b', plate: 'BRA2E19', nickname: 'minha Brasília' }, complaint: 'Ó, ela tá fazendo um tec-tec-tec quando eu piso, sabe?', faults: ['spark'], difficulty: 1, stage: 'arrived' };
 const A = {
   menu: () => ui.showMainMenu().then((r) => ui.toast('menu: ' + r)),
+  escolha: () => ui.showEscolha().then((r) => ui.toast('escolheu ' + (r?.name || '?'))),
   criador: () => ui.showCreator(state.player).then((l) => { state.player = l; ui.toast('Oi, ' + l.name + '!', 'ok'); }),
   hud: () => ui.showHUD(state),
   dinheiro: () => { state.money += 80; bus.emit('state:changed', { state }); },
