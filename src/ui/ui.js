@@ -15,6 +15,7 @@ import { PHASES } from '../data/upgrades.js';
 import { animate } from './loading.js';
 import { drawBeachPixel } from './loading-pixel.js';
 import { drawRuaPixel, drawRuaCarregando, setProgressoOnibus, ONIBUS_PARADO } from './menu-rua.js';
+import { videoLoop } from './fundo-video.js';
 import { createSavingDrawer } from './saving.js';
 
 // ---------- utilidades ----------
@@ -316,8 +317,9 @@ export function createUI(root, { game, bus }) {
       const hasSave = (st.day || 0) > 0;
       let confirmNew = false;
       const btns = [];
-      const rua = h('canvas', { class: 'gm-scene-cv gm-menu-rua', 'aria-hidden': 'true' }), ruaAnim = animate(rua, drawRuaPixel);
-      const go = (id) => { off(); ruaAnim.stop(); closeLayer(el); resolve(id); };
+      const fundo = videoLoop(new URL('../../assets/cenario/carregando.mp4', import.meta.url).href); // mesmo pôr do sol em vídeo da tela de carregamento
+      const rua = h('canvas', { class: 'gm-scene-cv gm-menu-rua', 'aria-hidden': 'true' }), ruaAnim = animate(rua, (ctx, w, hh, t) => { if (!fundo.draw(ctx, w, hh)) drawRuaPixel(ctx, w, hh, t); });
+      const go = (id) => { off(); ruaAnim.stop(); fundo.stop(); closeLayer(el); resolve(id); };
       if (hasSave) btns.push(h('button', { class: 'gm-btn big verde', onclick: () => go('continuar') }, h('span', { text: 'Continuar' }), h('small', { text: `Dia ${st.day} · ${money(st.money)}` })));
       const novo = h('button', { class: 'gm-btn big' + (hasSave ? '' : ' verde'), onclick: () => {
         if (hasSave && !confirmNew) { confirmNew = true; novo.classList.add('rosa'); novo.querySelector('span').textContent = 'Começar do zero?'; novo.querySelector('small').textContent = 'Toque de novo: o jogo salvo será apagado'; return; }
@@ -771,7 +773,9 @@ export function createUI(root, { game, bus }) {
       const el = layer('gm-loading', { role: 'status', 'aria-label': 'Carregando' }, cv,
         h('div', { class: 'gm-load-top' }, logoEl(true),
           h('div', { class: 'gm-load-track' }, h('div', { class: 'gm-load-bar' }, fill), car), h('div', { class: 'gm-load-line' }, txt, pct)));
-      loading = { el, fill, car, pct, txt, shown: 0, target: 0, anim: animate(cv, drawRuaCarregando) };
+      // fundo: o cenário do pôr do sol em vídeo, repetindo sem tranco; enquanto o vídeo não chega, a rua de pixel
+      const fundo = videoLoop(new URL('../../assets/cenario/carregando.mp4', import.meta.url).href);
+      loading = { el, fill, car, pct, txt, shown: 0, target: 0, fundo, anim: animate(cv, (ctx, w, h, t) => { if (!fundo.draw(ctx, w, h)) drawRuaCarregando(ctx, w, h, t); }) };
       const step = () => { if (!loading) return; const L = loading; L.shown += (L.target - L.shown) * 0.12; if (L.target - L.shown < 0.002) L.shown = L.target;
         const v = L.shown * 100; setProgressoOnibus(L.shown); L.pct.textContent = Math.floor(v) + '%'; /* o ônibus é a barra */ L.raf = requestAnimationFrame(step); };
       step();
@@ -783,7 +787,7 @@ export function createUI(root, { game, bus }) {
     if (!loading) return;
     const l = loading; loading = null; cancelAnimationFrame(l.raf);
     l.el.classList.add('gm-out');
-    setTimeout(() => { l.anim.stop(); l.el.remove(); }, 400);
+    setTimeout(() => { l.anim.stop(); l.fundo?.stop(); l.el.remove(); }, 400);
   }
   function showSaving() {
     return new Promise((resolve) => {
