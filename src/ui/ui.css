@@ -1045,3 +1045,14 @@ body.gm-bigtext .gm-toast, body.gm-bigtext .cz-hint, body.gm-bigtext .gm-shop-de
 .gm-root .gm-rel-barra i.ruim { background: #e0604f; }
 .gm-root .gm-ajuda b { color: var(--rpg-sel); font-size: 17px; }
 .gm-root .gm-ajuda p { margin: 2px 0 8px; font-size: 16px; line-height: 1.4; }
+
+/* ===== conversa v3 (pedido da Ary): a caixa transparente ENGLOBA o retrato e a plaquinha do nome ===== */
+.gm-root { --vn-pad: 10px; --vn-caixa-h: clamp(150px, 25vh, 220px); --vn-caixa-op: clamp(190px, 34vh, 320px); --vn-nome-h: clamp(26px, 4vh, 34px);
+  --vn-por: calc(var(--vn-caixa-h) - var(--vn-nome-h) - 2 * var(--vn-pad) - 4px); }
+@media (max-height: 620px) { .gm-root { --vn-caixa-h: 31vh; --vn-caixa-op: 42vh; } }
+.gm-vn .gm-vn-actor { left: calc(var(--vn-esq, 2vw) + var(--vn-pad)); bottom: calc(var(--vn-baixo) + var(--vn-pad) + var(--vn-nome-h) + 4px); height: var(--vn-por); width: auto; }
+.gm-vn-nome { left: calc(var(--vn-esq, 2vw) + var(--vn-pad)); bottom: calc(var(--vn-baixo) + var(--vn-pad)); width: var(--vn-por) !important; height: var(--vn-nome-h); }
+.gm-root .gm-dlg.gm-vn-box { left: var(--vn-esq, 2vw); width: var(--vn-larg, min(96vw, 980px)); height: var(--vn-caixa-h); padding-left: calc(var(--vn-por) + 2 * var(--vn-pad) + 14px) !important; overflow: hidden; }
+.gm-root .gm-dlg.gm-vn-box.sem-retrato { padding-left: calc(var(--vn-por) + 2 * var(--vn-pad) + 14px) !important; padding-bottom: 14px !important; }
+.gm-root .gm-dlg.gm-vn-box.com-opcoes { height: auto; min-height: var(--vn-caixa-op); } /* com opções cresce pra cima até caber TODAS */
+.gm-root .gm-vn-box .gm-dlg-choices { margin-top: 6px; }

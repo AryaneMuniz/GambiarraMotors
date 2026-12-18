@@ -234,7 +234,7 @@ export function createUI(root, { game, bus }) {
     const s = vnStage(), me = speaker === 'player';
     s.N.textContent = nome || ''; s.N.style.setProperty('--nome-len', Math.max(8, (nome || '').length)); // nome numa caixinha embaixo do retrato (nome comprido encolhe pra caber)
     if (!me && look) { s.other = look; s.mood = mood || 'neutro'; }
-    s.A.classList.toggle('vazio', !s.other); s.A.classList.toggle('ouvindo', me);
+    s.A.classList.toggle('vazio', !s.other || me); s.A.classList.toggle('ouvindo', me); // você falando: o cliente sai da caixa, fica só seu nome
     if (s.other) showRetrato(s.A, s.other, me ? s.mood : (mood || 'neutro'));
   }
   function vnLater() { clearTimeout(vnHide); vnHide = setTimeout(() => { if (vn) { const v = vn; vn = null; v.el.classList.remove('in'); v.box?.classList.add('gm-vn-sai'); setTimeout(() => { v.el.remove(); v.box?.remove(); }, 380); } }, 140); }
@@ -550,15 +550,13 @@ export function createUI(root, { game, bus }) {
       // e se não couber, começam logo depois do painel (pedido da Ary)
       dlg.style.left = dlg.style.width = dlg.style.transform = '';
       const W = innerWidth, m = Math.max(4, W * 0.02);
-      const por = vn?.other && vn.A?.isConnected ? vn.A.offsetHeight : 0;
-      const lado = por * 0.82; // a caixa começa aqui, logo depois do personagem (a imagem fica inteira)
-      let caixa = Math.min(620, W - 2 * m - lado), grupo = lado + caixa, esq = (W - grupo) / 2;
+      let larg = Math.min(W - 2 * m, 980), esq = (W - larg) / 2; // caixa com o retrato DENTRO: centralizada
       if (job) {
         const jr = job.getBoundingClientRect();
-        if (esq < jr.right + 12) { esq = jr.right + 12; caixa = Math.max(260, Math.min(caixa, W * 0.8 - esq - lado)); } /* não fica por cima do painel e acaba antes da janela */
+        if (esq < jr.right + 12) { esq = jr.right + 12; larg = Math.max(320, Math.min(larg, W - esq - m)); } /* não fica por cima do painel */
         mh = Math.max(80, innerHeight - jr.top - 10) + 'px'; ov = 'auto'; // painel inteiro até o fim da tela; se não couber, rola
       }
-      root.style.setProperty('--vn-esq', Math.round(esq) + 'px'); root.style.setProperty('--vn-caixa-esq', Math.round(esq + lado) + 'px'); root.style.setProperty('--vn-larg', Math.round(caixa) + 'px');
+      root.style.setProperty('--vn-esq', Math.round(esq) + 'px'); root.style.setProperty('--vn-caixa-esq', Math.round(esq) + 'px'); root.style.setProperty('--vn-larg', Math.round(larg) + 'px');
       return aplica();
     }
     for (const v of ['--vn-esq', '--vn-caixa-esq', '--vn-larg']) root.style.removeProperty(v);
