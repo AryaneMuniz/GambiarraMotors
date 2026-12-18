@@ -104,6 +104,15 @@ export function makeSprite(w, h, fn, s = 1) {
   const g = c.getContext('2d'); g.setTransform(s, 0, 0, s, (w * s) / 2, (h * s) / 2); fn(g, w, h); c.lw = w; c.lh = h; return c;
 }
 
+// ---------- mãozinha de dica (imagem da Ary: assets/ui/mao.png, 14x31, ponta do dedo em cima no meio) ----------
+const maoImg = typeof Image !== 'undefined' ? new Image() : null;
+if (maoImg) maoImg.src = new URL('../../assets/ui/mao.png', import.meta.url).href; // funciona de qualquer página
+function maoSprite() { // amplia sem suavizar pra ~120 unidades de altura; tipX = ponta do dedo
+  if (!maoImg || !maoImg.complete || !maoImg.naturalWidth) return null;
+  const s = 4, c = document.createElement('canvas'); c.width = maoImg.naturalWidth * s; c.height = maoImg.naturalHeight * s;
+  const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(maoImg, 0, 0, c.width, c.height);
+  c.lw = c.width; c.lh = c.height; c.tipX = 6.5 * s; c.mao = true; return c;
+}
 // ---------- mão de luva e ferramentas (sprites) ----------
 function drawGlove(g) { // ponta do indicador em (-35,-45)
   const cap = (x0, y0, x1, y1, w, col) => { g.lineCap = 'round'; g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); };
@@ -259,7 +268,7 @@ export function createStage(opts) {
   let bgOld = null, bgFade = 0, fadeRate = 2;
   S.setBg = (c, fade = 0) => { if (fade && S.bg) { bgOld = S.bg; bgFade = 1; fadeRate = 1000 / fade; } S.bg = c; };
   const tools = {};
-  const tool = (k) => tools[k] || (tools[k] = bakePixel(k === 'hand' ? makeSprite(110, 120, drawGlove, bgS) : k === 'wrench' ? makeSprite(400, 60, drawWrench, bgS)
+  const tool = (k) => tools[k] || (k === 'hand' && (tools[k] = maoSprite())) || (k === 'hand' ? (tools.luva || (tools.luva = bakePixel(makeSprite(110, 120, drawGlove, bgS), pxU))) : tools[k] = bakePixel(k === 'wrench' ? makeSprite(400, 60, drawWrench, bgS)
     : k === 'gun' ? makeSprite(300, 300, drawGun, bgS) : k === 'spray' ? makeSprite(130, 170, drawSpray, bgS) : makeSprite(220, 50, drawScraper, bgS), pxU));
   S.tool = tool;
 
@@ -400,13 +409,13 @@ export function createStage(opts) {
       const img = tool(S.cursor), hov = [...hls].some((h) => h.hover);
       const s = S.pressed ? 0.9 : hov ? 1.08 : 1;
       ctx.save(); ctx.translate(p.x, p.y); ctx.scale(s, s);
-      if (S.cursor === 'hand') ctx.drawImage(img, 35 - img.lw / 2, 45 - img.lh / 2, img.lw, img.lh);
+      if (S.cursor === 'hand') { if (img.mao) { ctx.rotate(-0.42); ctx.drawImage(img, -img.tipX, 0, img.lw, img.lh); } else ctx.drawImage(img, 35 - img.lw / 2, 45 - img.lh / 2, img.lw, img.lh); } // ponta do dedo no ponteiro, mão meio de ladinho
       else if (S.cursor === 'spray') ctx.drawImage(img, 55 - img.lw / 2, 75 - img.lh / 2, img.lw, img.lh);
       else { ctx.rotate(-0.5); ctx.drawImage(img, 100 - img.lw / 2, -img.lh / 2, img.lw, img.lh); }
       ctx.restore();
     } else if (tap && S.anim - tap.t < 0.35 && S.cursor === 'hand') {
       const img = tool('hand'), e = (S.anim - tap.t) / 0.35;
-      ctx.save(); ctx.globalAlpha = 1 - e; ctx.translate(tap.x, tap.y); ctx.drawImage(img, 35 - img.lw / 2, 45 - img.lh / 2, img.lw, img.lh); ctx.restore();
+      ctx.save(); ctx.globalAlpha = 1 - e; ctx.translate(tap.x, tap.y); if (img.mao) { ctx.rotate(-0.42); ctx.drawImage(img, -img.tipX, 0, img.lw, img.lh); } else ctx.drawImage(img, 35 - img.lw / 2, 45 - img.lh / 2, img.lw, img.lh); ctx.restore();
     }
     ctx.restore();
     if (flash > 0) { ctx.fillStyle = `rgba(${flashCol},${flash})`; ctx.fillRect(0, 0, W, H); }
