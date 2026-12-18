@@ -1096,3 +1096,6 @@ body.gm-menu-aberto #ui { z-index: 30; } /* menu do jogo por cima até do minijo
   box-shadow: 0 0 0 3px var(--rpg-dark), 6px 6px 0 3px rgba(6,26,28,.4); }
 .gm-root .gm-esc-card-wrap .gm-title { color: var(--rpg-line); text-shadow: 2px 2px 0 var(--rpg-dark); font-family: var(--f-text); }
 .gm-root .gm-esc-dois .gm-btn { min-width: 180px; justify-content: center !important; }
+
+/* retratos na grade de pixel do desenho (128 px): ampliados com pixel duro, sem ficar lisinho (pedido da Ary) */
+.gm-vn-img, .gm-cad-gente img { image-rendering: pixelated !important; }

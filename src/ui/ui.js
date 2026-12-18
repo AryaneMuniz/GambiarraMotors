@@ -217,7 +217,7 @@ export function createUI(root, { game, bus }) {
     d.resolve(value);
   }
   // ---- tela de visual novel: cenário escurecido atrás, quem conversa com você grande no centro, caixa de texto embaixo ----
-  // Você não aparece (só o seu nome quando fala). O retrato é a imagem pronta assets/retratos/<retrato>_<expressão>.webp;
+  // Você não aparece (só o seu nome quando fala). O retrato é a imagem pronta assets/retratos/px/<retrato>_<expressão>.png (na grade de pixel do desenho, ampliada com pixel duro);
   // sem imagem, cai no retrato em pixel feito do próprio boneco.
   let vn = null, vnHide = 0;
   const semRetrato = new Set();
@@ -230,7 +230,7 @@ export function createUI(root, { game, bus }) {
     const key = look.retrato, want = JSON.stringify([look, mood]);
     if (vn) vn.shown = want;
     const fallback = () => { if (vn?.shown !== want) return; const cv = busto(look, { mood, civil: true }); cv.className = 'gm-vn-px'; el.replaceChildren(cv); };
-    const urls = key ? [`assets/retratos/${key}_${mood}.webp`, `assets/retratos/${key}_neutro.webp`].filter((u, i, a) => a.indexOf(u) === i && !semRetrato.has(u)) : [];
+    const urls = key ? [mood, 'neutro'].map((m) => new URL(`../../assets/retratos/px/${key}_${m}.png`, import.meta.url).href).filter((u, i, a) => a.indexOf(u) === i && !semRetrato.has(u)) : [];
     const next = (i) => { if (i >= urls.length) return fallback();
       const img = new Image(); img.className = 'gm-vn-img'; img.alt = '';
       img.onload = () => { if (vn?.shown === want) el.replaceChildren(img); }; img.onerror = () => { semRetrato.add(urls[i]); next(i + 1); }; img.src = urls[i]; };
@@ -811,7 +811,7 @@ export function createUI(root, { game, bus }) {
       divida ? h('p', { class: 'gm-cad-divida', text: divida }) : null,
       h('h3', { class: 'gm-cad-tit', text: 'Gente que você conheceu' }),
       gente.length ? h('ul', { class: 'gm-cad-gente' }, gente.map((g) => h('li', {},
-        h('img', { src: new URL(`../../assets/retratos/${g.retrato}_neutro.webp`, import.meta.url).href, alt: '' }),
+        h('img', { src: new URL(`../../assets/retratos/px/${g.retrato}_neutro.png`, import.meta.url).href, alt: '' }),
         h('div', {}, h('b', { text: g.nome }), h('small', { text: REL_TXT(g.rel) }), barra(g.rel), g.sobre ? h('small', { class: 'gm-cad-sobre', text: g.sobre }) : null))))
         : h('p', { text: 'Ainda ninguém. O bairro já já aparece.' }),
     ];

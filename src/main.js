@@ -336,7 +336,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 const EXPRESSOES = ['neutro', 'feliz', 'bravo', 'pensando', 'triste', 'surpreso', 'desconfiado', 'envergonhado'];
 function precarregar() {
   const looks = [JUCA, ...Object.values(PERSONAGENS).map((p) => p.look)];
-  for (const l of looks) { new Image().src = l.sprite; for (const e of EXPRESSOES) new Image().src = `assets/retratos/${l.retrato}_${e}.webp`; }
+  for (const l of looks) { new Image().src = l.sprite; for (const e of EXPRESSOES) new Image().src = `assets/retratos/px/${l.retrato}_${e}.png`; }
 }
 setTimeout(precarregar, 1200);
 async function abertura() { // o ônibus já te deixou (tela da escolha); corta direto pro Tio Juca na oficina
