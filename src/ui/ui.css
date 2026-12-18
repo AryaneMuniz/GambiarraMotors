@@ -932,14 +932,17 @@ body.gm-bigtext .gm-toast, body.gm-bigtext .cz-hint, body.gm-bigtext .gm-shop-de
 .gm-vn { z-index: 11; } /* retrato e nome por cima da caixa; não pega clique */
 .gm-vn::before { backdrop-filter: none; -webkit-backdrop-filter: none; background: linear-gradient(transparent 50%, rgba(6,10,36,.4)); }
 .gm-vn::after { display: none; }
-.gm-vn .gm-vn-actor { left: max(4px, 2vw); right: auto; bottom: var(--vn-baixo); height: var(--vn-por); transform: translateY(50px); transform-origin: bottom left; }
+.gm-root { --vn-nome-h: clamp(32px, 5.4vh, 42px); }
+/* retrato apoiado em cima da plaquinha do nome (como no RPG de referência) */
+.gm-vn .gm-vn-actor { left: max(4px, 2vw); right: auto; bottom: calc(var(--vn-baixo) + var(--vn-nome-h) - 4px); height: var(--vn-por); transform: translateY(50px); transform-origin: bottom left; }
 .gm-vn.in .gm-vn-actor { transform: none; }
-.gm-vn-nome { position: absolute; z-index: 2; left: calc(max(4px, 2vw) + 12px); bottom: calc(var(--vn-baixo) + 10px); max-width: calc(var(--vn-por) - 20px);
+.gm-vn-nome { position: absolute; z-index: 2; left: max(4px, 2vw); bottom: var(--vn-baixo); width: var(--vn-por); /* mesma largura do retrato: nada da roupa sobra pros lados */ height: var(--vn-nome-h); box-sizing: border-box;
+  display: flex; align-items: center; justify-content: center; text-align: center;
   background: linear-gradient(180deg, var(--rpg-a), var(--rpg-b)); border: 3px solid var(--rpg-line); border-radius: 4px; box-shadow: 0 0 0 3px var(--rpg-dark);
-  color: var(--rpg-sel); font: 700 clamp(14px, 2vw, 18px) var(--f-title); text-transform: uppercase; letter-spacing: 1px; padding: 4px 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  color: var(--rpg-line); font: 700 clamp(16px, 2.3vw, 22px) var(--f-text); letter-spacing: .5px; text-transform: none; padding: 0 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   opacity: 0; transform: translateY(12px); transition: opacity .25s, transform .3s; }
 .gm-vn.in .gm-vn-nome:not(:empty) { opacity: 1; transform: none; }
-.gm-root .gm-dlg.gm-vn-box { left: max(4px, 2vw); right: max(4px, 2vw); width: auto; max-width: 1400px; transform: none; bottom: var(--vn-baixo); padding-left: calc(var(--vn-por) * .82) !important; min-height: calc(var(--vn-por) * .44);
+.gm-root .gm-dlg.gm-vn-box { left: max(4px, 2vw); right: max(4px, 2vw); width: auto; max-width: 1400px; transform: none; bottom: var(--vn-baixo); padding-left: calc(var(--vn-por) + 14px) !important; min-height: calc(var(--vn-por) * .44);
   background: linear-gradient(180deg, rgba(36,55,143,.62), rgba(14,23,78,.72)) !important; -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
 .gm-root .gm-dlg.gm-vn-box.sem-retrato { padding-left: 18px !important; padding-bottom: 56px !important; }
 .gm-vn-box .gm-dlg-name { display: none; }
