@@ -406,10 +406,9 @@ export function createUI(root, { game, bus }) {
       // 0) neta ou neto (pedido da Ary): duas cartas, cada uma com os três do grupo juntinhos
       function passoGrupo() {
         const opc = ['neta', 'neto'].map((g) => {
-          const trio = NETOS.filter((n) => n.grupo === g);
-          const c = h('button', { class: 'gm-carta meio gm-carta-grupo', style: `--carta:${g === 'neta' ? '#ff7aa8' : '#2ec4d6'}`, onclick: () => { grupo = g; idx = 0; bus.emit('sfx', { name: 'clique' }); passoCartas(); } },
-            h('div', { class: 'gm-carta-rot', text: g === 'neta' ? 'NETA' : 'NETO' }),
-            h('div', { class: 'gm-carta-trio' }, trio.map((n) => figura(n))));
+          // só a palavra, e a MESMA cor nas duas (pedido da Ary: nada de rosa pra menina e azul pra menino)
+          const c = h('button', { class: 'gm-carta meio gm-carta-grupo', style: '--carta:#1f6266', onclick: () => { grupo = g; idx = 0; bus.emit('sfx', { name: 'clique' }); passoCartas(); } },
+            h('div', { class: 'gm-carta-palavra', text: g === 'neta' ? 'NETA' : 'NETO' }));
           return c;
         });
         const p = h('div', { class: 'gm-cartas' },
