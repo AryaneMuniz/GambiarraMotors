@@ -15,7 +15,6 @@ import { PHASES } from '../data/upgrades.js';
 import { animate } from './loading.js';
 import { drawBeachPixel } from './loading-pixel.js';
 import { drawRuaPixel, ONIBUS_PARADO } from './menu-rua.js';
-import { videoLoop } from './fundo-video.js';
 import { createRuaViva, RUA_W, RUA_H } from './rua-viva.js';
 import { PERSONAGENS, EVENTOS_ATO1 } from '../data/ato1.js';
 import { createSavingDrawer } from './saving.js';
@@ -329,9 +328,8 @@ export function createUI(root, { game, bus }) {
       const hasSave = (st.day || 0) > 0;
       let confirmNew = false;
       const btns = [];
-      const fundo = pegaSol(); // mesmo pôr do sol em vídeo da tela de carregamento (continua de onde estava)
-      const rua = h('canvas', { class: 'gm-scene-cv gm-menu-rua', 'aria-hidden': 'true' }), ruaAnim = animate(rua, (ctx, w, hh) => { fundo.draw(ctx, w, hh); });
-      const go = (id) => { off(); ruaAnim.stop(); soltaSol(); closeLayer(el); resolve(id); };
+      const rua = h('canvas', { class: 'gm-scene-cv gm-menu-rua', 'aria-hidden': 'true' }), ruaAnim = animate(rua, (ctx, w, hh) => { desenhaRua(ctx, w, hh); }); // a mesma rua viva do carregamento
+      const go = (id) => { off(); ruaAnim.stop(); closeLayer(el); resolve(id); };
       if (hasSave) btns.push(h('button', { class: 'gm-btn big verde', onclick: () => go('continuar') }, h('span', { text: 'Continuar' }), h('small', { text: `Dia ${st.day} · ${money(st.money)}` })));
       const novo = h('button', { class: 'gm-btn big' + (hasSave ? '' : ' verde'), onclick: () => {
         if (hasSave && !confirmNew) { confirmNew = true; novo.classList.add('rosa'); novo.querySelector('span').textContent = 'Começar do zero?'; novo.querySelector('small').textContent = 'Toque de novo: o jogo salvo será apagado'; return; }
@@ -356,17 +354,12 @@ export function createUI(root, { game, bus }) {
       // no fim a porta fecha, a tela escurece devagar e corta pra oficina (sem ninguém descendo, pedido da Ary)
       const rs = { t: 0, fechar: null, feito: false, cb: null };
       // fundo próprio desta cena (rua larga com ponto de ônibus); o ônibus (pixel art) vem da direita e para com a porta na frente da oficina
-      const fundo = new Image(); fundo.src = new URL('../../assets/cenario/escolha-rua.webp', import.meta.url).href; // cenário parado...
-      const viva = createRuaViva(fundo); // ...e o que mexe (bandeirinhas, pipa, nuvens, varal, passarinhos, luzes) desenhado por código
       const busImg = (n) => { const i = new Image(); i.src = new URL(`../../assets/cenario/onibus-${n}.webp`, import.meta.url).href; return i; };
       const busF = busImg('fechado'), busA = busImg('aberto');
       const FW = RUA_W, FH = RUA_H, BUS_W = 546, BUS_CHAO = 614, BUS_PARA = 459; // em pixels da foto do cenário (1344x756)
       const cenaRua = (ctx, w, h2, t) => {
         rs.t = t;
-        const s = Math.max(w / FW, h2 / FH), ox = (w - FW * s) / 2, oy = (h2 - FH * s) / 2; // "cobrir a tela" sem distorcer
-        ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-        if (fundo.complete && fundo.naturalWidth) ctx.drawImage(fundo, ox, oy, FW * s, FH * s); else { ctx.fillStyle = '#e9824a'; ctx.fillRect(0, 0, w, h2); }
-        viva.draw(ctx, ox, oy, s, t);
+        const { s, ox, oy } = desenhaRua(ctx, w, h2); // a rua viva (a mesma do carregamento e do menu)
         const chega = Math.min(1, t / 2.2), e = 1 - (1 - chega) ** 3;
         let porta = t < 2.4 ? 0 : Math.min(1, (t - 2.4) / 0.25), escuro = 0;
         if (rs.fechar != null) { const f = t - rs.fechar; porta = f < 0.35 ? 1 : 0; escuro = Math.min(1, Math.max(0, (f - 0.6) / 1.6)); if (f > 2.4 && !rs.feito) { rs.feito = true; rs.cb && rs.cb(); } }
@@ -857,10 +850,17 @@ export function createUI(root, { game, bus }) {
   }
 
   // ================= CARREGANDO / SALVANDO =================
-  // um vídeo só do pôr do sol pro carregamento e pro menu: quem usa pega, quem sai solta (para quando ninguém usa)
-  let sol = null, solUsos = 0;
-  function pegaSol() { if (!sol) sol = videoLoop(new URL('../../assets/cenario/carregando.mp4', import.meta.url).href); solUsos++; return sol; }
-  function soltaSol() { setTimeout(() => { solUsos--; if (solUsos <= 0 && sol) { sol.stop(); sol = null; solUsos = 0; } }, 1500); }
+  // a rua viva (cenário novo + bandeirinhas, pipa, nuvens, varal, amigos no bar) é UMA só pro carregamento, o menu e a chegada:
+  // o tempo dela corre desde que o jogo abriu, então nada recomeça quando uma tela passa pra outra
+  let ruaFundo = null, ruaViva = null; const rua0 = performance.now();
+  function desenhaRua(ctx, w, h2) {
+    if (!ruaFundo) { ruaFundo = new Image(); ruaFundo.src = new URL('../../assets/cenario/escolha-rua.webp', import.meta.url).href; ruaViva = createRuaViva(ruaFundo); }
+    const s = Math.max(w / RUA_W, h2 / RUA_H), ox = (w - RUA_W * s) / 2, oy = (h2 - RUA_H * s) / 2; // cobre a tela sem distorcer
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    if (ruaFundo.complete && ruaFundo.naturalWidth) ctx.drawImage(ruaFundo, ox, oy, RUA_W * s, RUA_H * s); else { ctx.fillStyle = '#e9824a'; ctx.fillRect(0, 0, w, h2); }
+    ruaViva.draw(ctx, ox, oy, s, (performance.now() - rua0) / 1000);
+    return { s, ox, oy };
+  }
   let loading = null;
   function showLoading(progress = 0, label) {
     const p = Math.max(0, Math.min(1, Number(progress) || 0));
@@ -869,9 +869,8 @@ export function createUI(root, { game, bus }) {
       const pct = h('b', { text: Math.round(p * 100) + '%' }), txt = h('span', { text: 'Chegando na oficina…' });
       const el = layer('gm-loading', { role: 'status', 'aria-label': 'Carregando' }, cv,
         h('div', { class: 'gm-carrega' }, h('i', { class: 'gm-carrega-pneu', 'aria-hidden': 'true' }), txt, pct));
-      // fundo: o mesmo pôr do sol em vídeo do menu (o vídeo segue rodando quando o menu aparece, sem recomeçar)
-      const fundo = pegaSol();
-      loading = { el, pct, txt, shown: p, target: p, anim: animate(cv, (ctx, w, h) => { fundo.draw(ctx, w, h); }) };
+      // fundo: a rua viva (a mesma do menu e da chegada do ônibus)
+      loading = { el, pct, txt, shown: p, target: p, anim: animate(cv, (ctx, w, h) => { desenhaRua(ctx, w, h); }) };
       const step = () => { if (!loading) return; const L = loading; L.shown += (L.target - L.shown) * 0.12; if (L.target - L.shown < 0.002) L.shown = L.target;
         L.pct.textContent = Math.floor(L.shown * 100) + '%'; L.raf = requestAnimationFrame(step); };
       step();
@@ -883,7 +882,7 @@ export function createUI(root, { game, bus }) {
     if (!loading) return;
     const l = loading; loading = null; cancelAnimationFrame(l.raf);
     l.el.classList.add('gm-out');
-    setTimeout(() => { l.anim.stop(); soltaSol(); l.el.remove(); }, 400);
+    setTimeout(() => { l.anim.stop(); l.el.remove(); }, 400);
   }
   function showSaving() {
     return new Promise((resolve) => {
