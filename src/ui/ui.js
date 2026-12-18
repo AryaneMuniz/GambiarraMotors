@@ -14,7 +14,7 @@ import { busto } from './busto.js';
 import { PHASES } from '../data/upgrades.js';
 import { animate } from './loading.js';
 import { drawBeachPixel } from './loading-pixel.js';
-import { drawRuaPixel, drawRuaCarregando, setProgressoOnibus, ONIBUS_PARADO } from './menu-rua.js';
+import { drawRuaPixel, ONIBUS_PARADO } from './menu-rua.js';
 import { videoLoop } from './fundo-video.js';
 import { PERSONAGENS, EVENTOS_ATO1 } from '../data/ato1.js';
 import { createSavingDrawer } from './saving.js';
@@ -328,9 +328,9 @@ export function createUI(root, { game, bus }) {
       const hasSave = (st.day || 0) > 0;
       let confirmNew = false;
       const btns = [];
-      const fundo = videoLoop(new URL('../../assets/cenario/carregando.mp4', import.meta.url).href); // mesmo pôr do sol em vídeo da tela de carregamento
-      const rua = h('canvas', { class: 'gm-scene-cv gm-menu-rua', 'aria-hidden': 'true' }), ruaAnim = animate(rua, (ctx, w, hh, t) => { if (!fundo.draw(ctx, w, hh)) drawRuaPixel(ctx, w, hh, t); });
-      const go = (id) => { off(); ruaAnim.stop(); fundo.stop(); closeLayer(el); resolve(id); };
+      const fundo = pegaSol(); // mesmo pôr do sol em vídeo da tela de carregamento (continua de onde estava)
+      const rua = h('canvas', { class: 'gm-scene-cv gm-menu-rua', 'aria-hidden': 'true' }), ruaAnim = animate(rua, (ctx, w, hh) => { fundo.draw(ctx, w, hh); });
+      const go = (id) => { off(); ruaAnim.stop(); soltaSol(); closeLayer(el); resolve(id); };
       if (hasSave) btns.push(h('button', { class: 'gm-btn big verde', onclick: () => go('continuar') }, h('span', { text: 'Continuar' }), h('small', { text: `Dia ${st.day} · ${money(st.money)}` })));
       const novo = h('button', { class: 'gm-btn big' + (hasSave ? '' : ' verde'), onclick: () => {
         if (hasSave && !confirmNew) { confirmNew = true; novo.classList.add('rosa'); novo.querySelector('span').textContent = 'Começar do zero?'; novo.querySelector('small').textContent = 'Toque de novo: o jogo salvo será apagado'; return; }
@@ -832,21 +832,23 @@ export function createUI(root, { game, bus }) {
   }
 
   // ================= CARREGANDO / SALVANDO =================
+  // um vídeo só do pôr do sol pro carregamento e pro menu: quem usa pega, quem sai solta (para quando ninguém usa)
+  let sol = null, solUsos = 0;
+  function pegaSol() { if (!sol) sol = videoLoop(new URL('../../assets/cenario/carregando.mp4', import.meta.url).href); solUsos++; return sol; }
+  function soltaSol() { setTimeout(() => { solUsos--; if (solUsos <= 0 && sol) { sol.stop(); sol = null; solUsos = 0; } }, 1500); }
   let loading = null;
   function showLoading(progress = 0, label) {
     const p = Math.max(0, Math.min(1, Number(progress) || 0));
     if (!loading) {
       const cv = h('canvas', { class: 'gm-scene-cv', 'aria-hidden': 'true' });
-      const fill = h('i', { class: 'gm-load-fill' }), car = h('b', { class: 'gm-load-car', 'aria-hidden': 'true' }), pct = h('span', { class: 'gm-load-pct', text: '0%' });
-      const txt = h('div', { class: 'gm-load-txt', text: 'Carregando a oficina…' });
+      const pct = h('b', { text: Math.round(p * 100) + '%' }), txt = h('span', { text: 'Chegando na oficina…' });
       const el = layer('gm-loading', { role: 'status', 'aria-label': 'Carregando' }, cv,
-        h('div', { class: 'gm-load-top' }, logoEl(true),
-          h('div', { class: 'gm-load-track' }, h('div', { class: 'gm-load-bar' }, fill), car), h('div', { class: 'gm-load-line' }, txt, pct)));
-      // fundo: o cenário do pôr do sol em vídeo, repetindo sem tranco; enquanto o vídeo não chega, a rua de pixel
-      const fundo = videoLoop(new URL('../../assets/cenario/carregando.mp4', import.meta.url).href);
-      loading = { el, fill, car, pct, txt, shown: 0, target: 0, fundo, anim: animate(cv, (ctx, w, h, t) => { if (!fundo.draw(ctx, w, h)) drawRuaCarregando(ctx, w, h, t); }) };
+        h('div', { class: 'gm-carrega' }, h('i', { class: 'gm-carrega-pneu', 'aria-hidden': 'true' }), txt, pct));
+      // fundo: o mesmo pôr do sol em vídeo do menu (o vídeo segue rodando quando o menu aparece, sem recomeçar)
+      const fundo = pegaSol();
+      loading = { el, pct, txt, shown: p, target: p, anim: animate(cv, (ctx, w, h) => { fundo.draw(ctx, w, h); }) };
       const step = () => { if (!loading) return; const L = loading; L.shown += (L.target - L.shown) * 0.12; if (L.target - L.shown < 0.002) L.shown = L.target;
-        const v = L.shown * 100; setProgressoOnibus(L.shown); L.pct.textContent = Math.floor(v) + '%'; /* o ônibus é a barra */ L.raf = requestAnimationFrame(step); };
+        L.pct.textContent = Math.floor(L.shown * 100) + '%'; L.raf = requestAnimationFrame(step); };
       step();
     }
     loading.target = Math.max(loading.target, p);
@@ -856,7 +858,7 @@ export function createUI(root, { game, bus }) {
     if (!loading) return;
     const l = loading; loading = null; cancelAnimationFrame(l.raf);
     l.el.classList.add('gm-out');
-    setTimeout(() => { l.anim.stop(); l.fundo?.stop(); l.el.remove(); }, 400);
+    setTimeout(() => { l.anim.stop(); soltaSol(); l.el.remove(); }, 400);
   }
   function showSaving() {
     return new Promise((resolve) => {
