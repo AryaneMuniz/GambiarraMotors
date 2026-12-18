@@ -193,6 +193,9 @@ export function createUI(root, { game, bus }) {
   });
   const moneyWatchers = new Set();
 
+  // barulhinho de tecla quando o texto vai aparecendo (não em todo caractere, pra não virar metralhadora)
+  let ultimaTecla = 0;
+  const tecla = (ch) => { if (!ch || /\s/.test(ch)) return; const n = performance.now(); if (n - ultimaTecla < 55) return; ultimaTecla = n; bus.emit('sfx', { name: 'tecla' }); };
   // ================= DIÁLOGO =================
   let dlg = null;
   function closeDialogue(value) {
@@ -266,6 +269,7 @@ export function createUI(root, { game, bus }) {
         if (done) return;
         i = Math.min(full.length, i + (full.length > 140 ? 2 : 1));
         textEl.textContent = full.slice(0, i);
+        tecla(full[i - 1]);
         if (i >= full.length) return finish();
         const ch = full[i - 1];
         const spd = { devagar: 1.8, normal: 1, rapido: 0.35 }[game.state.settings?.textSpeed] || 1; // velocidade do texto (configurações)
@@ -434,6 +438,46 @@ export function createUI(root, { game, bus }) {
       }
 
       passoGrupo();
+    });
+  }
+
+  // ================= INTRO: tela preta contando como você foi parar na oficina (jeitinho carioca, pedido da Ary) =================
+  const INTRO = [
+    'Papo reto: fazia um tempão que a vida tava no modo avião.',
+    'Acordava cedo, trabalhava num lugar que não tinha nada a ver contigo, pagava boleto… e no dia seguinte? Tudo de novo. É mole?',
+    'Aí, do nada, chega um áudio do Tio Juca. Três minutos. Dois e meio de barulho de motor.',
+    'E lá no finalzinho: "Ô, vem pra cá! Tenho uma parada pra te mostrar. Mas vem logo, que eu tô sem crédito!"',
+    'A oficina dele. Lá do outro lado da cidade, onde você passava as férias quando era pivete, chupando sacolé e sujando a roupa de graxa.',
+    'Detalhe: você nunca trocou nem um pneu na vida. Nem de bicicleta.',
+    'Mas, pô… fazia tempo que não batia aquela vontade de fazer algo diferente. E bateu.',
+    'Mochila nas costas, chinelo no pé e partiu ponto. Último busão do dia.',
+  ];
+  function showIntro() {
+    ui.hideHUD(); closeDialogue(null);
+    return new Promise((resolve) => {
+      const txt = h('p', { class: 'gm-intro-txt', 'aria-live': 'polite' });
+      const dica = h('small', { class: 'gm-intro-dica', text: 'toque pra continuar' });
+      let acabou = false;
+      const fim = () => { if (acabou) return; acabou = true; clearTimeout(timer); offK(); el.classList.add('saindo'); setTimeout(() => { el.remove(); resolve(); }, 900); };
+      const pular = h('button', { class: 'gm-btn gm-intro-pular', onclick: (e) => { e.stopPropagation(); fim(); } }, 'Pular ›');
+      const el = layer('gm-intro', { role: 'dialog', 'aria-label': 'Como tudo começou', onclick: () => avanca() }, txt, dica, pular);
+      let k = 0, i = 0, timer = null, escrevendo = false;
+      const spd = { devagar: 1.8, normal: 1, rapido: 0.35 }[game.state.settings?.textSpeed] || 1;
+      function escreve() {
+        const frase = INTRO[k]; escrevendo = true; dica.classList.remove('on'); i = 0; txt.textContent = ''; txt.classList.remove('some');
+        const passo = () => { i++; txt.textContent = frase.slice(0, i); tecla(frase[i - 1]);
+          if (i >= frase.length) { escrevendo = false; dica.classList.add('on'); return; }
+          const ch = frase[i - 1]; timer = setTimeout(passo, (/[.!?…]/.test(ch) ? 260 : /[,;:]/.test(ch) ? 120 : 38) * spd); };
+        passo();
+      }
+      function avanca() {
+        if (acabou) return;
+        if (escrevendo) { clearTimeout(timer); txt.textContent = INTRO[k]; escrevendo = false; dica.classList.add('on'); return; }
+        k++; if (k >= INTRO.length) return fim();
+        txt.classList.add('some'); setTimeout(() => { if (!acabou) escreve(); }, 260);
+      }
+      const offK = pushKeys((e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); avanca(); } else if (e.key === 'Escape') fim(); });
+      setTimeout(escreve, 700);
     });
   }
 
@@ -747,6 +791,7 @@ export function createUI(root, { game, bus }) {
     setGame(g) { game = g; if (hud) renderHUD(g.state); },
     showMainMenu,
     showEscolha,
+    showIntro,
     showDialogue,
     showHUD(state) { if (!hud) buildHUD(); shownMoney = null; renderHUD(state || game.state); hud.classList.remove('gm-hidden'); },
     hideHUD() { if (hud) { hud.remove(); hud = null; shownMoney = null; } },

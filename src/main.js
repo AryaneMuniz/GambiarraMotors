@@ -368,6 +368,7 @@ async function start() {
     if (choice === 'novo') {
       const settings = game.state.settings;
       game = createGame(null); game.state.settings = settings; ui.setGame?.(game); syncState();
+      await ui.showIntro(); // tela preta contando como você foi parar na oficina
       const look = await ui.showEscolha(); // 3 netas e 3 netos do Tio Juca
       game.setPlayer(look); game.save();
       await abertura();

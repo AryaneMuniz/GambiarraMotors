@@ -29,6 +29,10 @@ export function createSfx(ctx, out, noise) {
   const pop = (t, v) => { nz(t, 0.12, 300, 0.6, 'lowpass').connect(env(t, v, 0.002, 0.1)); };
 
   const S = {
+    tecla(t) { // tec de máquina de escrever: estalo agudo curtinho + batidinha grave, cada um um pouco diferente
+      const f = 2200 + Math.random() * 900;
+      nz(t, 0.018, f, 2.5).connect(env(t, 0.22, 0.0008, 0.016));
+      osc('triangle', 150 + Math.random() * 40, t, 0.03).connect(env(t, 0.1, 0.001, 0.028)); },
     clique(t) { osc('sine', 1900, t, 0.03).connect(env(t, 0.25, 0.001, 0.025)); nz(t, 0.02, 4000, 1).connect(env(t, 0.3, 0.001, 0.012)); },
     catraca(t) {
       for (let i = 0; i < 7; i++) {
@@ -93,4 +97,4 @@ export function createSfx(ctx, out, noise) {
   };
   return (name, t) => { const f = S[name]; if (f) f(t); else console.warn('[som] efeito desconhecido:', name); };
 }
-export const SFX_NAMES = ['catraca', 'ar', 'porta', 'motor_bom', 'motor_ruim', 'caixa', 'clique', 'erro', 'sucesso', 'parafuso', 'agua', 'buzina'];
+export const SFX_NAMES = ['catraca', 'ar', 'porta', 'motor_bom', 'motor_ruim', 'caixa', 'clique', 'erro', 'sucesso', 'parafuso', 'agua', 'buzina', 'tecla'];
