@@ -16,6 +16,7 @@ import { animate } from './loading.js';
 import { drawBeachPixel } from './loading-pixel.js';
 import { drawRuaPixel, ONIBUS_PARADO } from './menu-rua.js';
 import { videoLoop } from './fundo-video.js';
+import { createRuaViva, RUA_W, RUA_H } from './rua-viva.js';
 import { PERSONAGENS, EVENTOS_ATO1 } from '../data/ato1.js';
 import { createSavingDrawer } from './saving.js';
 
@@ -355,15 +356,17 @@ export function createUI(root, { game, bus }) {
       // no fim a porta fecha, a tela escurece devagar e corta pra oficina (sem ninguém descendo, pedido da Ary)
       const rs = { t: 0, fechar: null, feito: false, cb: null };
       // fundo próprio desta cena (rua larga com ponto de ônibus); o ônibus (pixel art) vem da direita e para com a porta na frente da oficina
-      const fundo = videoLoop(new URL('../../assets/cenario/escolha.mp4', import.meta.url).href); // vídeo em loop (bandeirinhas, pipa, luzes); enquanto chega, a foto do 1º quadro
+      const fundo = new Image(); fundo.src = new URL('../../assets/cenario/escolha-rua.webp', import.meta.url).href; // cenário parado...
+      const viva = createRuaViva(fundo); // ...e o que mexe (bandeirinhas, pipa, nuvens, varal, passarinhos, luzes) desenhado por código
       const busImg = (n) => { const i = new Image(); i.src = new URL(`../../assets/cenario/onibus-${n}.webp`, import.meta.url).href; return i; };
       const busF = busImg('fechado'), busA = busImg('aberto');
-      const FW = 1672, FH = 941, BUS_W = 679, BUS_CHAO = 764, BUS_PARA = 569; // em pixels da foto do cenário
+      const FW = RUA_W, FH = RUA_H, BUS_W = 546, BUS_CHAO = 614, BUS_PARA = 459; // em pixels da foto do cenário (1344x756)
       const cenaRua = (ctx, w, h2, t) => {
         rs.t = t;
         const s = Math.max(w / FW, h2 / FH), ox = (w - FW * s) / 2, oy = (h2 - FH * s) / 2; // "cobrir a tela" sem distorcer
         ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-        fundo.draw(ctx, w, h2); // mesmo enquadramento da foto (o vídeo é a foto animada)
+        if (fundo.complete && fundo.naturalWidth) ctx.drawImage(fundo, ox, oy, FW * s, FH * s); else { ctx.fillStyle = '#e9824a'; ctx.fillRect(0, 0, w, h2); }
+        viva.draw(ctx, ox, oy, s, t);
         const chega = Math.min(1, t / 2.2), e = 1 - (1 - chega) ** 3;
         let porta = t < 2.4 ? 0 : Math.min(1, (t - 2.4) / 0.25), escuro = 0;
         if (rs.fechar != null) { const f = t - rs.fechar; porta = f < 0.35 ? 1 : 0; escuro = Math.min(1, Math.max(0, (f - 0.6) / 1.6)); if (f > 2.4 && !rs.feito) { rs.feito = true; rs.cb && rs.cb(); } }
@@ -464,7 +467,7 @@ export function createUI(root, { game, bus }) {
           const falta = !ficha.oficio ? 'o que você fazia antes' : !ficha.time ? 'seu time' : !ficha.radio ? 'o rádio da oficina' : null;
           if (falta) { aviso.textContent = `Falta escolher ${falta}.`; return; }
           off(); palco.classList.add('gm-esc-espera'); // some a escolha; a porta fecha e escurece
-          rs.cb = () => { ruaAnim.stop(); fundo.stop(); el.remove(); resolve(jogadorDe(escolhido, nome.value, ficha)); };
+          rs.cb = () => { ruaAnim.stop(); el.remove(); resolve(jogadorDe(escolhido, nome.value, ficha)); };
           rs.fechar = rs.t;
         }
         nome.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); fim(); } });

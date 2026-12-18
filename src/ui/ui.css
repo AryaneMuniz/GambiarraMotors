@@ -1088,7 +1088,7 @@ body.gm-menu-aberto #ui { z-index: 30; } /* menu do jogo por cima até do minijo
 @media (max-width: 520px) { .gm-carrega-pneu { width: 40px; height: 40px; margin: -4px 0; } }
 
 /* ===== escolha (Ary): pôr do sol + ônibus novo; caixa da pergunta no mesmo turquesa do menu, mais pra cima (não tampa o ônibus) ===== */
-.gm-escolha { background: #e9824a url(../../assets/cenario/escolha-poster.jpg) center/cover no-repeat; }
+.gm-escolha { background: #e9824a url(../../assets/cenario/escolha-rua.webp) center/cover no-repeat; }
 .gm-escolha .gm-scene-cv { image-rendering: auto; }
 .gm-esc-palco { place-items: start center; padding-top: clamp(14px, 13vh, 130px); }
 .gm-root .gm-esc-palco .gm-esc-card-wrap { max-height: calc(100dvh - clamp(14px, 13vh, 130px) - 12px); }
