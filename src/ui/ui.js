@@ -199,8 +199,8 @@ export function createUI(root, { game, bus }) {
     if (!dlg) return;
     const d = dlg; dlg = null;
     d.cleanup();
-    closeLayer(d.el);
-    vnLater(); // se não vier outra fala logo, os personagens saem de cena
+    if (vn) { vn.box?.remove(); vn.box = d.el; d.el.style.pointerEvents = 'none'; } else closeLayer(d.el); // a caixa fica até a próxima fala (ou sai junto com o personagem)
+    vnLater(); // se não vier outra fala logo, personagem e caixa saem de cena juntos
     d.resolve(value);
   }
   // ---- tela de visual novel: cenário escurecido atrás, quem conversa com você grande no centro, caixa de texto embaixo ----
@@ -210,7 +210,7 @@ export function createUI(root, { game, bus }) {
   const semRetrato = new Set();
   function vnStage() {
     clearTimeout(vnHide);
-    if (!vn) { const A = h('div', { class: 'gm-vn-actor' }); vn = { el: layer('gm-vn', { 'aria-hidden': 'true' }, A), A, other: null, mood: 'neutro', shown: '' }; requestAnimationFrame(() => vn?.el.classList.add('in')); }
+    if (!vn) { const A = h('div', { class: 'gm-vn-actor' }), N = h('div', { class: 'gm-vn-nome' }); vn = { el: layer('gm-vn', { 'aria-hidden': 'true' }, A, N), A, N, other: null, mood: 'neutro', shown: '' }; requestAnimationFrame(() => vn?.el.classList.add('in')); }
     return vn;
   }
   function showRetrato(el, look, mood) {
@@ -223,23 +223,25 @@ export function createUI(root, { game, bus }) {
       img.onload = () => { if (vn?.shown === want) el.replaceChildren(img); }; img.onerror = () => { semRetrato.add(urls[i]); next(i + 1); }; img.src = urls[i]; };
     next(0);
   }
-  function vnSet(speaker, look, mood) {
+  function vnSet(speaker, look, mood, nome) {
     const s = vnStage(), me = speaker === 'player';
+    s.N.textContent = nome || ''; // nome numa caixinha embaixo do retrato
     if (!me && look) { s.other = look; s.mood = mood || 'neutro'; }
     s.A.classList.toggle('vazio', !s.other); s.A.classList.toggle('ouvindo', me);
     if (s.other) showRetrato(s.A, s.other, me ? s.mood : (mood || 'neutro'));
   }
-  function vnLater() { clearTimeout(vnHide); vnHide = setTimeout(() => { if (vn) { const v = vn; vn = null; v.el.classList.remove('in'); setTimeout(() => v.el.remove(), 250); } }, 450); }
+  function vnLater() { clearTimeout(vnHide); vnHide = setTimeout(() => { if (vn) { const v = vn; vn = null; v.el.classList.remove('in'); v.box?.classList.add('gm-vn-sai'); setTimeout(() => { v.el.remove(); v.box?.remove(); }, 380); } }, 140); }
   function showDialogue({ speaker = 'customer', look, name, text = '', choices, mood = 'neutro' } = {}) {
     closeDialogue(null);
     return new Promise((resolve) => {
       const side = speaker === 'player' ? 'left' : 'right'; // visual novel: você fala do lado esquerdo
-      vnSet(speaker, look, mood);
+      vnSet(speaker, look, mood, name || (speaker === 'player' ? 'Você' : 'Cliente'));
+      if (vn?.box) { vn.box.remove(); vn.box = null; } // troca a caixa da fala anterior pela nova, sem buraco
       const textEl = h('p', { class: 'gm-dlg-text' });
       const next = h('span', { class: 'gm-dlg-next', 'aria-hidden': 'true' });
       const bubble = h('div', { class: 'gm-dlg-bubble' }, textEl, next);
       const chWrap = h('div', { class: 'gm-dlg-choices' });
-      const el = layer(`gm-dlg gm-vn-box gm-dlg-${side}${choices?.length ? ' has-choices' : ''}`, { role: 'dialog', 'aria-label': `Fala de ${name || ''}` },
+      const el = layer(`gm-dlg gm-vn-box gm-dlg-${side}${choices?.length ? ' has-choices' : ''}${vn?.other ? '' : ' sem-retrato'}`, { role: 'dialog', 'aria-label': `Fala de ${name || ''}` },
         h('div', { class: 'gm-dlg-main' }, h('div', { class: 'gm-dlg-name', text: name || (speaker === 'player' ? 'Você' : 'Cliente') }), bubble, chWrap));
       const full = String(text);
       let i = 0, timer = null, done = false;
@@ -425,7 +427,8 @@ export function createUI(root, { game, bus }) {
   function showChegada(player) {
     ui.hideHUD(); closeDialogue(null);
     return new Promise((resolve) => {
-      let fig = pixelSprite(player); const img = new Image(); img.onload = () => { fig = img; }; if (player.sprite) img.src = player.sprite;
+      const img = new Image(); let fig = player.sprite ? null : pixelSprite(player); // com imagem pronta, espera ela carregar (nada de boneco antigo antes)
+      img.onload = () => { fig = img; }; img.onerror = () => { fig = pixelSprite(player); }; if (player.sprite) img.src = player.sprite;
       const PORTA = ONIBUS_PARADO + 57, OFICINA = 136, ALT = 24; // em pixels da rua (320x180)
       const ease = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
       let acabou = false, pular = false;
@@ -433,16 +436,14 @@ export function createUI(root, { game, bus }) {
         if (pular) t = Math.max(t, 5.2);
         const porta = t < 0.5 ? t / 0.5 : t < 1.6 ? 1 : t < 1.9 ? 1 - (t - 1.6) / 0.3 : 0;
         const busX = ONIBUS_PARADO + ease((t - 1.9) / 1.8) ** 1.6 * 300;
-        // você: aparece na porta, desce pra calçada e anda até a oficina
-        const desce = ease((t - 0.6) / 0.7), anda = ease((t - 3.4) / 1.6);
-        const px0 = PORTA + (OFICINA - PORTA) * anda, py0 = 155 - desce * 6;
-        const andando = (t > 0.6 && t < 1.3) || (t > 3.4 && t < 5);
+        // você: aparece na calçada do lado do ônibus; quando ele vai embora, corta pra você na frente da oficina (sem andar, pedido da Ary)
+        const naOficina = t > 3.6, px0 = naOficina ? OFICINA : PORTA, py0 = 149;
         drawRuaPixel(ctx, w, h, t, { onibus: { x: busX, porta }, depois: (c, sc, ox, oy) => {
-          if (t < 0.6) return;
-          const fh = ALT * sc, fw = fh * (fig.width / fig.height), bob = andando && Math.floor(t * 8) % 2 ? sc : 0;
+          if (t < 0.6 || !fig) return;
+          const fh = ALT * sc, fw = fh * (fig.width / fig.height), bob = 0;
           c.imageSmoothingEnabled = fig === img && img.naturalHeight > 300; c.imageSmoothingQuality = 'high'; c.save();
           const x = ox + px0 * sc, y = oy + py0 * sc - fh - bob;
-          if (t > 3.4) { c.translate(x, 0); c.scale(-1, 1); c.drawImage(fig, -fw / 2, y, fw, fh); } else c.drawImage(fig, x - fw / 2, y, fw, fh);
+          if (naOficina) { c.translate(x, 0); c.scale(-1, 1); c.drawImage(fig, -fw / 2, y, fw, fh); } else c.drawImage(fig, x - fw / 2, y, fw, fh);
           c.restore();
           if (t > 5.2) { c.fillStyle = 'rgba(29,20,16,' + Math.min(1, (t - 5.2) / 0.6) + ')'; c.fillRect(0, 0, w, h); }
         } });
@@ -511,6 +512,12 @@ export function createUI(root, { game, bus }) {
     const job = jobPanel && jobPanel.isConnected && !jobPanel.classList.contains('gm-out') ? jobPanel : null;
     if (job) { job.style.maxHeight = ''; job.style.overflow = ''; }
     if (!dlg) return;
+    if (dlg.classList.contains('gm-vn-box')) { // diálogo estilo RPG: caixa fixa embaixo do retrato; a ordem de serviço encolhe pra caber acima dele
+      dlg.style.left = dlg.style.width = dlg.style.transform = '';
+      const topo = vn?.other && vn.A.isConnected ? vn.A.getBoundingClientRect().top : dlg.getBoundingClientRect().top;
+      if (job) { const jr = job.getBoundingClientRect(); if (jr.bottom > topo - 8) { job.style.maxHeight = Math.max(60, topo - jr.top - 10) + 'px'; job.style.overflow = 'auto'; } }
+      return;
+    }
     const W = innerWidth, pad = 10;
     let left = pad;
     if (job) {
@@ -693,7 +700,6 @@ export function createUI(root, { game, bus }) {
           sw('Tremer a tela', 'shake'),
         ];
         if (tab === 'controles') rows = [
-          seg('Girar parafuso', 'turnMode', [['ambos', 'Os dois'], ['rodar', 'Rodar o dedo'], ['segurar', 'Só segurar']]),
           seg('Botão de segurar', 'holdLeft', [[false, 'Direita'], [true, 'Esquerda (canhoto)']]),
           h('div', { class: 'gm-set-row col' }, h('span', { text: 'Atalhos do teclado' }),
             h('div', { class: 'gm-keys' }, [['1 a 9', 'escolher uma opção do diálogo'], ['Enter / Espaço', 'pular o texto / confirmar'], ['Esc', 'fechar a janela'], ['↑ ↓', 'andar na lista da loja']].flatMap(([k, t]) => [h('kbd', { text: k }), h('span', { text: t })]))),

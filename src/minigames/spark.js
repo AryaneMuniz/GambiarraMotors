@@ -88,7 +88,7 @@ export default {
     while (todo.length) {
       const p = await S.pick(todo, { hintAfter: 4 });
       todo = todo.filter((o) => o !== p);
-      S.say('Pra ESQUERDA… roda em volta ou segura.');
+      S.say('Pra ESQUERDA… roda o dedo em volta.');
       const y0 = p.y;
       await S.turn({ obj: p, dir: -1, turns: 1.2, onProgress: (f) => { p.y = y0 - f * 64; } });
       S.sfx('parafuso');

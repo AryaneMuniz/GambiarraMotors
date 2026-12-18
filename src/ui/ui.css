@@ -870,7 +870,12 @@ body.gm-bigtext .gm-toast, body.gm-bigtext .cz-hint, body.gm-bigtext .gm-shop-de
 .gm-vn .gm-vn-actor.ouvindo { filter: brightness(.9); }
 .gm-vn .gm-vn-actor.vazio { display: none; }
 .gm-vn-img, .gm-vn-px { height: 100%; width: auto; display: block; image-rendering: pixelated; }
-.gm-vn-img { image-rendering: auto; } /* retratos em alta (WebP 768): suaviza ao redimensionar */
+.gm-vn-img { image-rendering: auto; }
+/* entrada e saída da conversa: o personagem sobe e aparece; no fim, desce e some junto com a caixa */
+.gm-vn .gm-vn-actor { opacity: 0; transform: translate(-50%, 60px); transition: transform .35s cubic-bezier(.2,.8,.3,1), opacity .3s ease, filter .2s; }
+.gm-vn.in .gm-vn-actor { opacity: 1; transform: translateX(-50%); }
+.gm-dlg.gm-vn-box.gm-vn-sai { animation: gm-vn-sai .3s ease-in forwards; pointer-events: none; }
+@keyframes gm-vn-sai { to { opacity: 0; transform: translateY(40px); } } /* retratos em alta (WebP 768): suaviza ao redimensionar */
 @media (max-width: 800px) { .gm-vn .gm-vn-actor { height: min(60vh, 460px); } }
 .gm-vn .gm-vn-actor { bottom: clamp(96px, 20vh, 180px); height: min(64vh, 560px); }
 @media (max-width: 800px) { .gm-vn .gm-vn-actor { bottom: clamp(120px, 26vh, 200px); height: min(46vh, 380px); } }
@@ -920,3 +925,21 @@ body.gm-bigtext .gm-toast, body.gm-bigtext .cz-hint, body.gm-bigtext .gm-shop-de
 .gm-root .gm-esc-nome { width: 100%; max-width: 280px; margin: 0; border: 0; border-bottom: 2px dashed var(--ink); border-radius: 0; background: transparent; color: var(--ink); font: 700 20px var(--f-text); padding: 2px 0; }
 @media (max-width: 560px) { .gm-cracha-corpo { flex-direction: column; align-items: center; } .gm-cracha-foto { flex-basis: auto; width: 110px; height: 160px; } .gm-esc-seta { width: 44px; height: 44px; font-size: 28px; } }
 .gm-chegada-dica { position: absolute; right: 14px; bottom: 10px; color: var(--cal); font: 600 13px var(--f-text); opacity: .7; text-shadow: 0 1px 2px #000; }
+
+/* ---------- diálogo estilo RPG (pedido da Ary): retrato ao lado, caixa azul meio transparente, nome numa caixinha embaixo do retrato ---------- */
+.gm-root { --vn-por: min(44vh, 380px); --vn-baixo: max(12px, env(safe-area-inset-bottom)); }
+@media (max-width: 800px), (max-height: 520px) { .gm-root { --vn-por: min(56vh, 240px); } }
+.gm-vn { z-index: 11; } /* retrato e nome por cima da caixa; não pega clique */
+.gm-vn::before { backdrop-filter: none; -webkit-backdrop-filter: none; background: linear-gradient(transparent 50%, rgba(6,10,36,.4)); }
+.gm-vn::after { display: none; }
+.gm-vn .gm-vn-actor { left: max(4px, 2vw); right: auto; bottom: var(--vn-baixo); height: var(--vn-por); transform: translateY(50px); transform-origin: bottom left; }
+.gm-vn.in .gm-vn-actor { transform: none; }
+.gm-vn-nome { position: absolute; z-index: 2; left: calc(max(4px, 2vw) + 12px); bottom: calc(var(--vn-baixo) + 10px); max-width: calc(var(--vn-por) - 20px);
+  background: linear-gradient(180deg, var(--rpg-a), var(--rpg-b)); border: 3px solid var(--rpg-line); border-radius: 4px; box-shadow: 0 0 0 3px var(--rpg-dark);
+  color: var(--rpg-sel); font: 700 clamp(14px, 2vw, 18px) var(--f-title); text-transform: uppercase; letter-spacing: 1px; padding: 4px 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  opacity: 0; transform: translateY(12px); transition: opacity .25s, transform .3s; }
+.gm-vn.in .gm-vn-nome:not(:empty) { opacity: 1; transform: none; }
+.gm-root .gm-dlg.gm-vn-box { left: max(4px, 2vw); right: max(4px, 2vw); width: auto; max-width: 1400px; transform: none; bottom: var(--vn-baixo); padding-left: calc(var(--vn-por) * .82) !important; min-height: calc(var(--vn-por) * .44);
+  background: linear-gradient(180deg, rgba(36,55,143,.62), rgba(14,23,78,.72)) !important; -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
+.gm-root .gm-dlg.gm-vn-box.sem-retrato { padding-left: 18px !important; padding-bottom: 56px !important; }
+.gm-vn-box .gm-dlg-name { display: none; }

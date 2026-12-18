@@ -812,11 +812,11 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
     // capô aberto: corta pra vista de CIMA do motor, de perto (pedido da Ary)
     if (pixelOn && car && hood > 0.001) { drawEngineTop(); return; }
     // cliente do lado do carro (sprite pixel art, sem suavizar), respirando 1 pixel
-    if (customer?.cv) {
+    if (customer?.cv && !(customer.img && !(customer.img.complete && customer.img.naturalWidth))) { // imagem pronta ainda carregando: não mostra o boneco antigo no lugar
       // gente em escala real (~1,75 m): 2 unidades por pixel do boneco; anda até um lugar livre do lado do carro
       const u = PXU, sw = customer.cv.width * u, shh = customer.cv.height * u; // gente 1,75 m pela régua da sala (≈1,2 m da frente)
       const target = customer.alvo ?? custTarget();
-      if (customer.x == null) customer.x = target;
+      if (customer.x == null || customer.img) customer.x = target; // personagem da história não anda: só aparece no lugar
       const dx = target - customer.x, walking = Math.abs(dx) > 1;
       if (walking) customer.x += Math.sign(dx) * Math.min(Math.abs(dx), 150 * dtLast);
       const bob = walking && Math.floor(time * 8) % 2 ? u : 0; // passinho: sobe 1 pixel, sem esticar o desenho
@@ -951,7 +951,7 @@ export function createAmbiente(canvas, { gfx = 'high' } = {}) {
     setCustomer(look, o = {}) {
       if (!look) { customer = null; return; }
       customer = { cv: pixelSprite(look, { civil: true }), blink: pixelSprite(look, { civil: true, blink: true }), look, x: o.x ?? (car && car.rightX ? Math.min(1015, car.rightX + 6) : null), alvo: o.x ?? null };
-      if (look.sprite) { const img = new Image(); img.src = look.sprite; customer.img = img; } // personagem da história: usa a imagem pronta
+      if (look.sprite) { const c = customer, img = new Image(); img.onerror = () => { if (c.img === img) c.img = null; }; img.src = look.sprite; c.img = img; } // personagem da história: usa a imagem pronta (só cai no boneco de pixel se ela não existir)
     },
     /** Faz quem está na oficina andar até x (ex.: ir embora pela porta). */
     moveCustomer(x) { if (customer) customer.alvo = x; },

@@ -99,7 +99,7 @@ export default {
     await S.tween(basin, { x: PLUG.x }, 600, eOut);
     S.boom('TUM!', PLUG.x + 120, 560, { size: 24 });
     // 2. bujão
-    S.step(1, 'Gira o bujão pra ESQUERDA, devagar! (roda em volta ou segura)');
+    S.step(1, 'Gira o bujão pra ESQUERDA: roda o dedo em volta dele.');
     await S.turn({ obj: plug, dir: -1, turns: 2, onProgress: (f, d) => { plug.rot -= d * TAU; plug.y = PLUG.y + f * 8; } });
     S.sfx('parafuso');
     stream.on = true; S.emit('drop', PLUG.x, PLUG.y + 10, 10, { color: OIL, speed: 260, floor: 590, size: 5 });

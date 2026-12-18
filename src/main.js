@@ -320,9 +320,9 @@ async function rodarEventos(momento) {
   while ((ev = game.eventoPendente(momento))) {
     const quem = ev.quem && PERSONAGENS[ev.quem];
     await garage.goTo('porta');
-    if (quem) { garage.setCustomer(quem.look, { x: 760 }); await espera(500); }
+    if (quem) { garage.setCustomer(quem.look, { x: 760 }); await espera(300); }
     await rodarPassos(ev.passos);
-    if (quem) { garage.moveCustomer(560); await espera(1500); garage.setCustomer(null); }
+    if (quem) { await espera(400); garage.setCustomer(null); } // sai junto com a conversa: só troca a cena, sem andar
     game.marcarEvento(ev.id); game.save(); ui.showHUD(game.state);
   }
 }
@@ -331,6 +331,13 @@ async function rodarEventos(momento) {
 const JUCA = { name: 'Tio Juca', retrato: 'tio-juca', sprite: 'assets/personagens/tio-juca_jogo.webp', body: 'cara', skin: 3, hair: 'curto', hairColor: '#9a9a9a', roupa: 'macacao', outfit: '#3d5a80', barba: 'bigode' };
 const juca = (text, mood = 'neutro', choices) => ui.showDialogue({ speaker: 'customer', look: JUCA, name: 'Tio Juca', text, choices, mood });
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+// carrega antes as imagens dos personagens da história (assim nunca aparece o boneco antigo esperando a imagem nova)
+const EXPRESSOES = ['neutro', 'feliz', 'bravo', 'pensando', 'triste', 'surpreso', 'desconfiado', 'envergonhado'];
+function precarregar() {
+  const looks = [JUCA, ...Object.values(PERSONAGENS).map((p) => p.look)];
+  for (const l of looks) { new Image().src = l.sprite; for (const e of EXPRESSOES) new Image().src = `assets/retratos/${l.retrato}_${e}.webp`; }
+}
+setTimeout(precarregar, 1200);
 async function abertura() {
   await ui.showChegada(game.state.player);
   await garage.goTo('porta');
@@ -349,9 +356,7 @@ async function abertura() {
   else if (c2 === 'furada') { game.historia({ flags: { pessimista: true } }); await juca('Toda oficina é furada no começo. Depois vira buraco. Brincadeira… acho.', 'envergonhado'); }
   else { game.historia({ flags: { perguntouRonaldo: true } }); await juca('Um homem de negócios. Sorri bastante. Empresta fácil, cobra difícil. Tira suas conclusões.', 'desconfiado'); }
   await juca('Toma a chave. Cuida dela, que ela cuida de você.', 'feliz');
-  garage.moveCustomer(560); // ele vai embora pela porta
-  await espera(1800);
-  garage.setCustomer(null);
+  await espera(400); garage.setCustomer(null); // ele sai junto com a conversa (sem andar)
   const ps = game.state.story.flags.perguntouRonaldo ? ' Embaixo, com outra caneta: "Sobre o Ronaldo: escuta mais do que fala."' : '';
   await me(`Em cima da bancada ficou um bilhete: "Cuida bem da oficina. E não confia em todo mundo que sorri demais. — Juca".${ps}`, null, 'pensando');
   game.historia({ flags: { introVista: true } }); game.save();

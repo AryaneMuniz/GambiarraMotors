@@ -547,11 +547,11 @@ export function createStage(opts) {
   });
   S.hints = (list) => { const hl = { list, pulse: true, hover: null }; hls.add(hl); return () => hls.delete(hl); };
 
-  // girar: gesto circular em volta da peça OU segurar. dir -1 = anti-horário (soltar), +1 = horário (apertar)
+  // girar: só o gesto circular em volta da peça (pedido da Ary: sem a opção de segurar). dir -1 = anti-horário (soltar), +1 = horário (apertar)
   S.turn = (o) => S.task((done) => {
     const { obj, dir = -1, turns = 1, onProgress } = o;
     const comp = !!S.upgrades.compressor && o.gun !== false;
-    const mult = comp ? 1.8 : 1, rate = (o.rate || 0.75) * (comp ? 2.6 : 1);
+    const mult = comp ? 2.2 : 1; /* parafusadeira: cada volta do dedo vale mais */
     let prog = 0, wrong = 0, warned = false, prevA = null, lastClick = 0, air = false, toolA = o.toolAngle ?? -0.6, vib = 0;
     // obstáculo: parafuso enferrujado na hora de SOLTAR (mais comum em carro difícil). Precisa de desengripante; se forçar, espanha.
     let rusty = dir < 0 && o.rusty !== false && Math.random() < Math.min(0.6, (S.difficulty - 1) * 0.15), force = 0, sprayBtn = null, offRust = null, stripped = false;
@@ -568,8 +568,6 @@ export function createStage(opts) {
         for (let k = 0; k < 14; k++) { const a = k * 2.4, rr = r * (0.5 + (k % 3) * 0.2); g.fillRect(Math.round(c.x + Math.cos(a) * rr) - 3, Math.round(c.y + Math.sin(a) * rr) - 3, 6, 6); } });
     }
     const R = Math.max(58, S.rOf(obj) * 1.7);
-    S.showHold(o.label || (comp ? 'Segura (parafusadeira)' : dir < 0 ? 'Segura pra soltar' : 'Segura pra apertar'), obj);
-    if (SET.turnMode === 'rodar') S.hideHold(); // só no gesto de rodar
     const add = (x) => {
       if (prog >= turns) return;
       if (rusty) { // forçando parafuso enferrujado
@@ -585,7 +583,6 @@ export function createStage(opts) {
     const off = setInput({
       down(p) { const c = S.center(obj); prevA = Math.atan2(p.y - c.y, p.x - c.x); },
       move(p) {
-        if (SET.turnMode === 'segurar') return;
         const c = S.center(obj); const dx = p.x - c.x, dy = p.y - c.y;
         if (Math.hypot(dx, dy) < 12) { prevA = null; return; }
         const a = Math.atan2(dy, dx);
@@ -604,8 +601,7 @@ export function createStage(opts) {
     });
     const offT = S.tick((dt) => {
       vib = Math.max(0, vib - dt);
-      if (SET.turnMode !== 'rodar' && S.holding()) { if (comp && !air) { air = true; S.sfx('ar'); const c = S.center(obj); S.boom('VRRRR!', c.x + 110, c.y - 80, { size: 26, color: '#8fd3c1', fg: '#1d1410' }); } add(rate * dt); }
-      S.holdProgress(Math.min(1, prog / turns));
+      if (comp && !air && prog > 0) { air = true; S.sfx('ar'); const c = S.center(obj); S.boom('VRRRR!', c.x + 110, c.y - 80, { size: 26, color: '#8fd3c1', fg: '#1d1410' }); } // parafusadeira: roda mais rápido
     });
     const offO = S.overlay((g, t) => {
       const c = S.center(obj), f = Math.min(1, prog / turns);
@@ -625,7 +621,7 @@ export function createStage(opts) {
       const ly = c.y - R - 22 < 24 ? R + 24 : -R - 22;
       label(g, dir < 0 ? '↺ ESQUERDA' : '↻ DIREITA', 0, ly, { size: 16, color: dir < 0 ? '#ffdf00' : '#8fd3c1' });
     });
-    return () => { S.hideHold(); off(); offT(); offO(); sprayBtn?.remove(); offRust && offRust(); };
+    return () => { off(); offT(); offO(); sprayBtn?.remove(); offRust && offRust(); };
   });
 
   // torque/tensão: segura pra subir o ponteiro e solta na faixa verde.
