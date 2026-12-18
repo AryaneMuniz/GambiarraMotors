@@ -950,3 +950,6 @@ body.gm-bigtext .gm-toast, body.gm-bigtext .cz-hint, body.gm-bigtext .gm-shop-de
 /* abertura: a escolha só aparece quando o ônibus para e abre a porta */
 .gm-esc-palco { transition: opacity .35s ease; }
 .gm-esc-palco.gm-esc-espera { opacity: 0; pointer-events: none; }
+
+/* a camada do retrato fica por cima da caixa, mas NUNCA pega clique/rolagem (opções e ordem de serviço continuam clicáveis) */
+.gm-root .gm-vn.gm-layer, .gm-root .gm-vn.gm-layer * { pointer-events: none !important; }
