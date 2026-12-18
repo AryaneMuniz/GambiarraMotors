@@ -1081,8 +1081,8 @@ body.gm-menu-aberto #ui { z-index: 30; } /* menu do jogo por cima até do minijo
 .gm-carrega { position: fixed; right: max(3vw, 16px); bottom: max(4vh, 16px); z-index: 2; display: flex; align-items: center; gap: 12px;
   padding: 6px 14px 6px 8px; background: rgba(6,26,28,.72); border: 2px solid #8fe3d8; border-radius: 10px; color: #f4efe6;
   font: 400 clamp(14px, 1.3vw, 18px) 'DotGothic16', 'Pixelify Sans', 'Courier New', monospace; white-space: nowrap; }
-.gm-carrega-pneu { display: block; width: 48px; height: 48px; flex: none; background: url(../../assets/ui/pneu.png) center/contain no-repeat;
+.gm-carrega-pneu { display: block; width: 64px; height: 64px; margin: -10px 0; flex: none; background: url(../../assets/ui/pneu.png) center/contain no-repeat;
   image-rendering: pixelated; animation: gm-pneu .9s steps(8) infinite; }
 @keyframes gm-pneu { to { transform: rotate(360deg); } }
 .gm-carrega b { color: #ffdf00; font-weight: 400; min-width: 3.2em; text-align: right; }
-@media (max-width: 520px) { .gm-carrega-pneu { width: 36px; height: 36px; } }
+@media (max-width: 520px) { .gm-carrega-pneu { width: 32px; height: 32px; margin: 0; } }
