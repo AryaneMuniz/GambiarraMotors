@@ -54,3 +54,22 @@ test('cliente fala de si no gênero dele', async () => {
   const linhas = JSON.stringify(DIALOGUES.dona_cida);
   assert.ok(linhas.includes('{obrigada}'), 'vovó/vovô usa {obrigada}');
 });
+
+test('torcedor sempre tem time, com camisa e retrato do time', async () => {
+  const { createGame } = await import('../src/logic/game.js');
+  const { TIMES } = await import('../src/data/ficha.js');
+  let achou = 0;
+  for (let seed = 1; seed < 400 && achou < 5; seed++) {
+    const g = createGame(null, { seed }); g.state.day = 3; g.state.reputation = 3;
+    for (let i = 0; i < 6; i++) {
+      const job = g.nextJob(); if (!job) break; job.stage = 'done';
+      if (job.customer.archetype !== 'torcedor') continue;
+      achou++;
+      const tm = TIMES.find((t) => t.id === job.customer.time);
+      assert.ok(tm, 'torcedor sem time');
+      assert.equal(job.customer.look.shirt, tm.cores[0]);
+      assert.equal(job.customer.look.retrato, `torcedor_${job.customer.look.body}_${tm.id}`);
+    }
+  }
+  assert.ok(achou > 0, 'nenhum torcedor apareceu no teste');
+});

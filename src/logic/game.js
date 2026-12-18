@@ -253,7 +253,11 @@ export function createGame(saved, opts = {}) {
     job.greeting = say(arch.id, 'greeting', job);
     { let g = 2166136261; for (const ch of job.id + ':gosto') { g ^= ch.charCodeAt(0); g = Math.imul(g, 16777619) >>> 0; }
       const t = g % 100, rd = (g >>> 8) % 100; // uns 45% torcem pra algum time, uns 60% têm rádio preferido
-      job.customer.time = t < 45 ? TIMES[t % TIMES.length].id : null; job.customer.radio = rd < 60 ? RADIOS[rd % RADIOS.length].id : null; }
+      job.customer.time = t < 45 ? TIMES[t % TIMES.length].id : null; job.customer.radio = rd < 60 ? RADIOS[rd % RADIOS.length].id : null;
+      if (arch.id === 'torcedor') { // torcedor SEMPRE tem time: camisa nas cores dele e retrato do time (sem escudo)
+        const tm = TIMES.find((x) => x.id === job.customer.time) || TIMES[(g >>> 16) % TIMES.length];
+        job.customer.time = tm.id; Object.assign(look, { shirt: tm.cores[0], printColor: tm.cores[1], retrato: `torcedor_${look.body}_${tm.id}` });
+      } }
     { // jeito do cliente + fala suspeita de vez em quando (tirados do próprio atendimento, sem gastar sorteio)
       let hh = 2166136261; for (const c of job.id + look.name) { hh ^= c.charCodeAt(0); hh = Math.imul(hh, 16777619) >>> 0; }
       const R = makeRng(hh), tot = PERSONAS.reduce((s, p) => s + p.weight, 0); let x = R() * tot;
