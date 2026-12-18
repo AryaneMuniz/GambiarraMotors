@@ -115,9 +115,10 @@ export function createRuaViva(fundoImg) {
   };
 
   function bandeirinhas(t) {
-    const x0 = 100, y0 = 40, x1 = 402, y1 = 36, sag = 14; // presas nos postes, abaixo da cruzeta (o alto da tela pode ser cortado)
+    const x0 = 99, y0 = 31, x1 = 403.5, y1 = 31, sag = 16; // amarradas no meio dos postes, abaixo da cruzeta (o alto da tela pode ser cortado)
     const corda = (u) => [x0 + (x1 - x0) * u, y0 + (y1 - y0) * u + sag * 4 * u * (1 - u)];
     for (let u = 0; u <= 1; u += 1 / 330) { const [x, y] = corda(u); px(x, y, '#2a1410'); px(x, y + 1, '#2a1410'); } // corda grossa
+    for (const [nx, ny] of [[x0, y0], [x1, y1]]) { g.fillStyle = '#5a3a28'; g.fillRect(Math.round(nx) - 2, ny - 1, 5, 3); g.fillStyle = '#2a1410'; g.fillRect(Math.round(nx) - 2, ny + 1, 5, 1); } // nó dando volta no poste
     const n = 33;
     for (let i = 0; i < n; i++) {
       const u = (i + 0.5) / n, [cx, cy] = corda(u), cor = BANDEIRAS[i % BANDEIRAS.length];
@@ -129,8 +130,13 @@ export function createRuaViva(fundoImg) {
   function pipa(t) {
     const kx = 52 + Math.sin(t * 0.7) * 4 + Math.sin(t * 1.9) * 1.2, ky = 40 + Math.sin(t * 1.1) * 2.5;
     const inc = Math.sin(t * 0.9) * 0.25; // a pipa tomba de leve pros lados
-    // linha até o telhado da casa rosa
-    for (let u = 0; u <= 1; u += 1 / 90) { const x = kx + (8 - kx) * u, y = ky + 6 + (76 - ky - 6) * u + Math.sin(u * Math.PI) * 6; if (((u * 90) | 0) % 2 === 0) px(x, y, 'rgba(244,239,230,.75)'); }
+    // o dono da pipa: um moleque na laje da casa rosa (sem rosto), puxando a linha
+    const lx = 17, chao = 90, puxa = Math.sin(t * 1.6) > 0.6 ? 1 : 0;
+    const mol = ['.HHH.', 'HHHH.', 'HKKK.', '.KKK.', '..k..', 'CCCC.', 'CCCCC', 'CCCC.', 'CCCC.', 'PPPP.', 'PP.P.', 'K..K.', 'K..K.', 'S..SS'];
+    desenhaArt(px, mol, lx, chao - mol.length, { H: '#1d1410', K: '#b07a4e', k: '#8e5f3a', C: '#ffdf00', P: '#2a6fb0', S: '#f4efe6' });
+    const mx = lx + 6, my = chao - mol.length + 1 - puxa; // mão levantada segurando a linha
+    linha(lx + 4, chao - mol.length + 6, mx, my, '#b07a4e'); linha(lx + 4, chao - mol.length + 7, mx, my + 1, '#8e5f3a');
+    for (let u = 0; u <= 1; u += 1 / 90) { const x = kx + (mx - kx) * u, y = ky + 6 + (my - ky - 6) * u + Math.sin(u * Math.PI) * 5; if (((u * 90) | 0) % 2 === 0) px(x, y, 'rgba(244,239,230,.8)'); }
     // corpo: losango 9x12 em 4 cores
     const cores = ['#ffdf00', '#2ec4d6', '#ff7aa8', '#009c3b'];
     for (let y = -6; y <= 6; y++) {
@@ -162,10 +168,11 @@ export function createRuaViva(fundoImg) {
   }
 
   function varal(t) {
-    const x0 = 404, y0 = 60, x1 = 448, y1 = 63, sag = 3;
+    const x0 = 411, y0 = 66, x1 = 446, y1 = 66, sag = 2, laje = 85; // em cima da casa azul, longe do poste
+    for (const xp of [x0, x1]) { g.fillStyle = '#5a3a28'; g.fillRect(xp - 1, y0 - 1, 2, laje - y0 + 1); g.fillStyle = '#3a2418'; g.fillRect(xp, y0 - 1, 1, laje - y0 + 1); g.fillRect(xp - 2, y0 - 1, 4, 1); } // paus do varal
     const corda = (u) => [x0 + (x1 - x0) * u, y0 + (y1 - y0) * u + sag * 4 * u * (1 - u)];
     for (let u = 0; u <= 1; u += 1 / 60) { const [x, y] = corda(u); px(x, y, '#7fb3d6'); }
-    [0.2, 0.5, 0.79].forEach((u, i) => {
+    [0.2, 0.5, 0.8].forEach((u, i) => {
       const r = ROUPAS[i], w = r.art[0].length, [cx, cy] = corda(u);
       const vento = Math.sin(t * 2.4 + i * 1.4) * 1.2 + Math.sin(t * 6 + i) * 0.3;
       desenhaArt(px, r.art, cx - (w >> 1), cy + 1, r.pal, false, vento);
@@ -220,7 +227,7 @@ export function createRuaViva(fundoImg) {
   }
   const AMIGOS = [
     { x: 356, dir: 1, fase: 0, pele: '#c98a5a', pele2: '#a86e45', camisa: '#f4efe6', calca: '#3d5a9e', canela: '#c98a5a', chinelo: '#2ec4d6', cabelo: '#6b6b6b' },
-    { x: 397, dir: -1, fase: 1.7, pele: '#7a4a2e', pele2: '#5e3822', camisa: '#2e9e6a', calca: '#3a3a44', chinelo: '#ffdf00', cabelo: '#141010', longo: true, bate: true },
+    { x: 394, dir: -1, fase: 1.7, pele: '#7a4a2e', pele2: '#5e3822', camisa: '#2e9e6a', calca: '#3a3a44', chinelo: '#ffdf00', cabelo: '#141010', longo: true, bate: true },
   ];
   function bar(t) {
     for (const o of AMIGOS) amigo(t, o);
