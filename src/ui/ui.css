@@ -1073,3 +1073,6 @@ body.gm-bigtext .gm-toast, body.gm-bigtext .cz-hint, body.gm-bigtext .gm-shop-de
 .gm-vn-nome { width: auto !important; min-width: calc(var(--vn-por) * .42); max-width: calc(var(--vn-por) * .95); padding: 0 18px !important;
   left: calc(var(--vn-esq, 2vw) - 6px); bottom: calc(var(--vn-baixo) - 4px); font-size: clamp(15px, 1.7vw, 20px) !important; }
 .gm-vn-nome { height: clamp(32px, 4.8vh, 40px) !important; line-height: 1 !important; padding-bottom: 3px !important; }
+body.gm-menu-aberto #ui { z-index: 30; } /* menu do jogo por cima até do minijogo */
+/* corpo inteiro na grade de pixel do desenho: sempre pixel duro (nítido), no carrossel, no crachá e na sua miniatura */
+.gm-esc-img, .gm-vn-eu { image-rendering: pixelated !important; }

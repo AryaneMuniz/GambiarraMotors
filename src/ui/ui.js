@@ -113,13 +113,15 @@ export function createUI(root, { game, bus }) {
   // ---- teclado: só a tela do topo da pilha recebe ----
   const keyStack = [];
   const pushKeys = (fn) => { keyStack.push(fn); return () => { const i = keyStack.lastIndexOf(fn); if (i >= 0) keyStack.splice(i, 1); }; };
+  let menuJogoAberto = false;
   addEventListener('keydown', (e) => {
     const top = keyStack[keyStack.length - 1];
-    if (!top) return;
     const t = e.target;
     const typing = t && (t.tagName === 'INPUT' && t.type !== 'range' || t.tagName === 'TEXTAREA');
     if (typing && e.key !== 'Escape' && e.key !== 'Enter') return;
-    top(e);
+    if (top) top(e);
+    // Esc em qualquer lugar do jogo (oficina, conversa, minijogo) abre o Menu do jogo; janelas que usam o Esc pra fechar não chegam aqui
+    if (e.key === 'Escape' && !e.defaultPrevented && !menuJogoAberto && root.querySelector('.gm-hud')) { e.preventDefault(); showGameMenu(); }
   });
 
   // som de clique em qualquer botão
@@ -801,10 +803,11 @@ export function createUI(root, { game, bus }) {
     ['Atalhos', '1 a 9 escolhe a opção da conversa, Enter ou Espaço pula o texto, Esc fecha as janelas.'],
   ];
   function showGameMenu() {
+    menuJogoAberto = true; document.body.classList.add('gm-menu-aberto'); // fica por cima até do minijogo
     return new Promise((resolve) => {
       const body = h('div', { class: 'gm-set-body gm-menu-jogo' });
       const tit = h('h2', { class: 'gm-title', text: 'Menu do jogo' });
-      const close = () => { off(); closeLayer(el); renderHUD(); resolve(); };
+      const close = () => { off(); closeLayer(el); renderHUD(); menuJogoAberto = false; document.body.classList.remove('gm-menu-aberto'); resolve(); };
       const voltar = h('button', { class: 'gm-btn big verde', onclick: () => (vista === 'menu' ? close() : mostra('menu')) }, h('span', { text: 'Continuar' }));
       const el = layer('gm-settings gm-backdrop', { role: 'dialog', 'aria-label': 'Menu do jogo' },
         h('div', { class: 'gm-card gm-set-card' }, h('i', { class: 'gm-tape tl' }), tit, body, h('div', { class: 'gm-set-foot' }, voltar)));
@@ -816,6 +819,9 @@ export function createUI(root, { game, bus }) {
           item('Caderninho', 'dívida, prazo e a galera do bairro', () => mostra('caderno')),
           item('Como jogar', 'as regras da oficina', () => mostra('ajuda')),
           item('Configurações', 'som, texto, dificuldade', async () => { el.hidden = true; await ui.showSettings(); el.hidden = false; }),
+          (() => { let certeza = false; const b = item('Recomeçar o dia', 'volta pro começo de hoje', () => {
+            if (!certeza) { certeza = true; b.firstChild.textContent = 'Tem certeza? Toca de novo'; b.lastChild.textContent = 'você perde o que fez hoje'; return; }
+            off(); bus.emit('jogo:recomecar-dia'); }); return b; })(),
           item('Salvar e voltar ao menu inicial', null, () => { off(); bus.emit('jogo:sair'); })); }
         else if (v === 'caderno') { tit.textContent = 'Caderninho'; body.replaceChildren(...caderninho().filter(Boolean)); }
         else { tit.textContent = 'Como jogar'; body.replaceChildren(...AJUDA.map(([t, d]) => h('div', { class: 'gm-ajuda' }, h('b', { text: t }), h('p', { text: d })))); }

@@ -56,6 +56,9 @@ ui.showLoading(0.95, 'Ligando o rádio…'); await lento();
 // sem a câmera afastar/aproximar a cena pra caber entre eles (pedido da Ary)
 garage.setSafeArea?.(() => ({ bottom: 0, left: 0, top: innerHeight < 520 ? 44 : 70 }));
 bus.on('jogo:sair', () => { try { game.save(); } catch {} location.reload(); }); // menu do jogo: salvar e voltar ao menu inicial
+// recomeçar o dia: volta pro save guardado no começo de hoje
+const INICIO_DIA = SAVE_KEY + '-inicio-do-dia';
+bus.on('jogo:recomecar-dia', () => { try { const g = JSON.parse(localStorage.getItem(INICIO_DIA) || 'null'); if (g?.save) localStorage.setItem(SAVE_KEY, g.save); } catch {} location.reload(); });
 addEventListener('pointerdown', () => audio.unlock(), { once: true });
 addEventListener('keydown', () => audio.unlock(), { once: true });
 
@@ -263,6 +266,7 @@ async function showAgenda() {
 
 async function playDay() {
   game.startDay(); game.save();
+  try { const g = JSON.parse(localStorage.getItem(INICIO_DIA) || 'null'); if (!g || g.day !== game.state.day) localStorage.setItem(INICIO_DIA, JSON.stringify({ day: game.state.day, save: localStorage.getItem(SAVE_KEY) })); } catch {} // foto do começo do dia (pro "Recomeçar o dia")
   if (game.state.newFaults?.length) {
     ui.toast?.(`A fama tá crescendo! Agora chega: ${game.state.newFaults.join(', ')}.`, 'ok');
     game.state.newFaults = [];
@@ -325,7 +329,7 @@ async function rodarEventos(momento) {
 }
 
 // ---------- abertura: o ônibus te deixa na oficina e o Tio Juca entrega a chave ----------
-const JUCA = { name: 'Tio Juca', retrato: 'tio-juca', sprite: 'assets/personagens/tio-juca_jogo.webp', body: 'cara', skin: 3, hair: 'curto', hairColor: '#9a9a9a', roupa: 'macacao', outfit: '#3d5a80', barba: 'bigode' };
+const JUCA = { name: 'Tio Juca', retrato: 'tio-juca', sprite: 'assets/personagens/tio-juca_jogo.png', body: 'cara', skin: 3, hair: 'curto', hairColor: '#9a9a9a', roupa: 'macacao', outfit: '#3d5a80', barba: 'bigode' };
 const juca = (text, mood = 'neutro', choices) => ui.showDialogue({ speaker: 'customer', look: JUCA, name: 'Tio Juca', text, choices, mood });
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 // carrega antes as imagens dos personagens da história (assim nunca aparece o boneco antigo esperando a imagem nova)
@@ -364,7 +368,7 @@ async function start() {
     if (choice === 'config') { await ui.showSettings(); continue; }
     if (choice === 'novo') {
       const settings = game.state.settings;
-      game = createGame(null); game.state.settings = settings; ui.setGame?.(game); syncState();
+      game = createGame(null); game.state.settings = settings; ui.setGame?.(game); syncState(); localStorage.removeItem(INICIO_DIA); // jogo novo: esquece a foto do dia do jogo antigo
       await ui.showIntro(); // tela preta contando como você foi parar na oficina
       const look = await ui.showEscolha(); // 3 netas e 3 netos do Tio Juca
       game.setPlayer(look); game.save();
