@@ -80,7 +80,8 @@ async function playJob(job) {
   await garage.goTo('porta');
   bus.emit('sfx', { name: 'motor_ruim' });
   await garage.carArrive(job.car);
-  garage.setCustomer(job.customer.look);
+  // clientes comuns NÃO ficam em pé na oficina: aparecem só nas conversas (retrato); na cena, só os personagens principais (pedido da Ary)
+  garage.setCustomer(job.customer.look?.sprite ? job.customer.look : null);
   garage.setCarState(job.carState || { smoke: null, shaking: false });
   const resumeRepairs = !!(job.resumed && job.price > 0 && job.stage !== 'arrived'); // voltou depois de recarregar, com o preço já combinado
   if (job.resumed) await say(job, resumeRepairs ? 'Voltei! Bora continuar de onde parou?' : 'Voltei! Deu uma travadinha aqui, mas tô de volta. Olha ela de novo pra mim?', null, 'feliz');

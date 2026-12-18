@@ -18,7 +18,7 @@ export const ARCHETYPES = [
   { id: 'tiozao', name: 'Tiozão do churrasco', desc: 'Conta piada, chama todo mundo de campeão e só pensa na picanha de domingo.',
     minRep: 0, weight: 10, accept: { barato: .98, justo: .88, caro: .4 }, haggle: .5, tipChance: .35, tipMult: 1, strict: 1,
     cars: ['sedan', 'suv', 'truck', 'van'],
-    names: { cara: ['Seu Zé', 'Seu Valdir', 'Seu Joca', 'Tio Nelsão', 'Seu Barbosa', 'Seu Arlindo', 'Tio Carlão'], mina: ['Tia Rosângela', 'Dona Marlene', 'Tia Sônia'] },
+    names: { cara: ['Seu Jairo', 'Seu Valdir', 'Seu Joca', 'Tio Nelsão', 'Seu Barbosa', 'Seu Arlindo', 'Tio Carlão'], mina: ['Tia Rosângela', 'Dona Marlene', 'Tia Sônia'] },
     look: { body: { cara: .85, mina: .15 }, hair: ['careca', 'curto', 'raspado', 'topete'], hairColor: [H.grisalho, H.preto, H.castanho, H.branco],
       outfit: ['#ffdf00', '#009c3b', '#d9622b', '#f4efe6'], hat: [null, null, 'bone', 'chapeu-palha'] } },
 
@@ -32,7 +32,7 @@ export const ARCHETYPES = [
   { id: 'dona_cida', name: 'Vó que dirige devagar', desc: 'Dirige a 40 km/h na faixa da esquerda, traz bolo de fubá e chama você de meu filho/minha filha.',
     minRep: 0, weight: 8, accept: { barato: .99, justo: .92, caro: .45 }, haggle: .3, tipChance: .55, tipMult: .9, strict: .7,
     cars: ['sedan', 'hatchback-sports', 'van'],
-    names: { mina: ['Dona Cida', 'Dona Neusa', 'Dona Zuleide', 'Dona Benedita', 'Vó Lurdes', 'Dona Iracema'], cara: ['Seu Benedito', 'Vô Tonico'] },
+    names: { mina: ['Dona Dirce', 'Dona Neusa', 'Dona Zuleide', 'Dona Benedita', 'Vó Lurdes', 'Dona Iracema'], cara: ['Seu Benedito', 'Vô Tonico'] },
     look: { body: { cara: .15, mina: .85 }, hair: ['coque', 'curto', 'cacheado'], hairColor: [H.branco, H.grisalho, H.grisalho],
       outfit: ['#ff7aa8', '#8fd3c1', '#f4efe6', '#d9622b'], hat: [null, null, 'lenco'] } },
 
@@ -53,7 +53,7 @@ export const ARCHETYPES = [
   { id: 'entregador', name: 'Entregador apressado', desc: 'Tem 14 entregas atrasadas e pergunta se já tá pronto a cada 30 segundos.',
     minRep: 0, weight: 8, accept: { barato: .97, justo: .85, caro: .3 }, haggle: .35, tipChance: .2, tipMult: .7, strict: 1.2,
     cars: ['delivery', 'delivery', 'van', 'hatchback-sports'],
-    names: { cara: ['Kauã', 'Ryan', 'Matheus', 'Thiaguinho', 'Pedrinho'], mina: ['Larissa', 'Bia', 'Camila', 'Rayssa'] },
+    names: { cara: ['Kevin', 'Ryan', 'Matheus', 'Thiaguinho', 'Pedrinho'], mina: ['Larissa', 'Bia', 'Camila', 'Rayssa'] },
     look: { body: { cara: .65, mina: .35 }, hair: ['raspado', 'black', 'moicano', 'trancas', 'rabo'], hairColor: [H.preto, H.castanho, H.loiro, H.azul],
       outfit: ['#d9622b', '#b3271e', '#ffdf00', '#009c3b'], hat: ['bone-aba-reta', 'bone', null] } },
 
