@@ -1178,3 +1178,20 @@ body.gm-menu-aberto #ui { z-index: 30; } /* menu do jogo por cima até do minijo
 
 /* foto do crachá = o mesmo recorte da miniatura dos diálogos (cabeça e peito) */
 .gm-verso-foto.gm-vn-eu { height: auto !important; aspect-ratio: 1; background-color: rgba(255,255,255,.35); background-repeat: no-repeat; background-size: 190% auto; background-position: 50% 4%; image-rendering: pixelated; }
+
+/* passo 0: NETA ou NETO, duas cartas com o trio de cada grupo */
+.gm-cartas-dupla { display: flex; gap: clamp(18px, 5vw, 60px); justify-content: center; flex-wrap: wrap; --cw: clamp(170px, min(26vw, 40vh), 300px); }
+.gm-root button.gm-carta-grupo { font: inherit; color: inherit; transition: transform .15s; }
+.gm-root button.gm-carta-grupo:hover, .gm-root button.gm-carta-grupo:focus-visible { transform: translateY(-6px) rotate(-1deg); outline: none; box-shadow: 0 0 0 4px #8a4a12, 0 0 0 8px var(--amarelo), 8px 14px 0 rgba(6,26,28,.5); }
+.gm-carta-trio { flex: 1; min-height: 0; width: 100%; display: flex; align-items: flex-end; justify-content: center; }
+.gm-carta-trio .gm-esc-fig { height: 86%; margin: 0 -9%; }
+.gm-carta-trio .gm-esc-fig:nth-child(2) { height: 96%; z-index: 1; }
+.gm-carta-trio .gm-esc-img, .gm-carta-trio svg { height: 100%; width: auto; image-rendering: pixelated; }
+.gm-root .gm-cartas-volta { padding-left: 0; margin-right: clamp(4px, 2vw, 20px); color: #b88a3a; }
+.gm-root .gm-cartas-volta:hover { color: var(--amarelo); }
+.gm-root .gm-cartas-volta::before { display: none; }
+/* o trio cabe dentro da carta */
+.gm-root button.gm-carta-grupo { overflow: hidden; }
+.gm-carta-trio { padding-bottom: 4px; }
+.gm-carta-trio .gm-esc-fig { height: 70%; margin: 0 -13%; }
+.gm-carta-trio .gm-esc-fig:nth-child(2) { height: 80%; }
