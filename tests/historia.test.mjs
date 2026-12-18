@@ -39,3 +39,12 @@ test('save antigo com sprite .png passa a usar o .webp', () => {
   const salvo = defaultState(); salvo.player = { ...salvo.player, neto: 'neto-2', sprite: 'assets/personagens/neto-2_jogo.png' };
   assert.equal(migrateState(JSON.parse(JSON.stringify(salvo))).player.sprite, 'assets/personagens/neto-2_jogo.webp');
 });
+
+test('falas combinam com a idade do cliente', async () => {
+  const { combinaIdade } = await import('../src/logic/game.js');
+  assert.equal(combinaIdade('dona_cida', 'Beleza, confio em você. Bora!'), false);
+  assert.equal(combinaIdade('dona_cida', 'Nossa, ficou zero bala!'), false);
+  assert.equal(combinaIdade('dona_cida', 'Tá bom, tá justo. Pode fazer.'), true);
+  assert.equal(combinaIdade('influencer', '…e foi assim que eu perdi a dentadura no rio.'), false);
+  assert.equal(combinaIdade('tiozao', 'Bora!'), true);
+});

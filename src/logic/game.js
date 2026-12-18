@@ -121,6 +121,17 @@ export function loadSaved() {
 function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 const money = (v) => 'R$ ' + Math.round(v).toLocaleString('pt-BR');
 
+// idade do tipo de cliente, pra escolher falas que combinam com ele
+export const IDOSOS = new Set(['dona_cida', 'vovo_hidro']);
+export const JOVENS = new Set(['influencer', 'entregador', 'funkeiro', 'patricinha', 'marombeiro', 'surfista']);
+const GIRIA_JOVEM = /(^|[^\p{L}])(bora|zero bala|e aí|fala,|valeu|chorei aqui|coé|irado|mano|macumba|tipo assim|tá ligado)(?=$|[^\p{L}])/iu;
+const COISA_DE_IDOSO = /dentadura|terceira idade|no meu tempo|reumatismo|bengala/i;
+export function combinaIdade(arch, texto) {
+  if (IDOSOS.has(arch) && GIRIA_JOVEM.test(texto)) return false;
+  if (JOVENS.has(arch) && COISA_DE_IDOSO.test(texto)) return false;
+  return true;
+}
+
 export function createGame(saved, opts = {}) {
   const state = migrateState(saved);
   const rng = makeRng(opts.seed ?? (Date.now() ^ Math.floor(Math.random() * 1e9)));
@@ -164,8 +175,10 @@ export function createGame(saved, opts = {}) {
   }
   function lines(arch, path) {
     const get = (o) => path.split('.').reduce((x, k) => (x ? x[k] : undefined), o);
-    return [...(get(DIALOGUES[arch]) || []), ...(get(DIALOGUES.comum) || [])];
+    return [...(get(DIALOGUES[arch]) || []), ...combinando(arch, get(DIALOGUES.comum) || [])];
   }
+  // falas que combinam com a idade do cliente (pedido da Ary): vovó não fala gíria jovem; jovem não fala de dentadura
+  function combinando(arch, arr) { const ok = arr.filter((t) => combinaIdade(arch, t)); return ok.length ? ok : arr; }
   // prefere a fala do arquétipo (70%), senão mistura com as comuns
   function say(arch, path, job, extra) {
     const own = path.split('.').reduce((x, k) => (x ? x[k] : undefined), DIALOGUES[arch]) || [];
@@ -240,7 +253,7 @@ export function createGame(saved, opts = {}) {
     { // jeito do cliente + fala suspeita de vez em quando (tirados do próprio atendimento, sem gastar sorteio)
       let hh = 2166136261; for (const c of job.id + look.name) { hh ^= c.charCodeAt(0); hh = Math.imul(hh, 16777619) >>> 0; }
       const R = makeRng(hh), tot = PERSONAS.reduce((s, p) => s + p.weight, 0); let x = R() * tot;
-      const p = PERSONAS.find((q) => (x -= q.weight) < 0) || PERSONAS[0], pk = (a) => a[Math.floor(R() * a.length)];
+      const p = PERSONAS.find((q) => (x -= q.weight) < 0) || PERSONAS[0], pk = (a) => { const b = combinando(arch.id, a); return b[Math.floor(R() * b.length)]; };
       job.customer.persona = p.id;
       job.talk = { chegada: fill(pk(p.chegada), job), espera: fill(pk(p.espera), job), papo: fill(pk(p.papo), job) };
       job.egg = R() < 1 / 12 ? fill(pk(EASTER_EGGS), job) : null;

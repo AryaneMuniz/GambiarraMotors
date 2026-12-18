@@ -294,7 +294,8 @@ async function playDay() {
 const reais = (v) => 'R$ ' + Math.round(v).toLocaleString('pt-BR');
 function textoHistoria(t) {
   const c = game.contextoHistoria(), d = game.state.story.divida || {};
-  return t.replaceAll('{nome}', game.state.player.name || 'você').replaceAll('{falta}', reais(c.falta)).replaceAll('{parcela}', reais(d.valor || 0));
+  const neta = String(game.state.player.neto || '').startsWith('neta') || game.state.player.body === 'mina';
+  return t.replaceAll('{o_neto}', neta ? 'a neta' : 'o neto').replaceAll('{nome}', game.state.player.name || 'você').replaceAll('{falta}', reais(c.falta)).replaceAll('{parcela}', reais(d.valor || 0));
 }
 async function rodarPassos(passos) {
   for (const p of passos) {

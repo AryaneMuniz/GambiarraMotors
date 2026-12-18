@@ -5,7 +5,7 @@
 //   { quem, texto, humor, opcoes: [...] }        escolha; cada opção: { id, label, se?(ctx), efeito?, depois?: [passos] }
 //   { faz: 'acao' }                              ação da lógica (game.atoAcao)
 // efeito = o mesmo formato de game.historia(): { marcadores, rel, flags }. Ninguém vê os números.
-// {nome} vira o nome do jogador. Regra da Ary: nenhuma opção pode ser na cara "a certa".
+// {nome} vira o nome do jogador; {o_neto} vira 'o neto' ou 'a neta'. Regra da Ary: nenhuma opção pode ser na cara "a certa".
 
 const pers = (id, name, look) => ({ id, name, look: { ...look, name, retrato: id, sprite: `assets/personagens/${id}_jogo.webp` } });
 
@@ -22,7 +22,7 @@ export const DIVIDA = { valor: 1500, prazo: 15 };
 /** Eventos do Ato 1. momento: 'manha' (antes do primeiro cliente) ou 'fim' (depois do resumo do dia). */
 export const EVENTOS_ATO1 = [
   { id: 'cida-cafe', dia: 1, momento: 'fim', quem: 'cida', passos: [
-    { quem: 'cida', humor: 'feliz', texto: 'Ô de casa! Trouxe um cafezinho pra inaugurar. Você é o neto do Juca, né? Tem a cara dele quando tá devendo.' },
+    { quem: 'cida', humor: 'feliz', texto: 'Ô de casa! Trouxe um cafezinho pra inaugurar. Você é {o_neto} do Juca, né? Tem a cara dele quando tá devendo.' },
     { quem: 'cida', humor: 'neutro', texto: 'Aquele homem consertava até rádio de pilha de graça. Só não consertava a própria vida.', opcoes: [
       { id: 'devia', label: 'O tio devia pra senhora também?', efeito: { flags: { perguntouDividaCida: true } }, depois: [
         { quem: 'cida', humor: 'envergonhado', texto: 'Uns fiados aí… Nada que eu vá cobrar de você. Ainda.' }] },
