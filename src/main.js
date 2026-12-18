@@ -165,8 +165,8 @@ async function playJob(job) {
     }
     game.completeRepair(job, faultId, r.quality);
     game.save();
+    if (station(faultId) === 'capo') await garage.closeHood(); // fecha o capô ANTES de qualquer conversa: a oficina volta inteira, sem a cena do motor parada atrás
     if (job.talk?.papo && !job.talkedPapo) { job.talkedPapo = true; await say(job, job.talk.papo, null, 'feliz'); } // o cliente puxa papo no meio do serviço
-    if (station(faultId) === 'capo') await garage.closeHood();
   }
   garage.setCarState({ smoke: null, shaking: false });
   bus.emit('sfx', { name: 'motor_bom' });
